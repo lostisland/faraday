@@ -12,6 +12,24 @@ module Faraday
         super(convert_key(key), value)
       end
 
+      alias store []=
+
+      def fetch(key, ...)
+        super(convert_key(key), ...)
+      end
+
+      def dig(key, *rest)
+        super(convert_key(key), *rest)
+      end
+
+      def values_at(*keys)
+        super(*keys.map { |key| convert_key(key) })
+      end
+
+      def fetch_values(*keys, &block)
+        super(*keys.map { |key| convert_key(key) }, &block)
+      end
+
       def delete(key)
         super(convert_key(key))
       end
