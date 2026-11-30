@@ -20,13 +20,16 @@ RSpec.describe Faraday::Utils::ParamsHash do
       expect(params.fetch(:page)).to eq(2)
     end
 
-    it 'uses the #fetch default and block for a missing key' do
+    it 'uses the #fetch default for a missing key' do
       expect(params.fetch(:missing, 1)).to eq(1)
-      expect(params.fetch(:missing) { |key| "no #{key}" }).to eq('no missing')
     end
 
-    it 'raises KeyError from #fetch for a missing key' do
-      expect { params.fetch(:missing) }.to raise_error(KeyError)
+    it 'passes the string key to the #fetch block for a missing key' do
+      expect(params.fetch(:missing) { |key| key }).to eq('missing')
+    end
+
+    it 'raises KeyError with the string key from #fetch for a missing key' do
+      expect { params.fetch(:missing) }.to raise_error(KeyError) { |error| expect(error.key).to eq('missing') }
     end
 
     it 'finds it with #dig' do
@@ -38,6 +41,29 @@ RSpec.describe Faraday::Utils::ParamsHash do
       params[:per_page] = 10
       expect(params.values_at(:page, :per_page, :missing)).to eq([2, 10, nil])
       expect(params.fetch_values(:page, :per_page)).to eq([2, 10])
+    end
+
+    it 'finds it with #slice' do
+      params[:per_page] = 10
+      expect(params.slice(:page, :missing)).to eq('page' => 2)
+    end
+
+    it 'finds it with #except' do
+      params[:per_page] = 10
+      expect(params.except(:page)).to eq('per_page' => 10)
+    end
+  end
+
+  describe '.[]' do
+    it 'converts the keys of a hash' do
+      params = described_class[{ page: 2, 'per_page' => 10 }]
+      expect(params).to be_a(described_class)
+      expect(params.keys).to eq(%w[page per_page])
+      expect(params.fetch(:page)).to eq(2)
+    end
+
+    it 'converts the keys of key-value pairs' do
+      expect(described_class[[[:page, 2]]].keys).to eq(['page'])
     end
   end
 
