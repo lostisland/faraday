@@ -36,7 +36,9 @@ unless ENV['FARADAY_RELEASE']
       rm_rf base
       mkdir_p base
       sh "git archive #{ref} lib | tar -x -C #{base}"
-      ruby "bench/compare.rb #{base}/lib lib"
+      # A full SHA (the base of a pull request in CI) is shortened for the title.
+      label = ref.match?(/\A\h{40}\z/) ? ref[0, 7] : ref
+      ruby 'bench/compare.rb', "#{base}/lib", 'lib', label, 'this checkout'
     end
   end
 end

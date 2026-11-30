@@ -53,4 +53,4 @@ results = FaradayBench::CASES.to_h do |name, callable|
 rescue StandardError => e
   [name, { 'error' => "#{e.class}: #{e.message}" }]
 end
-puts JSON.generate('version' => Faraday::VERSION, 'results' => results)
+puts JSON.generate('results' => results)

@@ -3,7 +3,12 @@
 # Compares the speed of two Faraday checkouts on the cases in bench/cases.rb.
 #
 #   bundle exec rake 'bench:compare[v2.15.1]'   # this checkout against a git ref
-#   ruby bench/compare.rb BASE_LIB HEAD_LIB     # two lib folders
+#   ruby bench/compare.rb BASE_LIB HEAD_LIB [BASE_LABEL HEAD_LABEL]
+#
+# The labels name the two versions in the report, and default to the lib
+# folders. Faraday::VERSION cannot name them: under bundle exec, the gemspec
+# loads the version file of this checkout before bench/timing.rb loads the
+# other lib, so both runs report the same version.
 #
 # Timings on a shared machine (a CI runner, a laptop) vary by 10-30% between
 # runs, so the two versions run in alternate rounds (base, head, base, head...)
@@ -37,9 +42,7 @@ module FaradayBench
 
     def compare(base_lib, head_lib)
       rounds = Array.new(ROUNDS) { [run(base_lib), run(head_lib)] }
-      versions = rounds.first.map { |run| run['version'] }
-      rows = rounds.first.last['results'].keys.map { |name| row(name, rounds) }
-      [versions, rows]
+      rounds.first.last['results'].keys.map { |name| row(name, rounds) }
     end
 
     def row(name, rounds)
@@ -52,8 +55,8 @@ module FaradayBench
       { name: name, base: base, head: head, ratio: ratio, slower: ratio > 1 + THRESHOLD }
     end
 
-    def markdown(versions, rows)
-      lines = ["### Timing: #{versions[1]} (head) against #{versions[0]} (base)", '',
+    def markdown(labels, rows)
+      lines = ["### Timing: #{labels[1]} (head) against #{labels[0]} (base)", '',
                "Median of #{ROUNDS} alternate rounds, µs per call. Flagged when head is more than " \
                "#{(THRESHOLD * 100).round}% slower.", '',
                '| case | base | head | head / base | |', '|---|---|---|---|---|']
@@ -71,11 +74,11 @@ module FaradayBench
 end
 
 if $PROGRAM_NAME == __FILE__
-  base_lib, head_lib = ARGV
-  abort 'Usage: ruby bench/compare.rb BASE_LIB HEAD_LIB' unless base_lib && head_lib
+  base_lib, head_lib, base_label, head_label = ARGV
+  abort 'Usage: ruby bench/compare.rb BASE_LIB HEAD_LIB [BASE_LABEL HEAD_LABEL]' unless base_lib && head_lib
 
-  versions, rows = FaradayBench::Compare.compare(File.expand_path(base_lib), File.expand_path(head_lib))
-  report = FaradayBench::Compare.markdown(versions, rows)
+  rows = FaradayBench::Compare.compare(File.expand_path(base_lib), File.expand_path(head_lib))
+  report = FaradayBench::Compare.markdown([base_label || base_lib, head_label || head_lib], rows)
   puts report
   File.write(ENV['GITHUB_STEP_SUMMARY'], "#{report}\n", mode: 'a') if ENV['GITHUB_STEP_SUMMARY']
   if ENV['GITHUB_ACTIONS']
