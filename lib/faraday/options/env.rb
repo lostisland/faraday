@@ -133,7 +133,7 @@ module Faraday
     def []=(key, value)
       member = member_for(key)
       if member
-        public_send(:"#{member}=", value)
+        public_send(self.class.member_writers[member], value)
       else
         custom_members[key] = value
       end
@@ -148,7 +148,7 @@ module Faraday
       return custom_members.delete(key) unless member
 
       value = public_send(member)
-      public_send(:"#{member}=", nil)
+      public_send(self.class.member_writers[member], nil)
       value
     end
 
