@@ -133,7 +133,7 @@ module Faraday
     def []=(key, value)
       member = member_for(key)
       if member
-        public_send(:"#{member}=", value)
+        public_send(self.class.member_writers[member], value)
       else
         custom_members[key] = value
       end
@@ -148,7 +148,7 @@ module Faraday
       return custom_members.delete(key) unless member
 
       value = public_send(member)
-      public_send(:"#{member}=", nil)
+      public_send(self.class.member_writers[member], nil)
       value
     end
 
@@ -260,13 +260,6 @@ module Faraday
       self
     end
 
-    # @return [Env] a deep copy, with a deep copy of the custom members
-    def deep_dup
-      copy = super
-      copy.custom_members.update(Utils.deep_dup(custom_members))
-      copy
-    end
-
     # @return [String] the set members and the custom members, like the
     #   legacy Struct
     def inspect
@@ -303,6 +296,12 @@ module Faraday
           super({ key => value }, &block)
         end
       end
+    end
+
+    # Copies the custom members too, see {BaseOptions#deep_dup}.
+    def deep_copy_members
+      super
+      @custom_members = Utils.deep_dup(@custom_members) if @custom_members
     end
 
     # Skips +false+ for the coerced members and copies other Hash values, see
