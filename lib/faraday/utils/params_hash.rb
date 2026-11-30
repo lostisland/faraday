@@ -4,6 +4,13 @@ module Faraday
   module Utils
     # A hash with stringified keys.
     class ParamsHash < Hash
+      # Builds a ParamsHash like Hash.[], converting the keys to strings.
+      #
+      # @return [ParamsHash]
+      def self.[](*args)
+        new.update(::Hash[*args])
+      end
+
       def [](key)
         super(convert_key(key))
       end
@@ -28,6 +35,14 @@ module Faraday
 
       def fetch_values(*keys, &block)
         super(*keys.map { |key| convert_key(key) }, &block)
+      end
+
+      def slice(*keys)
+        super(*keys.map { |key| convert_key(key) })
+      end
+
+      def except(*keys)
+        super(*keys.map { |key| convert_key(key) })
       end
 
       def delete(key)
