@@ -56,6 +56,16 @@ RSpec.describe Faraday::Response::Json, type: :response do
       response = process('{"a":1}', 'text/json-xml')
       expect(response.body).to eq('{"a":1}')
     end
+
+    it 'parses json body regardless of media type case' do
+      response = process('{"a":1}', 'Application/JSON; charset=utf-8')
+      expect(response.body).to eq('a' => 1)
+    end
+
+    it 'parses json body with whitespace before media type parameters' do
+      response = process('{"a":1}', 'application/json ; charset=utf-8')
+      expect(response.body).to eq('a' => 1)
+    end
   end
 
   context 'with array type matching' do
@@ -64,6 +74,10 @@ RSpec.describe Faraday::Response::Json, type: :response do
     it 'parses json body of correct type' do
       expect(process('{"a":1}', 'a/b').body).to be_a(Hash)
       expect(process('{"a":1}', 'c/d').body).to be_a(Hash)
+    end
+
+    it 'parses json body regardless of media type case' do
+      expect(process('{"a":1}', 'A/B; charset=utf-8').body).to be_a(Hash)
     end
 
     it 'ignores json body of incorrect type' do

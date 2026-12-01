@@ -109,6 +109,30 @@ RSpec.describe Faraday::Request::Json do
     end
   end
 
+  context 'object body with uppercase json type' do
+    let(:result) { process({ a: 1 }, 'Application/JSON; charset=utf-8') }
+
+    it 'encodes body' do
+      expect(result_body).to eq('{"a":1}')
+    end
+
+    it "doesn't change content type" do
+      expect(result_type).to eq('Application/JSON; charset=utf-8')
+    end
+  end
+
+  context 'object body with whitespace before parameters' do
+    let(:result) { process({ a: 1 }, 'application/json ; charset=utf-8') }
+
+    it 'encodes body' do
+      expect(result_body).to eq('{"a":1}')
+    end
+
+    it "doesn't change content type" do
+      expect(result_type).to eq('application/json ; charset=utf-8')
+    end
+  end
+
   context 'object body with vendor json type' do
     let(:result) { process({ a: 1 }, 'application/vnd.myapp.v1+json; charset=utf-8') }
 

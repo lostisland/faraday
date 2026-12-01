@@ -43,6 +43,18 @@ RSpec.describe Faraday::Request::UrlEncoded do
     expect(response.body).to eq('a=123')
   end
 
+  it 'works with uppercase content type' do
+    response = conn.post('/echo', { 'a' => 123 }, 'content-type' => 'Application/X-WWW-Form-Urlencoded; charset=utf-8')
+    expect(response.headers['Content-Type']).to eq('Application/X-WWW-Form-Urlencoded; charset=utf-8')
+    expect(response.body).to eq('a=123')
+  end
+
+  it 'works with whitespace before content type parameters' do
+    response = conn.post('/echo', { 'a' => 123 }, 'content-type' => 'application/x-www-form-urlencoded ; charset=utf-8')
+    expect(response.headers['Content-Type']).to eq('application/x-www-form-urlencoded ; charset=utf-8')
+    expect(response.body).to eq('a=123')
+  end
+
   it 'works with nested params' do
     response = conn.post('/echo', user: { name: 'Mislav', web: 'mislav.net' })
     expect(response.headers['Content-Type']).to eq('application/x-www-form-urlencoded')

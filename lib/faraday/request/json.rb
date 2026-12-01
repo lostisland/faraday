@@ -13,7 +13,7 @@ module Faraday
     # Doesn't try to encode bodies that already are in string form.
     class Json < Middleware
       MIME_TYPE = 'application/json'
-      MIME_TYPE_REGEX = %r{^application/(vnd\..+\+)?json$}
+      MIME_TYPE_REGEX = %r{^application/(vnd\..+\+)?json$}i
 
       def on_request(env)
         match_content_type(env) do |data|
@@ -61,6 +61,7 @@ module Faraday
       def request_type(env)
         type = env[:request_headers][CONTENT_TYPE].to_s
         type = type.split(';', 2).first if type.index(';')
+        type = type.strip if type.start_with?(' ', "\t") || type.end_with?(' ', "\t")
         type
       end
     end
