@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 # Faraday namespace.
@@ -97,7 +97,10 @@ module Faraday
     #: (Object? exc, ?(Hash[Symbol, untyped] | Response | Env)? response) -> String
     def exc_msg_and_response!(exc, response = nil)
       if @response.nil? && @wrapped_exception.nil?
-        @wrapped_exception, msg, @response = exc_msg_and_response(exc, omit_request_data(response))
+        # Split in three, because Sorbet takes the declaration of a variable from a single assignment.
+        wrapped_exception, msg, wrapped_response = exc_msg_and_response(exc, omit_request_data(response))
+        @wrapped_exception = wrapped_exception #: Exception?
+        @response = wrapped_response #: untyped
         return msg
       end
 

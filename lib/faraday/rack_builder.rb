@@ -1,6 +1,11 @@
 # typed: true
 # frozen_string_literal: true
 
+# This file stays at +typed: true+. +use+, +request+, +response+, +insert+, +insert_after+, +swap+
+# and +use_symbol+ forward their arguments with +...+, which Sorbet cannot sign (errors 5003 and 3552), so
+# +typed: strict+ reports them as methods without a signature (error 7017). Rewriting them with
+# +*args, **kwargs, &block+ would allocate more on each call.
+
 require 'faraday/adapter_registry'
 
 module Faraday
@@ -17,6 +22,7 @@ module Faraday
     # It is untyped, because it is the default of the +klass+ parameter of {#adapter}, which is not an Object.
     NO_ARGUMENT = Object.new #: untyped
 
+    # The message of the error raised when the stack is modified after a request was made.
     LOCK_ERR = "can't modify middleware stack after making a request"
     MISSING_ADAPTER_ERROR = "An attempt to run a request with a Faraday::Connection without adapter has been made.\n" \
                             "Please set Faraday.default_adapter or provide one when initializing the connection.\n" \
