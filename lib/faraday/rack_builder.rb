@@ -147,7 +147,7 @@ module Faraday
     # @raise [RuntimeError] if +klass+ is an adapter
     def use(klass, ...)
       if klass.is_a? Symbol
-        untyped_self.use(Faraday::Middleware.lookup_middleware(klass), ...)
+        untyped_self.__send__(:use_symbol, Faraday::Middleware, klass, ...)
       else
         raise_if_locked
         raise_if_adapter(klass)
@@ -160,15 +160,14 @@ module Faraday
     #
     # @param key [Symbol] a Symbol registered with {Faraday::Request.register_middleware}
     def request(key, ...)
-      untyped_self.use(Faraday::Request.lookup_middleware(key), ...)
+      untyped_self.__send__(:use_symbol, Faraday::Request, key, ...)
     end
 
-    # Adds a response middleware at the end of the stack, before the adapter. The arguments
-    # after +key+, and the block, are passed to the middleware class after the app.
-    #
-    # @param key [Symbol] a Symbol registered with {Faraday::Response.register_middleware}
-    def response(key, ...)
-      untyped_self.use(Faraday::Response.lookup_middleware(key), ...)
+    # Adds a response middleware at the end of the stack, before the adapter. The first argument
+    # is a Symbol registered with {Faraday::Response.register_middleware}. The arguments after it,
+    # and the block, are passed to the middleware class after the app.
+    def response(...)
+      untyped_self.__send__(:use_symbol, Faraday::Response, ...)
     end
 
     # Sets the adapter of the stack, or returns it when called without arguments.
@@ -214,7 +213,7 @@ module Faraday
     # @raise [StackLocked] if the stack is locked
     def insert_after(index, ...)
       index = assert_index(index)
-      untyped_self.insert(index + 1, ...)
+      untyped_self.__send__(:insert, index + 1, ...)
     end
 
     # Replaces a middleware with another one. After +index+ come the new middleware class (not
@@ -227,7 +226,7 @@ module Faraday
       raise_if_locked
       index = assert_index(index)
       @handlers.delete_at(index)
-      untyped_self.insert(index, ...)
+      untyped_self.__send__(:insert, index, ...)
     end
 
     # Removes a middleware from the stack.
@@ -322,8 +321,10 @@ module Faraday
       self.class.const_get(:Handler)
     end
 
-    # The builder, for calls Sorbet cannot check: it rejects +...+ after another argument,
-    # as in +insert(index, ...)+, on a receiver it knows. The call is the same.
+    # The builder, for calls Sorbet cannot check: it rejects +...+ after another argument, as in
+    # +insert(index + 1, ...)+, on a receiver it knows (error 7019). Those calls are made with
+    # +untyped_self.__send__(:name, ...)+, which dispatches like the call with an implicit receiver
+    # (it reaches a private or overridden method) and allocates nothing more.
     #: -> untyped
     def untyped_self
       self
@@ -344,6 +345,13 @@ module Faraday
     #: -> void
     def ensure_adapter!
       raise MISSING_ADAPTER_ERROR unless @adapter
+    end
+
+    # Looks the class up in +mod+ and calls +use+ with it. +mod+ is Faraday::Middleware, Request or
+    # Response, which extend {MiddlewareRegistry}, so it is untyped (Sorbet only knows +Module+).
+    # It has no signature, like the other methods that forward +...+.
+    def use_symbol(mod, key, ...)
+      untyped_self.__send__(:use, mod.lookup_middleware(key), ...)
     end
 
     #: ((Integer | Handler | Module | String | Symbol) index) -> Integer

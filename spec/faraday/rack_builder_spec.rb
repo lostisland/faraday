@@ -366,7 +366,7 @@ RSpec.describe Faraday::RackBuilder do
       end
     end
 
-    describe 'a method that another method calls' do
+    describe 'a subclass that overrides use or insert' do
       let(:builder_class) do
         Class.new(described_class) do
           def calls
@@ -394,7 +394,7 @@ RSpec.describe Faraday::RackBuilder do
         expect(builder.handlers.map(&:klass)).to eq([Faraday::Request::UrlEncoded, Faraday::Response::Json])
       end
 
-      it 'is called by use with a registered Symbol' do
+      it 'is called by use with a registered Symbol, after the Symbol itself' do
         Faraday::Middleware.register_middleware(spec_apple: Apple)
         builder.use(:spec_apple)
 
@@ -413,6 +413,74 @@ RSpec.describe Faraday::RackBuilder do
 
         expect(builder.calls).to eq([[:insert, 1, Banana], [:insert, 2, Apple]])
         expect(builder.handlers.map(&:klass)).to eq([Apple, Banana, Apple])
+      end
+    end
+
+    describe 'a subclass that makes use or insert private' do
+      let(:builder_class) do
+        Class.new(described_class) do
+          private :use, :insert
+        end
+      end
+      let(:builder) { builder_class.new {} }
+
+      it 'can still add middleware with request, response and use with a registered Symbol' do
+        Faraday::Middleware.register_middleware(spec_apple: Apple)
+        builder.request(:url_encoded)
+        builder.response(:json)
+        builder.__send__(:use, :spec_apple)
+
+        expect(builder.handlers.map(&:klass)).to eq([Faraday::Request::UrlEncoded, Faraday::Response::Json, Apple])
+      ensure
+        Faraday::Middleware.unregister_middleware(:spec_apple)
+      end
+
+      it 'can still insert middleware with insert_before, insert_after and swap' do
+        builder.__send__(:use, Apple)
+        builder.insert_before(0, Orange)
+        builder.insert_after(1, Banana)
+        builder.swap(0, Orange)
+
+        expect(builder.handlers.map(&:klass)).to eq([Orange, Apple, Banana])
+      end
+    end
+
+    describe 'a subclass that overrides the private use_symbol' do
+      let(:builder_class) do
+        Class.new(described_class) do
+          def lookups
+            @lookups ||= []
+          end
+
+          private
+
+          def use_symbol(mod, key, ...)
+            lookups << [mod, key]
+            super
+          end
+        end
+      end
+      let(:builder) { builder_class.new {} }
+
+      it 'is called with the registry and the key by request, response and use with a Symbol' do
+        Faraday::Middleware.register_middleware(spec_apple: Apple)
+        builder.request(:url_encoded)
+        builder.response(:json)
+        builder.use(:spec_apple)
+
+        expect(builder.lookups).to eq([[Faraday::Request, :url_encoded],
+                                       [Faraday::Response, :json],
+                                       [Faraday::Middleware, :spec_apple]])
+        expect(builder.handlers.map(&:klass)).to eq([Faraday::Request::UrlEncoded, Faraday::Response::Json, Apple])
+      ensure
+        Faraday::Middleware.unregister_middleware(:spec_apple)
+      end
+    end
+
+    describe 'response' do
+      it 'forwards all its arguments, so it needs a key only when the lookup runs' do
+        expect(described_class.instance_method(:response).arity).to eq(-1)
+        expect { described_class.new {}.response }.to raise_error(ArgumentError, /given 1, expected 2\+/)
       end
     end
   end
