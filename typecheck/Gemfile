@@ -1,0 +1,20 @@
+# frozen_string_literal: true
+
+# Dependencies of the Sorbet type check (BUNDLE_GEMFILE=typecheck/Gemfile), see the
+# "Type Checking" section of .github/CONTRIBUTING.md. It is apart from the main Gemfile
+# because Tapioca needs Ruby >= 3.3, while the main Gemfile must resolve on Ruby 3.0.
+#
+# Like release/Gemfile, it does not use `gemspec`, which would record Faraday's own version
+# in the lockfile. It lists Faraday's runtime dependencies instead, so that Tapioca makes
+# their RBIs: keep them in sync with faraday.gemspec (CI checks it with
+# typecheck/check_dependencies.rb).
+#
+# Dependabot keeps typecheck/Gemfile.lock up to date (see .github/dependabot.yml).
+source 'https://rubygems.org'
+
+gem 'faraday-net_http', '>= 2.0', '< 3.6'
+gem 'json'
+gem 'logger'
+
+gem 'sorbet', require: false
+gem 'tapioca', require: false

@@ -62,6 +62,33 @@ The [Benchmark workflow](workflows/benchmark.yml) runs `bench:compare` on pull r
 and shows the result in the job summary. Timings on shared runners are noisy, so it only warns.
 
 
+### Type Checking
+
+Faraday is type-checked with [Sorbet](https://sorbet.org) (see #1759). Type signatures are
+[RBS comments](https://sorbet.org/docs/rbs-support) in `lib/`, like `#: (String) -> Integer` above a method,
+so Faraday has no runtime dependency on Sorbet. Users get the signatures with Tapioca 0.17 or later.
+
+The tools need Ruby 3.3 or later, so they have their own Gemfile, `typecheck/Gemfile`:
+
+```bash
+# Install the tools
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle install
+
+# Type-check lib/
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec srb tc
+
+# After a change to the runtime dependencies (in faraday.gemspec, and in typecheck/Gemfile too),
+# regenerate their RBIs in sorbet/rbi/gems/
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec tapioca gem
+```
+
+The name of each RBI includes the version of its gem (e.g. `json@3.2.0.rbi`). So when Dependabot updates
+`typecheck/Gemfile.lock`, CI fails until someone runs `tapioca gem` on the Dependabot branch and commits the new RBIs.
+
+The [CI workflow](workflows/ci.yml) runs these checks on Ruby 4.0. Constants that Sorbet cannot find because
+they come from optional gems (e.g. `ActiveSupport::Notifications`) are declared in `sorbet/rbi/shims/`.
+
+
 ### Integration Tests
 
 The specs in `spec/integration/` exercise Faraday's options classes (`RequestOptions`, `SSLOptions`,

@@ -1,0 +1,9 @@
+gem:
+  # Faraday is not a gem of typecheck/Gemfile: load it from lib/ first, because
+  # faraday-net_http expects it to be loaded.
+  prerequire: sorbet/tapioca/prerequire.rb
+  # Only Faraday's runtime dependencies need RBIs, not the type-checking tools
+  # (Tapioca skips the dependencies of the gems it excludes too).
+  exclude:
+    - sorbet
+    - tapioca
