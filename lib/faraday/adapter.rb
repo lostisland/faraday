@@ -63,10 +63,9 @@ module Faraday
     #: ((Env | Hash[Symbol, untyped]) env) ?{ (untyped conn) -> untyped } -> untyped
     def connection(env, &block)
       # #build_connection is defined by each adapter, not by Faraday::Adapter, so Sorbet cannot see
-      # it and rejects a call on +self+. +__send__+ on an untyped receiver is not checked, reaches
-      # a private method like the call it replaces, and does not call a +send+ the adapter defines.
-      adapter = self #: as untyped
-      conn = adapter.__send__(:build_connection, env)
+      # it and rejects a call to it. +__send__+ is not checked, reaches a private method like the
+      # call it replaces, and does not call a +send+ method that the adapter defines.
+      conn = __send__(:build_connection, env)
       return conn unless block_given?
 
       yield conn
@@ -112,8 +111,12 @@ module Faraday
         yield(response_headers) if block_given?
       end
 
-      env.response.finish(env) unless env.parallel? || !finished
-      env.response
+      unless env.parallel? || !finished
+        # Faraday::Adapter#call sets the response, so it is there. A nil still raises NoMethodError.
+        response = env.response #: as !nil
+        response.finish(env)
+      end
+      env.response #: as !nil
     end
 
     # Fetches either a read, write, or open timeout setting. Defaults to the
@@ -125,9 +128,9 @@ module Faraday
     #                       :read_timeout, :write_timeout, or :open_timeout. Anything that
     #                       responds to +[]+ with a Symbol works, like the request options.
     #
-    # @return [Integer, nil] Timeout duration in seconds, or nil if no timeout
-    #                        has been set. It is untyped, because it is whatever
-    #                        the options hold (a Float, an ActiveSupport::Duration, ...).
+    # @return [Object, nil] Timeout duration in seconds, or nil if no timeout
+    #                       has been set. It is untyped, because it is whatever
+    #                       the options hold (an Integer, a Float, an ActiveSupport::Duration, ...).
     #: (Symbol type, untyped options) -> untyped
     def request_timeout(type, options)
       key = TIMEOUT_KEYS.fetch(type) do
