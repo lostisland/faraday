@@ -88,6 +88,33 @@ The name of each RBI includes the version of its gem (e.g. `json@3.2.0.rbi`). So
 The [CI workflow](workflows/ci.yml) runs these checks on Ruby 4.0. Constants that Sorbet cannot find because
 they come from optional gems (e.g. `ActiveSupport::Notifications`) are declared in `sorbet/rbi/shims/`.
 
+#### Checking the gem as a user would
+
+`srb tc` checks `lib/` against itself, with our own `sorbet/config`. Users get something else: they install
+the gem, and Tapioca (0.17 or later) turns its RBS comments into `sorbet/rbi/gems/faraday@x.y.z.rbi`.
+`typecheck/user_check/run` checks that part too, in a temporary directory (about 10 seconds, it needs Ruby 3.3 or
+later and network access to rubygems.org, but not the `typecheck/Gemfile` bundle):
+
+```bash
+$ ruby typecheck/user_check/run
+```
+
+1. It builds the gem (`gem build faraday.gemspec`), unpacks it and makes a new app that depends on those files, with
+   `sorbet` and `tapioca` in the versions of `typecheck/Gemfile.lock`.
+2. It runs `tapioca configure` and `tapioca gem` there, and checks that the RBI of Faraday has signatures
+   (`typecheck/user_check/check_rbi.rb`). The annotations that `tapioca init` pulls from GitHub are left out, so
+   that only our own signatures are tested.
+3. It runs a plain `srb tc` (no flag for RBS comments) on the samples in `typecheck/user_check/`:
+   * `valid/*.rb` is documented usage (README and `docs/`), written like a user's code, and must have no error.
+   * `invalid/*.rb` is wrong usage. A trailing `# error: 7003` comment (optionally followed by a part of the
+     message) says which error Sorbet must report on that line. The check fails when one is missing and when
+     Sorbet reports any other error, so an unrelated error cannot make it pass.
+
+Run it with `--keep` to look at the app afterwards. Add a sample when you add or change a signature that users call:
+a valid one for the documented way to call it, and an invalid one for the mistake the signature is there to catch.
+If a valid sample fails, the signature is too strict (or the export lost it): fix the signature, not the sample.
+The samples are not part of the gem, and `srb tc` of `lib/` does not read them.
+
 
 ### Integration Tests
 
