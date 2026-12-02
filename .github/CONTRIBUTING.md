@@ -64,11 +64,13 @@ and shows the result in the job summary. Timings on shared runners are noisy, so
 
 ### Type Checking
 
-Faraday is type-checked with [Sorbet](https://sorbet.org) (see #1759). Type signatures are
+Faraday is type-checked with [Sorbet](https://sorbet.org). Type signatures are
 [RBS comments](https://sorbet.org/docs/rbs-support) in `lib/`, like `#: (String) -> Integer` above a method,
-so Faraday has no runtime dependency on Sorbet. Users get the signatures with Tapioca 0.17 or later.
+so Faraday has no runtime dependency on Sorbet. Users get the signatures through Tapioca (0.17 is the first
+version that exports them), see [Type Checking][typechecking] on the website.
 
-The tools need Ruby 3.3 or later, so they have their own Gemfile, `typecheck/Gemfile`:
+The tools need Ruby 3.3 or later, so they have their own Gemfile, `typecheck/Gemfile`. The [CI workflow](workflows/ci.yml)
+runs these checks on Ruby 4.0:
 
 ```bash
 # Install the tools
@@ -80,13 +82,40 @@ $ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec srb tc
 # After a change to the runtime dependencies (in faraday.gemspec, and in typecheck/Gemfile too),
 # regenerate their RBIs in sorbet/rbi/gems/
 $ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec tapioca gem
+
+# Check that the RBIs are up to date, and that the shims don't duplicate them
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec tapioca gem --verify
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec tapioca check-shims
 ```
 
 The name of each RBI includes the version of its gem (e.g. `json@3.2.0.rbi`). So when Dependabot updates
 `typecheck/Gemfile.lock`, CI fails until someone runs `tapioca gem` on the Dependabot branch and commits the new RBIs.
+Constants that Sorbet cannot find because they come from optional gems (e.g. `ActiveSupport::Notifications`)
+are declared in `sorbet/rbi/shims/`.
 
-The [CI workflow](workflows/ci.yml) runs these checks on Ruby 4.0. Constants that Sorbet cannot find because
-they come from optional gems (e.g. `ActiveSupport::Notifications`) are declared in `sorbet/rbi/shims/`.
+#### Writing signatures
+
+A signature is a `#:` comment on the line above the `def`, below its YARD comment. A long one continues with `#|`:
+
+```ruby
+# @yield [Faraday::Request] for further request customizations
+# @return [Faraday::Response]
+#: (
+#|   ?(String | URI::Generic)? url,
+#|   ?Hash[String | Symbol, untyped]? params,
+#|   ?Hash[String | Symbol, untyped]? headers
+#| ) ?{ (Request) -> void } -> Response
+def get(url = nil, params = nil, headers = nil, &block)
+```
+
+Every file in `lib/` starts with a `# typed:` sigil, and signatures are comments, never `sig {}` or `T.let`.
+A signature is a promise to the users of Faraday: describe what the code accepts and returns, and be wider when in doubt.
+The rules for choosing types, for `typed: strict` and for casts are in [`.ai/guidelines.md`](../.ai/guidelines.md),
+under "Type Checking". Read them before you write a signature.
+
+A pull request that makes a signature stricter, even though the code already behaved that way, should say so in its
+description, so that it can be listed in the release notes. Faraday follows SemVer for what the code does at runtime,
+not for its signatures (see [SemVer and signatures][semver-signatures] on the website).
 
 #### Checking the gem as a user would
 
@@ -121,7 +150,7 @@ The samples are not part of the gem, and `srb tc` of `lib/` does not read them.
 
 The check runs the versions of Sorbet and Tapioca locked in `typecheck/Gemfile.lock`, and no others. Tapioca 0.17 is
 the first version that exports the signatures. With it and the oldest Sorbet that it allows (0.5.11088), the RBI was
-measured to have the signatures of readers and methods but not those of the attribute writers (483 signatures
+measured to have the signatures of readers and methods but not those of the attribute writers (487 signatures
 against 545 with the locked versions), and the valid samples still pass.
 
 
@@ -213,6 +242,8 @@ You can find more information in the [Faraday Docs README][docs], including how 
 
 [semver]:               https://semver.org/
 [changelog]:            https://github.com/lostisland/faraday/releases
+[typechecking]:         https://lostisland.github.io/faraday/#/advanced/type-checking
+[semver-signatures]:    https://lostisland.github.io/faraday/#/advanced/type-checking?id=semver-and-signatures
 [faraday_middleware]:   https://github.com/lostisland/faraday_middleware
 [website]:              https://lostisland.github.io/faraday
 [docs]:                 ../docs/README.md
