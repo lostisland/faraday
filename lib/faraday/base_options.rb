@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
@@ -42,10 +43,10 @@ module Faraday
     include OptionsLike
 
     # The attribute names, in order. Subclasses override it.
-    MEMBERS = [].freeze
+    MEMBERS = [].freeze #: Array[Symbol]
 
     # The coercion of each attribute that has one. Subclasses can override it.
-    COERCIONS = {}.freeze
+    COERCIONS = {}.freeze #: Hash[Symbol, untyped]
 
     class << self
       # The member names, like +members+ of the legacy {Options} Structs.
@@ -55,6 +56,7 @@ module Faraday
       # @deprecated Slated for removal in Faraday 3.0, use +MEMBERS+, or
       #   +method_defined?+ to check for a member. There is no runtime warning yet.
       # @return [Array<Symbol>] a new Array, so the caller can change it
+      #: -> Array[Symbol]
       def members
         member_names.dup
       end
@@ -71,8 +73,13 @@ module Faraday
       #   MyOptions.from(timeout: 10) # => MyOptions with timeout=10
       #   existing = MyOptions.new(timeout: 10)
       #   MyOptions.from(existing) # => deep copy of existing
+      #: (untyped value) -> instance
       def from(value)
-        return value.deep_dup if value.is_a?(self)
+        if value.is_a?(self)
+          # Sorbet narrows +value+ to BaseOptions, not to the receiver class.
+          return value.deep_dup #: as instance
+        end
+
         return new if value.nil?
         raise ArgumentError, "unsupported options: #{value.class}" unless value.respond_to?(:to_hash)
 
@@ -85,6 +92,7 @@ module Faraday
       #
       # @api private
       # @return [Array<Symbol>] the frozen +MEMBERS+ Array, shared with the class
+      #: -> Array[Symbol]
       def member_names
         const_get(:MEMBERS)
       end
@@ -94,6 +102,7 @@ module Faraday
       #
       # @api private
       # @return [Hash{Symbol => Class, Proc}] the frozen +COERCIONS+ Hash, shared with the class
+      #: -> Hash[Symbol, untyped]
       def coercions
         const_get(:COERCIONS)
       end
@@ -103,6 +112,7 @@ module Faraday
       #
       # @api private
       # @return [Hash{Symbol => Symbol}]
+      #: -> Hash[Symbol, Symbol]
       def member_writers
         @member_writers ||= member_names.to_h { |key| [key, :"#{key}="] }.freeze
       end
@@ -112,6 +122,7 @@ module Faraday
       #
       # @api private
       # @return [Array<Symbol>]
+      #: -> Array[Symbol]
       def member_ivars
         @member_ivars ||= member_names.map { |key| :"@#{key}" }.freeze
       end
@@ -126,6 +137,7 @@ module Faraday
     # @example
     #   options = MyOptions.new(timeout: 10, open_timeout: 5)
     #   options = MyOptions.new({ 'timeout' => 10 })
+    #: (?untyped options) -> void
     def initialize(options = nil)
       update(options) if options
     end
@@ -140,6 +152,7 @@ module Faraday
     #   options = MyOptions.new(timeout: 10)
     #   options.update(timeout: 20, open_timeout: 5)
     #   options.timeout # => 20
+    #: (untyped obj) -> self
     def update(obj)
       each_option(obj) { |key, value| write(key, value) }
       self
@@ -157,6 +170,7 @@ module Faraday
     #   new_options = options.merge(timeout: 20)
     #   options.timeout # => 10 (unchanged)
     #   new_options.timeout # => 20
+    #: (untyped obj) -> self
     def merge(obj)
       deep_dup.merge!(obj)
     end
@@ -175,6 +189,7 @@ module Faraday
     #   options = MyOptions.new(timeout: 10)
     #   options.merge!(timeout: 20)
     #   options.timeout # => 20
+    #: (untyped obj) -> self
     def merge!(obj)
       each_option(obj) { |key, value| write(key, merge_value(public_send(key), value)) }
       self
@@ -196,6 +211,8 @@ module Faraday
     #   copy = original.deep_dup
     #   copy.timeout = 20
     #   original.timeout # => 10 (unchanged)
+    # @override
+    #: -> self
     def deep_dup
       copy = dup
       copy.send(:deep_copy_members)
@@ -212,6 +229,8 @@ module Faraday
     # @example
     #   options = MyOptions.new(timeout: 10)
     #   options.to_hash # => { timeout: 10 }
+    # @override
+    #: -> Hash[Symbol, untyped]
     def to_hash
       self.class.member_names.each_with_object({}) do |key, hash|
         value = public_send(key)
@@ -225,6 +244,7 @@ module Faraday
     # @deprecated Slated for removal in Faraday 3.0, use +to_hash.empty?+
     #   instead. There is no runtime warning yet.
     # @return [Boolean] true if every member is +nil+
+    #: -> bool
     def empty?
       self.class.member_names.all? { |key| public_send(key).nil? }
     end
@@ -237,6 +257,7 @@ module Faraday
     #   There is no runtime warning yet.
     # @yield [key, value] optional, returns the pair to use, like +Hash#to_h+
     # @return [Hash] a Hash with symbol keys
+    #: ?{ (Symbol key, untyped value) -> untyped } -> Hash[untyped, untyped]
     def to_h(&block)
       hash = self.class.member_names.to_h { |key| [key, public_send(key)] }
       block ? hash.to_h(&block) : hash
@@ -249,6 +270,7 @@ module Faraday
     # @example
     #   options = MyOptions.new(timeout: 10)
     #   options.inspect # => "#<MyOptions timeout=10>"
+    #: -> String
     def inspect
       pairs = to_hash.map { |key, value| "#{key}=#{value.inspect}" }
       "#<#{self.class} #{pairs.empty? ? '(empty)' : pairs.join(', ')}>"
@@ -259,6 +281,7 @@ module Faraday
     # Yields each non-nil pair of +obj+ with a Symbol key.
     #
     # @yield [key, value]
+    #: (untyped obj) { (Symbol key, untyped value) -> void } -> void
     def each_option(obj, &block)
       obj = obj.to_hash if obj.respond_to?(:to_hash)
       obj.each do |key, value|
@@ -271,11 +294,13 @@ module Faraday
       end
     end
 
+    #: (Symbol key, untyped value) -> void
     def write(key, value)
       public_send(self.class.member_writers.fetch(key) { :"#{key}=" }, coerce(key, value))
     end
 
     # Replaces the value of each member with a deep copy, see {#deep_dup}.
+    #: -> void
     def deep_copy_members
       self.class.member_ivars.each do |ivar|
         value = instance_variable_get(ivar)
@@ -283,6 +308,7 @@ module Faraday
       end
     end
 
+    #: (untyped current, untyped value) -> untyped
     def merge_value(current, value)
       mergeable = (current.is_a?(Hash) || current.is_a?(OptionsLike)) &&
                   (value.is_a?(Hash) || value.is_a?(OptionsLike))
@@ -290,10 +316,14 @@ module Faraday
     end
 
     # Coerce a value based on the COERCIONS configuration.
+    #: (Symbol key, untyped value) -> untyped
     def coerce(key, value)
       coercion = self.class.coercions[key]
       case coercion
-      when Class then coercion.from(value)
+      when Class
+        # Sorbet only knows that it is a Class here, not that it has a +from+ method.
+        klass = coercion #: as untyped
+        klass.from(value)
       when Proc then coercion.call(value)
       else value
       end
