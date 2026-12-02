@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'monitor'
@@ -16,9 +16,9 @@ module Faraday
     # one, which {#lookup_middleware} resolves on first use.
     #
     # @return [Hash{Symbol => Module, Symbol, String, Proc}]
-    #: -> Hash[Symbol, (Module | Symbol | String | Proc)]
+    #: -> Hash[Symbol, (Module[untyped] | Symbol | String | Proc)]
     def registered_middleware
-      @registered_middleware ||= {}
+      @registered_middleware ||= {} #: Hash[Symbol, (Module[untyped] | Symbol | String | Proc)]?
     end
 
     # Register middleware class(es) on the current module.
@@ -48,7 +48,7 @@ module Faraday
     #
     # @param key [Symbol] key for the registered middleware.
     # @return [Module, Symbol, String, Proc, nil] what was registered under +key+, if anything
-    #: (Symbol key) -> (Module | Symbol | String | Proc)?
+    #: (Symbol key) -> (Module[untyped] | Symbol | String | Proc)?
     def unregister_middleware(key)
       registered_middleware.delete(key)
     end
@@ -81,24 +81,28 @@ module Faraday
 
     #: () { () -> untyped } -> untyped
     def middleware_mutex(&block)
-      @middleware_mutex ||= Monitor.new
+      @middleware_mutex ||= Monitor.new #: Monitor?
       @middleware_mutex.synchronize(&block)
     end
 
     # The result is untyped because +const_get+ and a Proc can return any object.
     #: (Symbol key) -> untyped
     def load_middleware(key)
+      # The casts below: +registered_middleware+ has set +@registered_middleware+ by now, but
+      # Sorbet types the variable as nilable.
       value = registered_middleware[key]
       case value
       when Module
         value
       when Symbol, String
         middleware_mutex do
-          @registered_middleware[key] = const_get(value)
+          registry = @registered_middleware #: as !nil
+          registry[key] = const_get(value)
         end
       when Proc
         middleware_mutex do
-          @registered_middleware[key] = value.call
+          registry = @registered_middleware #: as !nil
+          registry[key] = value.call
         end
       end
     end
