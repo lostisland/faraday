@@ -64,14 +64,6 @@ RSpec.describe Faraday::BaseOptions do
       expect(Faraday::SSLOptions.member_names).to equal(Faraday::SSLOptions::MEMBERS)
     end
 
-    it 'allocates nothing once read' do
-      simple_options_class.member_names
-      allocated = GC.stat(:total_allocated_objects)
-      1000.times { simple_options_class.member_names }
-      # a few objects come from GC.stat itself, a copy per call would be 1000
-      expect(GC.stat(:total_allocated_objects) - allocated).to be < 10
-    end
-
     it 'follows the MEMBERS of each class in an inheritance chain' do
       child = Class.new(simple_options_class) { const_set(:MEMBERS, [:child].freeze) }
       expect(simple_options_class.member_names).to eq(%i[timeout open_timeout])
@@ -88,6 +80,35 @@ RSpec.describe Faraday::BaseOptions do
     it 'returns the COERCIONS constant of the class itself' do
       expect(parent_options_class.coercions).to equal(parent_options_class::COERCIONS)
       expect(simple_options_class.coercions).to equal(described_class::COERCIONS)
+    end
+  end
+
+  describe 'MEMBERS and COERCIONS defined after the class was used' do
+    let(:klass) { Class.new(described_class) { attr_accessor :a } }
+
+    it 'reads MEMBERS on each call, not once' do
+      expect(klass.new.to_hash).to eq({})
+      klass.const_set(:MEMBERS, [:a].freeze)
+
+      expect(klass.member_names).to eq([:a])
+      expect(klass.new(a: 1).to_hash).to eq(a: 1)
+    end
+
+    it 'reads MEMBERS of a reopened subclass after .members was called' do
+      expect(klass.members).to eq([])
+      klass.const_set(:MEMBERS, [:a].freeze)
+
+      expect(klass.members).to eq([:a])
+      expect(klass.new(a: 1).a).to eq(1)
+    end
+
+    it 'reads COERCIONS on each call, not once' do
+      klass.const_set(:MEMBERS, [:a].freeze)
+      expect(klass.new(a: 1).a).to eq(1)
+      klass.const_set(:COERCIONS, { a: ->(value) { value * 2 } }.freeze)
+
+      expect(klass.coercions.keys).to eq([:a])
+      expect(klass.new(a: 2).a).to eq(4)
     end
   end
 

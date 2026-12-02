@@ -1,5 +1,4 @@
 # typed: true
-
 # frozen_string_literal: true
 
 module Faraday
@@ -12,10 +11,12 @@ module Faraday
   # Including classes must implement +to_hash+ and +deep_dup+. The module
   # declares both as abstract, so that type checkers know that every
   # OptionsLike has them. Each one only forwards to +super+, so it never takes
-  # the place of an implementation in the including class or in its
-  # superclasses, which come first in the method resolution order. A class that
-  # includes the module and implements neither gets a +NoMethodError+ when it
-  # calls them (and +respond_to?+ answers true, as for any module method).
+  # the place of an implementation. One in the including class comes first in
+  # the method resolution order. One in a superclass comes after the module
+  # (+[child, OptionsLike, parent]+), and the module reaches it with +super+. A
+  # class that includes the module and implements neither gets a
+  # +NoMethodError+ when it calls them (and +respond_to?+ answers true, as for
+  # any module method).
   #
   # Utils deep merges objects that include this module with +[]+, +[]=+ and +dup+
   # (like {Options}), or that inherit from {BaseOptions}.

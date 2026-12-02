@@ -79,24 +79,23 @@ module Faraday
         new(value)
       end
 
-      # The member names of this class, in order: its +MEMBERS+ constant.
-      # Unlike {.members} it is not a copy, so it can be used on hot paths
-      # without allocating. Read from the constant on the first call, so a
-      # subclass must define +MEMBERS+ before its first use.
+      # The member names of this class, in order: its +MEMBERS+ constant,
+      # looked up on each call. Unlike {.members} it is not a copy, so it can be
+      # used on hot paths without allocating.
       #
       # @api private
       # @return [Array<Symbol>] the frozen +MEMBERS+ Array, shared with the class
       def member_names
-        @member_names ||= const_get(:MEMBERS)
+        const_get(:MEMBERS)
       end
 
-      # The coercions of this class: its +COERCIONS+ constant, read once like
-      # {.member_names}.
+      # The coercions of this class: its +COERCIONS+ constant, looked up on
+      # each call like {.member_names}.
       #
       # @api private
       # @return [Hash{Symbol => Class, Proc}] the frozen +COERCIONS+ Hash, shared with the class
       def coercions
-        @coercions ||= const_get(:COERCIONS)
+        const_get(:COERCIONS)
       end
 
       # The writer of each member, e.g. +{ timeout: :timeout= }+. Built once

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe Faraday::OptionsLike do
+  # `Faraday::Options.new(:legacy)` is an anonymous Struct subclass, as third-party
+  # code makes them: it must get `to_hash` and `deep_dup` from `Options`.
   let(:includers) do
     [Faraday::Options, Faraday::BaseOptions, Faraday::Env, Faraday::ConnectionOptions,
      Faraday::RequestOptions, Faraday::SSLOptions, Faraday::ProxyOptions, Faraday::Options.new(:legacy)]
