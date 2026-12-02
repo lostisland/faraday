@@ -38,7 +38,7 @@ Metrics/AbcSize:
 # Offense count: 4
 # Configuration parameters: CountComments, CountAsOne.
 Metrics/ClassLength:
-  Max: 233
+  Max: 249
 
 # Offense count: 8
 # Configuration parameters: AllowedMethods, AllowedPatterns.

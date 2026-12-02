@@ -43,9 +43,10 @@ module Faraday
     #
     # @param env [Faraday::Env, Hash] The env object for a faraday request.
     #
+    # @yield [conn] the HTTP connection object
     # @return The return value of the given block, or the HTTP connection object
     #         if no block is given.
-    def connection(env)
+    def connection(env, &block)
       conn = build_connection(env)
       return conn unless block_given?
 
@@ -66,7 +67,9 @@ module Faraday
 
     private
 
-    def save_response(env, status, body, headers = nil, reason_phrase = nil, finished: true)
+    # @yield [response_headers] to add to the response headers
+    # @yieldparam response_headers [Faraday::Utils::Headers]
+    def save_response(env, status, body, headers = nil, reason_phrase = nil, finished: true, &block)
       env.status = status
       env.body = body
       env.reason_phrase = reason_phrase&.to_s&.strip

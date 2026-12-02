@@ -88,10 +88,10 @@ module Faraday
 
       # Without a block these return an enumerator that calls back into the
       # method once iterated, so the index only needs rebuilding in that call.
-      def delete_if = block_given? ? rebuilding_names { super } : super
-      def keep_if = block_given? ? rebuilding_names { super } : super
-      def reject! = block_given? ? rebuilding_names { super } : super
-      def select! = block_given? ? rebuilding_names { super } : super
+      def delete_if(&block) = block_given? ? rebuilding_names { super } : super
+      def keep_if(&block) = block_given? ? rebuilding_names { super } : super
+      def reject!(&block) = block_given? ? rebuilding_names { super } : super
+      def select!(&block) = block_given? ? rebuilding_names { super } : super
       alias filter! select!
 
       # A mapping hash is a valid alternative to a block.
@@ -172,7 +172,9 @@ module Faraday
 
       # Runs the block, then rebuilds the name index even if the block raised
       # or exited early, as the underlying Hash may already be partially mutated.
-      def rebuilding_names
+      #
+      # @yield the mutation of the Hash
+      def rebuilding_names(&block)
         yield
       ensure
         rebuild_names

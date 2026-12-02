@@ -21,6 +21,9 @@ Layout/LineLength:
   Exclude:
     - spec/**/*.rb
     - examples/**/*.rb
+Lint/UselessMethodDefinition: # abstract methods for Sorbet are `def name = super` (see OptionsLike)
+  Exclude:
+    - lib/faraday/options_like.rb
 Metrics/BlockLength:
   Exclude:
     - lib/faraday/options/env.rb

@@ -12,7 +12,8 @@ module Faraday
     end
 
     # Public
-    def each
+    # @yield [key, value] each member and its value
+    def each(&block)
       return to_enum(:each) unless block_given?
 
       members.each do |key|
@@ -75,7 +76,8 @@ module Faraday
     end
 
     # Public
-    def fetch(key, *args)
+    # @yield [key] the default value, if the member is not set and no default is given
+    def fetch(key, *args, &block)
       unless members.include?(key.to_sym) && !send(key).nil?
         key_setter = "#{key}="
         if !args.empty?
