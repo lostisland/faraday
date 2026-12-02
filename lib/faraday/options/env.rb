@@ -255,21 +255,23 @@ module Faraday
     #
     # @yield [chunk_handler] the block that reads the response
     # @return [Object] the value of the block
-    #: () { () -> untyped } -> untyped
+    #: () { (?) -> untyped } -> untyped
     def stream_response(&block)
-      on_data = request.on_data #: as !nil
+      # +on_data+ is read for each use, as the callback can change while streaming.
       size = 0
       yielded = false #: bool
-      # Sorbet cannot type a block that takes a block, and rejects a block passed to Proc#call.
-      yielder = block #: as untyped
-      block_result = yielder.call do |chunk|
+      block_result = block.call do |chunk|
         if chunk.bytesize.positive? || size.positive?
           yielded = true
           size += chunk.bytesize
-          on_data.call(chunk, size, self)
+          handler = request.on_data #: as !nil
+          handler.call(chunk, size, self)
         end
       end
-      on_data.call(+'', 0, self) unless yielded
+      unless yielded
+        handler = request.on_data #: as !nil
+        handler.call(+'', 0, self)
+      end
       block_result
     end
 
