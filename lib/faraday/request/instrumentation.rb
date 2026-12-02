@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
@@ -12,14 +13,20 @@ module Faraday
       class Options < Faraday::BaseOptions
         MEMBERS = %i[name instrumenter].freeze
 
-        attr_writer :name, :instrumenter
+        #: String?
+        attr_writer :name
+
+        #: untyped
+        attr_writer :instrumenter
 
         # @return [String] the name of the instrumentation, +request.faraday+ by default
+        #: () -> String
         def name
           @name || 'request.faraday'
         end
 
-        # @return [Class] the instrumenter, +ActiveSupport::Notifications+ by default
+        # @return [#instrument] the instrumenter, +ActiveSupport::Notifications+ by default
+        #: () -> untyped
         def instrumenter
           @instrumenter || ActiveSupport::Notifications
         end
@@ -43,8 +50,10 @@ module Faraday
       # @param options [nil, Hash] Options hash
       # @option options [String] :name ('request.faraday')
       #   Name of the instrumenter
-      # @option options [Class] :instrumenter (ActiveSupport::Notifications)
-      #   Active Support instrumenter class.
+      # @option options [#instrument] :instrumenter (ActiveSupport::Notifications)
+      #   Active Support instrumenter class, or any object that implements
+      #   `instrument(name, payload) { ... }`.
+      #: (untyped app, ?(Hash[untyped, untyped] | Faraday::Request::Instrumentation::Options)? options) -> void
       def initialize(app, options = nil)
         super(app)
         options = Options.from(options)
@@ -53,6 +62,7 @@ module Faraday
       end
 
       # @param env [Faraday::Env]
+      #: (Faraday::Env env) -> Faraday::Response
       def call(env)
         @instrumenter.instrument(@name, env) do
           @app.call(env)
