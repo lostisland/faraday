@@ -79,6 +79,8 @@ module Faraday
     end
 
     # Public
+    # @override
+    #: -> self
     def deep_dup
       self.class.from(self)
     end
@@ -151,6 +153,8 @@ module Faraday
     alias has_value? value?
 
     # Public
+    # @override
+    #: -> Hash[Symbol, untyped]
     def to_hash
       hash = {}
       members.each do |key|

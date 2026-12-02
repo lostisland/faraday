@@ -211,6 +211,8 @@ module Faraday
     #   copy = original.deep_dup
     #   copy.timeout = 20
     #   original.timeout # => 10 (unchanged)
+    # @override
+    #: -> self
     def deep_dup
       copy = dup
       copy.send(:deep_copy_members)
@@ -227,6 +229,8 @@ module Faraday
     # @example
     #   options = MyOptions.new(timeout: 10)
     #   options.to_hash # => { timeout: 10 }
+    # @override
+    #: -> Hash[Symbol, untyped]
     def to_hash
       self.class.member_names.each_with_object({}) do |key, hash|
         value = public_send(key)
