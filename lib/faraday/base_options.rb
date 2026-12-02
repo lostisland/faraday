@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -114,7 +114,7 @@ module Faraday
       # @return [Hash{Symbol => Symbol}]
       #: -> Hash[Symbol, Symbol]
       def member_writers
-        @member_writers ||= member_names.to_h { |key| [key, :"#{key}="] }.freeze
+        @member_writers ||= member_names.to_h { |key| [key, :"#{key}="] }.freeze #: Hash[Symbol, Symbol]?
       end
 
       # The instance variable of each member, e.g. +[:@timeout]+, see
@@ -124,7 +124,7 @@ module Faraday
       # @return [Array<Symbol>]
       #: -> Array[Symbol]
       def member_ivars
-        @member_ivars ||= member_names.map { |key| :"@#{key}" }.freeze
+        @member_ivars ||= member_names.map { |key| :"@#{key}" }.freeze #: Array[Symbol]?
       end
     end
 

@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -12,7 +12,7 @@ module Faraday
     ].freeze
 
     # A falsy proxy means no proxy, like the legacy +[]=+ did.
-    COERCIONS = { proxy: ->(value) { value ? ProxyOptions.from(value) : nil } }.freeze
+    COERCIONS = { proxy: ->(value) { value ? ProxyOptions.from(value) : nil } }.freeze #: Hash[Symbol, untyped]
 
     # @return [Object] the params encoder used to serialize the request params
     #   (a class or module with +encode+ and +decode+)
