@@ -524,4 +524,106 @@ RSpec.describe Faraday::Adapter::Test do
       expect(stubs).to be_empty
     end
   end
+
+  describe 'Stub' do
+    let(:stub_class) { described_class::Stub }
+    let(:block) { proc { [200, {}, 'ok'] } }
+    let(:headers) { Faraday::Utils::Headers.new('A' => 'b') }
+
+    def build(**attributes)
+      attributes = { host: 'example.test', path: '/a', query: 'x=1', headers: headers, body: 'body',
+                     strict_mode: false, block: block }.merge(attributes)
+      stub_class.new(*attributes.values_at(:host, :path, :query, :headers, :body, :strict_mode, :block))
+    end
+
+    it 'takes the seven attributes as positional arguments' do
+      stub = build
+
+      expect(stub.host).to eq('example.test')
+      expect(stub.path).to eq('/a')
+      expect(stub.query).to eq('x=1')
+      expect(stub.headers).to equal(headers)
+      expect(stub.body).to eq('body')
+      expect(stub.strict_mode).to eq(false)
+      expect(stub.block).to equal(block)
+    end
+
+    it 'writes every attribute' do
+      stub = build
+      other = proc {}
+      stub.host = 'other.test'
+      stub.path = '/b'
+      stub.query = 'y=2'
+      stub.headers = {}
+      stub.body = nil
+      stub.strict_mode = true
+      stub.block = other
+
+      expect([stub.host, stub.path, stub.query, stub.headers, stub.body, stub.strict_mode, stub.block])
+        .to eq(['other.test', '/b', 'y=2', {}, nil, true, other])
+    end
+
+    it 'is built by the stub methods with the attributes of the stub' do
+      stubs = described_class::Stubs.new(strict_mode: true)
+      stubs.post('http://example.test/a?x=1', 'body', 'A' => 'b', &block)
+      stub, = stubs.match(Faraday::Env.from(method: :post, url: URI('http://example.test/a?x=1'),
+                                            request_headers: { 'A' => 'b', 'User-Agent' => Faraday::Connection::USER_AGENT },
+                                            body: 'body', params: { 'x' => '1' },
+                                            request: { params_encoder: Faraday::NestedParamsEncoder }))
+
+      expect(stub).to be_a(stub_class)
+      expect([stub.host, stub.path, stub.query, stub.body, stub.strict_mode]).to eq(['example.test', '/a', 'x=1', 'body', true])
+      expect(stub.headers).to be_a(Faraday::Utils::Headers)
+      expect(stub.headers['a']).to eq('b')
+      expect(stub.block).to equal(block)
+    end
+
+    it 'describes itself with its path and body' do
+      expect(build.to_s).to eq('/a body')
+      expect(build(body: nil).to_s).to eq('/a ')
+    end
+
+    describe 'value equality' do
+      it 'is equal when every attribute is equal' do
+        expect(build).to eq(build)
+        expect(build).to eql(build)
+        expect(build.hash).to eq(build.hash)
+      end
+
+      it 'is not equal when an attribute differs' do
+        expect(build).not_to eq(build(path: '/b'))
+        expect(build).not_to eql(build(path: '/b'))
+        expect(build).not_to eq(build(block: proc {}))
+        expect(build).not_to eq(build(strict_mode: true))
+      end
+
+      it 'is not equal to another class' do
+        expect(build).not_to eq(nil)
+        expect(build).not_to eq('/a body')
+      end
+
+      it 'makes a request consume every stub that is equal to the matching one' do
+        stubs = described_class::Stubs.new
+        stubs.get('/a', &block)
+        stubs.get('/a', &block)
+        connection = Faraday.new { |builder| builder.adapter :test, stubs }
+
+        connection.get('/a')
+
+        expect { stubs.verify_stubbed_calls }.not_to raise_error
+      end
+
+      it 'keeps a stub with another block for the next request' do
+        stubs = described_class::Stubs.new
+        stubs.get('/a', &block)
+        stubs.get('/a') { [201, {}, 'second'] }
+        connection = Faraday.new { |builder| builder.adapter :test, stubs }
+
+        expect(connection.get('/a').status).to eq(200)
+        expect { stubs.verify_stubbed_calls }.to raise_error(RuntimeError, %r{Expected get /a})
+        expect(connection.get('/a').status).to eq(201)
+        expect { stubs.verify_stubbed_calls }.not_to raise_error
+      end
+    end
+  end
 end
