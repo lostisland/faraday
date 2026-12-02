@@ -60,6 +60,7 @@ Each has a comment under the sigil that names the blocking error.
 | 4.1 | `lib/faraday/rack_builder.rb` | Seven methods forward with `...`, which cannot be signed (errors 7017/3552); see 3.1. |
 | 4.2 | `lib/faraday/options.rb` | Subclass of `Struct`: strict wants the type member re-declared (5036), which would make `Faraday::Options` generic for users. |
 | 4.3 | `lib/faraday/utils/headers.rb`, `utils/params_hash.rb` | Subclasses of `Hash`: same as 4.2. |
+| 4.5 | `lib/faraday/middleware_registry.rb` | Strict wants `Module[untyped]` in two public signatures (5046). Tapioca exports it as `T::Module[T.untyped]`, which Sorbet understands only from 0.6.12698 (November 2025) and the `rbi` gem emits only from 0.3.8. Tested in scratch apps: with Tapioca 0.17.0 and the oldest Sorbet it allows, users silently get these two methods with no signature. I kept the bare `Module` (works everywhere) and the `true` sigil rather than typing the values `untyped`. The strict declarations are in, so the file is one sigil away. Revisit when the minimum Sorbet is 0.6.12698 or later. (#1774) |
 | 4.4 | `lib/faraday/encoders/nested_params_encoder.rb` | A mixin reads instance variables of its extender (6002). I declined a rewrite with `instance_variable_get`: it is slower and changes code only for the checker. |
 
 ## 5. Process
@@ -92,5 +93,4 @@ Follow-up outside Phase 1:
 
 | # | Question | State |
 |---|---|---|
-| 7.1 | Strict mode wants `Module[untyped]` / `Class[untyped]` in two `MiddlewareRegistry` signatures and in `ConnectionOptions#builder_class`. Tapioca exports them as `T::Module[...]` / `T::Class[...]`. Do the Sorbet versions that Tapioca 0.17 allows understand them? | Being tested by the reviewer of #1774 with apps on old Sorbet/Tapioca versions. If not, the fallback is `untyped` for these signatures or leaving the file at `typed: true`. |
-| 7.2 | Should the docs state a minimum Sorbet version, not only a minimum Tapioca version? | Depends on 7.1. |
+| 7.1 | Should the docs state a minimum Sorbet version, not only a minimum Tapioca version? | Tested: `T::Class[...]` (used for `Class[untyped]`) works with every Sorbet that Tapioca 0.17 allows (0.5.11088 and later), and `T::Module[...]` is not used (see 4.5). So Tapioca 0.17 remains the only stated minimum unless the gem check in CI shows otherwise. |
