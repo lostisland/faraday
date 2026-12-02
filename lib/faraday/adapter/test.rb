@@ -105,7 +105,6 @@ module Faraday
           return false unless @stack.key?(request_method)
 
           # The key was just checked: Sorbet does not know that +Hash#[]+ finds it.
-          # The key was just checked: Sorbet does not know that +Hash#[]+ finds it.
           stack = @stack[request_method] #: as !nil
           consumed = (@consumed[request_method] ||= [])
 

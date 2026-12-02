@@ -18,7 +18,7 @@ module Faraday
         409 => Faraday::ConflictError,
         422 => Faraday::UnprocessableContentError,
         429 => Faraday::TooManyRequestsError
-      }.freeze #: Hash[Integer, Class[Faraday::ClientError]]
+      }.freeze #: Hash[untyped, untyped]
       # rubocop:enable Naming/ConstantName
 
       DEFAULT_OPTIONS = { include_request: true, allowed_statuses: [].freeze }.freeze #: Hash[Symbol, untyped]
@@ -38,9 +38,7 @@ module Faraday
 
         case env[:status]
         when *ClientErrorStatusesWithCustomExceptions.keys
-          # The +when+ checked the key: Sorbet does not know that +Hash#[]+ finds it.
-          error_class = ClientErrorStatusesWithCustomExceptions[env[:status]] #: as !nil
-          raise error_class, response_values(env)
+          raise ClientErrorStatusesWithCustomExceptions[env[:status]], response_values(env)
         when 407
           # mimic the behavior that we get with proxy requests with HTTPS
           msg = %(407 "Proxy Authentication Required")
