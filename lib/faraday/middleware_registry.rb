@@ -24,7 +24,9 @@ module Faraday
     # Register middleware class(es) on the current module.
     #
     # @param mappings [Hash{Symbol => Module, Symbol, String, Proc}] Middleware mappings from a lookup symbol
-    #   to a middleware class, to its constant name or to a Proc that returns the class.
+    #   to a middleware class, to its constant name or to a Proc that returns the class. The
+    #   signature leaves them untyped, because Sorbet rejects a typed Hash splatted into typed
+    #   keywords (+register_middleware(**mappings)+).
     # @return [void]
     #
     # @example Lookup by a constant
@@ -35,7 +37,7 @@ module Faraday
     #       register_middleware(foo: Whatever)
     #     end
     #   end
-    #: (**(Module | Symbol | String | Proc) mappings) -> void
+    #: (**untyped mappings) -> void
     def register_middleware(**mappings)
       middleware_mutex do
         registered_middleware.update(mappings)
@@ -54,7 +56,9 @@ module Faraday
     # Lookup middleware class with a registered Symbol shortcut.
     #
     # @param key [Symbol] key for the registered middleware.
-    # @return [Module] the middleware class (anything registered must respond to +new+ to be used).
+    # @return [Object] the middleware class, or whatever was registered, which has to respond to
+    #   +new+ to be used. It is untyped, because Sorbet only knows that a class is a +Module+,
+    #   which has no +new+ (+lookup_middleware(:net_http).new+ is a normal call).
     # @raise [Faraday::Error] if given key is not registered
     #
     # @example
@@ -67,7 +71,7 @@ module Faraday
     #
     #   Faraday::Middleware.lookup_middleware(:foo)
     #   # => Faraday::Whatever
-    #: (Symbol key) -> Module
+    #: (Symbol key) -> untyped
     def lookup_middleware(key)
       load_middleware(key) ||
         raise(Faraday::Error, "#{key.inspect} is not registered on #{self}")
