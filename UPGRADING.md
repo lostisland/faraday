@@ -42,7 +42,7 @@ You are affected if your code does one of these with an options object or an `en
 | `value.is_a?(Faraday::Options)`           | `value.is_a?(Faraday::OptionsLike)`                |
 
 `==` now compares identity, so two options objects with the same values are no longer equal.
-This also applies to `Faraday::Request#==`.
+`Faraday::Request#==` is the exception, see below.
 
 #### Deprecated, to be removed in Faraday 3.0
 
@@ -78,6 +78,82 @@ There is no runtime warning yet.
 
 Subclasses of `Faraday::Options` work as before. To write a new options class, or to move an existing one off
 `Struct`, see [Custom Options Classes](https://lostisland.github.io/faraday/#/customization/custom-options).
+
+### `Request`, `Test::Stub` and `Instrumentation::Options` are no longer Structs
+
+`Faraday::Request` and `Faraday::Adapter::Test::Stub` are now normal classes, and
+`Faraday::Request::Instrumentation::Options` inherits from `Faraday::BaseOptions`.
+Before, they were `Struct`s (the last ones in Faraday), which type checkers cannot read.
+Everything you do with the request in a request block works as before:
+
+```ruby
+conn.post('/items') do |req|
+  req.url 'items', 'a' => '1'
+  req.headers['Accept'] = 'application/json'
+  req['Content-Type'] = 'application/json' # a header, not a member
+  req.params = { 'b' => '2' }              # replaces the params, keeping their class
+  req.body = '{}'
+  req.options.timeout = 5
+end
+```
+
+#### `Faraday::Request`
+
+These work as before:
+
+* `Faraday::Request.new` with up to six positional arguments (`http_method, path, params, headers, body, options`)
+  and `Faraday::Request.create(:get)`
+* the readers and writers of the six attributes, `params=` and `headers=` (which replace the content of the existing
+  Hash), `url`, `[]` and `[]=` (which read and write headers), and `to_env`
+* `Marshal.dump` and `Marshal.load`. The dump is identical, so a dump made by an older version still loads
+* `==`, `eql?` and `hash`, which compare the six attributes. `options` is compared with `==` too, which is identity
+  for the options classes, so two requests are equal only if they share the same `options` object
+* `to_h` and `Faraday::Request.members`, which are deprecated like on the options classes (use `req.to_h`
+  and `Faraday::Request::MEMBERS`, or the readers). There is no runtime warning yet
+
+The other `Struct` methods are gone, because nothing in Faraday, its adapters or its documentation uses them:
+
+| Before                                          | After                                                        |
+|-------------------------------------------------|--------------------------------------------------------------|
+| `req.members`                                   | `Faraday::Request::MEMBERS`                                  |
+| `req.to_a`, `req.values`                        | `req.to_h.values`                                            |
+| `req.each`, `req.each_pair`                     | `req.to_h.each`                                              |
+| `req.values_at(:path, :body)`                   | `[req.path, req.body]`                                       |
+| `req.dig(:options, :timeout)`                   | `req.options&.timeout`                                       |
+| `req.size`, `req.length`, `req.select`, `req.filter` | `req.to_h.size`, `req.to_h.select`, ...                 |
+| `req.deconstruct`, `req.deconstruct_keys`, `case req in { http_method: :get }` | `case req.to_h in { http_method: :get }` |
+| `Faraday::Request.new(http_method: :get)` (Ruby 3.2 and later) | `Faraday::Request.new(:get)`                  |
+| `req.is_a?(Struct)`, `req.is_a?(Enumerable)`    | no replacement                                               |
+
+`inspect` and `to_s` no longer print `#<struct Faraday::Request ...>`.
+`req.to_h` has every attribute, `nil` included, like before.
+
+#### `Faraday::Adapter::Test::Stub`
+
+You get stubs from `stubs.get`, `stubs.post` and the other `Stubs` methods, and they work as before.
+`Stub.new` takes the same seven positional arguments, and the readers, the writers, `==`, `eql?`, `hash` and `to_s`
+are kept (`Stubs` relies on the equality: one request consumes all the equal stubs). `to_a`, `to_h`, `members`, `each`,
+`values`, `dig`, `[]` and `[]=` and the other `Struct` methods are gone. Use the readers and writers.
+
+#### `Faraday::Request::Instrumentation::Options`
+
+`Options.from(nil)`, `Options.from(name: 'custom')`, `Options.from('name' => 'custom')` and `Options.from(options)` work
+as before, and so do the readers (which return `request.faraday` and `ActiveSupport::Notifications` when a value is
+not set) and the writers. Like the other options classes, it now follows the rules of `BaseOptions`
+(see above and [Custom Options Classes](https://lostisland.github.io/faraday/#/customization/custom-options)).
+These are gone:
+
+| Before                                           | After                                                  |
+|--------------------------------------------------|--------------------------------------------------------|
+| `Options.new('custom', instrumenter)`            | `Options.new(name: 'custom', instrumenter: instrumenter)` |
+| `options[:name]`, `options[:name] = 'custom'`    | `options.name`, `options.name = 'custom'`              |
+| `options.fetch(:name, 'x')`, `options.key?(:name)` | `options.name`                                       |
+| `options.values_at(:name, :instrumenter)`        | `[options.name, options.instrumenter]`                 |
+| `options.each`, `options.keys`, `options.dig`    | `options.to_hash.each`, `options.to_hash.keys`         |
+| `options == other`                               | `options.to_hash == other.to_hash`                     |
+| `options.is_a?(Faraday::Options)`                | `options.is_a?(Faraday::OptionsLike)`                  |
+
+The readers no longer store the default in the options when they return it.
 
 ## Faraday 2.0
 
