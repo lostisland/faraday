@@ -92,10 +92,12 @@ module Faraday
       @default_parallel_manager = options.parallel_manager
       @manual_proxy = nil #: bool?
 
+      # Untyped: the builder can be an instance of a custom class, like
+      # ConnectionOptions#builder, so Sorbet cannot know it has an +adapter+.
       @builder = options.builder || begin
         # pass an empty block to Builder so it doesn't assume default middleware
         options.new_builder(block_given? ? proc { |b| } : nil)
-      end #: RackBuilder
+      end #: untyped
 
       self.url_prefix = url || 'http:/'
 
@@ -373,11 +375,7 @@ module Faraday
     #: ?{ -> untyped } -> untyped
     def default_parallel_manager(&block)
       @default_parallel_manager ||= begin
-        if @builder.adapter
-          # Sorbet cannot narrow the second read of a method call.
-          handler = @builder.adapter #: as !nil
-          adapter = handler.klass
-        end
+        adapter = @builder.adapter.klass if @builder.adapter
 
         if support_parallel?(adapter)
           adapter.setup_parallel_manager
