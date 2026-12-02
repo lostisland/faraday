@@ -80,6 +80,17 @@ RSpec.describe Faraday::Request::UrlEncoded do
     expect(err.empty?).to be_truthy
   end
 
+  it 'leaves the body alone with a whitespace-only content type' do
+    response = conn.post('/echo', 'a' => 123) { |req| req.headers['content-type'] = ' ' }
+    expect(response.headers['Content-Type']).to eq(' ')
+    expect(response.body).to eq('a' => 123)
+  end
+
+  it 'does not raise with a malformed content type' do
+    type = (+"\xff").force_encoding('UTF-8')
+    expect { conn.post('/echo', 'a' => 123, &->(req) { req.headers['content-type'] = type }) }.not_to raise_error
+  end
+
   it 'works with nested keys' do
     response = conn.post('/echo', 'a' => { 'b' => { 'c' => ['d'] } })
     expect(response.body).to eq('a%5Bb%5D%5Bc%5D%5B%5D=d')

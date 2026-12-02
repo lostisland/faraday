@@ -68,6 +68,15 @@ RSpec.describe Faraday::Response::Json, type: :response do
     end
   end
 
+  context 'with a string type and a malformed content type' do
+    let(:options) { { content_type: 'application/json' } }
+
+    it 'ignores the body instead of raising' do
+      type = (+"\xff").force_encoding('UTF-8')
+      expect(process('{"a":1}', type).body).to eq('{"a":1}')
+    end
+  end
+
   context 'with array type matching' do
     let(:options) { { content_type: %w[a/b c/d] } }
 
