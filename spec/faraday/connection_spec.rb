@@ -211,6 +211,34 @@ RSpec.describe Faraday::Connection do
     end
   end
 
+  describe 'HTTP verb methods' do
+    # The verbs are defined explicitly (not generated from these constants), so
+    # this keeps the constants and the methods from drifting apart.
+    (Faraday::METHODS_WITH_QUERY + Faraday::METHODS_WITH_BODY).each do |http_method|
+      it "defines ##{http_method} on Faraday::Connection itself" do
+        expect(Faraday::Connection.instance_methods(false)).to include(http_method.to_sym)
+      end
+
+      it "allows #{http_method.upcase} as a request method" do
+        expect(Faraday::Connection::METHODS).to include(http_method.to_sym)
+      end
+    end
+
+    it 'takes the query verbs as (url, params, headers)' do
+      Faraday::METHODS_WITH_QUERY.each do |http_method|
+        expect(Faraday::Connection.instance_method(http_method).parameters.first(3))
+          .to eq([%i[opt url], %i[opt params], %i[opt headers]])
+      end
+    end
+
+    it 'takes the body verbs as (url, body, headers)' do
+      Faraday::METHODS_WITH_BODY.each do |http_method|
+        expect(Faraday::Connection.instance_method(http_method).parameters.first(3))
+          .to eq([%i[opt url], %i[opt body], %i[opt headers]])
+      end
+    end
+  end
+
   describe '#build_exclusive_url' do
     context 'with relative path' do
       subject { conn.build_exclusive_url('sake.html') }

@@ -140,36 +140,94 @@ module Faraday
       @default_connection_options = ConnectionOptions.from(options)
     end
 
-    # HTTP verb methods, forwarded to {.default_connection}.
-    #
-    # They take the same arguments as their {Faraday::Connection} counterparts,
-    # see {Faraday::Connection#get} and {Faraday::Connection#post}.
+    # The HTTP verb methods below are forwarded to {.default_connection}. They
+    # take the same arguments as their {Faraday::Connection} counterparts.
     # Defining them here rather than relying on {method_missing} keeps them
     # visible to `Faraday.methods`, `pry`'s `ls`, documentation tools and
     # editor autocomplete.
 
-    # @!visibility private
-    METHODS_WITH_QUERY.each do |method|
-      class_eval <<-RUBY, __FILE__, __LINE__ + 1
-        # def get(url = nil, params = nil, headers = nil, &block)
-        #   default_connection.get(url, params, headers, &block)
-        # end
-        def #{method}(url = nil, params = nil, headers = nil, &block)
-          default_connection.#{method}(url, params, headers, &block)
-        end
-      RUBY
+    # Makes a GET HTTP request on the {.default_connection}.
+    # See {Faraday::Connection#get}.
+    #
+    # @param url [String, URI, nil]
+    # @param params [Hash, nil]
+    # @param headers [Hash, nil]
+    # @yield [Faraday::Request] for further request customizations
+    # @return [Faraday::Response]
+    def get(url = nil, params = nil, headers = nil, &block)
+      default_connection.get(url, params, headers, &block)
     end
 
-    # @!visibility private
-    METHODS_WITH_BODY.each do |method|
-      class_eval <<-RUBY, __FILE__, __LINE__ + 1
-        # def post(url = nil, body = nil, headers = nil, &block)
-        #   default_connection.post(url, body, headers, &block)
-        # end
-        def #{method}(url = nil, body = nil, headers = nil, &block)
-          default_connection.#{method}(url, body, headers, &block)
-        end
-      RUBY
+    # Makes a HEAD HTTP request on the {.default_connection}.
+    # See {Faraday::Connection#head}.
+    #
+    # @param url [String, URI, nil]
+    # @param params [Hash, nil]
+    # @param headers [Hash, nil]
+    # @yield [Faraday::Request] for further request customizations
+    # @return [Faraday::Response]
+    def head(url = nil, params = nil, headers = nil, &block)
+      default_connection.head(url, params, headers, &block)
+    end
+
+    # Makes a DELETE HTTP request on the {.default_connection}.
+    # See {Faraday::Connection#delete}.
+    #
+    # @param url [String, URI, nil]
+    # @param params [Hash, nil]
+    # @param headers [Hash, nil]
+    # @yield [Faraday::Request] for further request customizations
+    # @return [Faraday::Response]
+    def delete(url = nil, params = nil, headers = nil, &block)
+      default_connection.delete(url, params, headers, &block)
+    end
+
+    # Makes a TRACE HTTP request on the {.default_connection}.
+    # See {Faraday::Connection#trace}.
+    #
+    # @param url [String, URI, nil]
+    # @param params [Hash, nil]
+    # @param headers [Hash, nil]
+    # @yield [Faraday::Request] for further request customizations
+    # @return [Faraday::Response]
+    def trace(url = nil, params = nil, headers = nil, &block)
+      default_connection.trace(url, params, headers, &block)
+    end
+
+    # Makes a POST HTTP request on the {.default_connection}.
+    # See {Faraday::Connection#post}.
+    #
+    # @param url [String, URI, nil]
+    # @param body [String, nil]
+    # @param headers [Hash, nil]
+    # @yield [Faraday::Request] for further request customizations
+    # @return [Faraday::Response]
+    def post(url = nil, body = nil, headers = nil, &block)
+      default_connection.post(url, body, headers, &block)
+    end
+
+    # Makes a PUT HTTP request on the {.default_connection}.
+    # See {Faraday::Connection#put}.
+    #
+    # @param url [String, URI, nil]
+    # @param body [String, nil]
+    # @param headers [Hash, nil]
+    # @yield [Faraday::Request] for further request customizations
+    # @return [Faraday::Response]
+    def put(url = nil, body = nil, headers = nil, &block)
+      default_connection.put(url, body, headers, &block)
+    end
+
+    # Makes a PATCH HTTP request on the {.default_connection}.
+    # See {Faraday::Connection#patch}.
+    #
+    # @param url [String, URI, nil]
+    # @param body [String, nil]
+    # @param headers [Hash, nil]
+    # @yield [Faraday::Request] for further request customizations
+    # @return [Faraday::Response]
+    def patch(url = nil, body = nil, headers = nil, &block)
+      default_connection.patch(url, body, headers, &block)
     end
 
     private
