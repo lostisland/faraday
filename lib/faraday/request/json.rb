@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 require 'json'
@@ -15,6 +16,7 @@ module Faraday
       MIME_TYPE = 'application/json'
       MIME_TYPE_REGEX = %r{^application/(vnd\..+\+)?json$}
 
+      #: (Faraday::Env env) -> void
       def on_request(env)
         match_content_type(env) do |data|
           env[:body] = encode(data)
@@ -23,6 +25,7 @@ module Faraday
 
       private
 
+      #: (untyped data) -> untyped
       def encode(data)
         if options[:encoder].is_a?(Array) && options[:encoder].size >= 2
           options[:encoder][0].public_send(options[:encoder][1], data)
@@ -35,6 +38,7 @@ module Faraday
 
       # @param env [Faraday::Env]
       # @yield [body] the body of the request, unless it is a String
+      #: (Faraday::Env env) { (untyped body) -> void } -> void
       def match_content_type(env, &block)
         return unless process_request?(env)
 
@@ -42,11 +46,13 @@ module Faraday
         yield env[:body] unless env[:body].respond_to?(:to_str)
       end
 
+      #: (Faraday::Env env) -> bool
       def process_request?(env)
         type = request_type(env)
         body?(env) && (type.empty? || type.match?(MIME_TYPE_REGEX))
       end
 
+      #: (Faraday::Env env) -> bool
       def body?(env)
         body = env[:body]
         case body
@@ -60,6 +66,7 @@ module Faraday
         end
       end
 
+      #: (Faraday::Env env) -> String
       def request_type(env)
         type = env[:request_headers][CONTENT_TYPE].to_s
         type = type.split(';', 2).first if type.index(';')
