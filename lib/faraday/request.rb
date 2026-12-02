@@ -19,8 +19,9 @@ module Faraday
     # The attribute names, in the order of {#initialize}.
     MEMBERS = %i[http_method path params headers body options].freeze
 
-    # @return [Symbol, nil] the HTTP method of the Request
-    #: Symbol?
+    # @return [Symbol] the HTTP method of the Request (+nil+ on a Request built
+    #   by hand with +Request.new+, {Request.create} always sets it)
+    #: Symbol
     attr_accessor :http_method
 
     # @return [URI, String, nil] the path, +nil+ until {#url} sets it
@@ -62,10 +63,10 @@ module Faraday
     #| ) -> void
     def initialize(http_method = nil, path = nil, params = nil, headers = nil, body = nil, options = nil) # rubocop:disable Metrics/ParameterLists
       # Like a Struct, a bare Request.new leaves the attributes nil, but a Request
-      # is only usable once Connection#build_request has set them, so the readers
-      # of params, headers and options are typed as set. The instance variables
-      # are untyped to allow that.
-      @http_method = http_method
+      # is only usable once Request.create and Connection#build_request have set
+      # them, so the readers of http_method, params, headers and options are typed
+      # as set. The instance variables are untyped to allow that.
+      @http_method = http_method #: untyped
       @path = path
       @params = params #: untyped
       @headers = headers #: untyped
