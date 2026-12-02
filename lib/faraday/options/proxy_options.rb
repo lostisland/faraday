@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -16,7 +16,7 @@ module Faraday
     extend Forwardable
 
     MEMBERS = %i[uri user password].freeze
-    COERCIONS = { uri: ->(value) { Utils.URI(value) } }.freeze
+    COERCIONS = { uri: ->(value) { Utils.URI(value) } }.freeze #: Hash[Symbol, untyped]
 
     # @return [URI::Generic, nil] the proxy server URI. {.from}, {#update} and {#merge}
     #   coerce a String to a URI, the +uri=+ writer does not.

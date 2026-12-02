@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
@@ -9,6 +10,7 @@ module Faraday
       end
 
       class << self
+        #: String
         attr_accessor :mime_type
       end
       self.mime_type = 'application/x-www-form-urlencoded'
@@ -17,6 +19,7 @@ module Faraday
       # of another type.
       #
       # @param env [Faraday::Env]
+      #: (Faraday::Env env) -> Faraday::Response
       def call(env)
         match_content_type(env) do |data|
           params = Faraday::Utils::ParamsHash[data]
@@ -27,6 +30,7 @@ module Faraday
 
       # @param env [Faraday::Env]
       # @yield [request_body] Body of the request
+      #: (Faraday::Env env) { (untyped request_body) -> void } -> void
       def match_content_type(env, &block)
         return unless process_request?(env)
 
@@ -38,8 +42,10 @@ module Faraday
 
       # @param env [Faraday::Env]
       #
-      # @return [Boolean] True if the request has a body and its Content-Type is
-      #                   urlencoded.
+      # @return [Boolean, nil] True if the request has a body and its Content-Type is
+      #                   urlencoded or not set, +false+ if the Content-Type is another one,
+      #                   +nil+ or +false+ if it has no body.
+      #: (Faraday::Env env) -> bool?
       def process_request?(env)
         type = request_type(env)
         env.body && (type.empty? || (type == self.class.mime_type))
@@ -48,6 +54,7 @@ module Faraday
       # @param env [Faraday::Env]
       #
       # @return [String]
+      #: (Faraday::Env env) -> String
       def request_type(env)
         type = env.request_headers[CONTENT_TYPE].to_s
         type = type.split(';', 2).first if type.index(';')
