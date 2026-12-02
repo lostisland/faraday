@@ -57,12 +57,55 @@ Specs under `spec/integration/` exercise the Options classes (`RequestOptions`, 
 - `bundle exec rake 'bench:compare[ref]'` times this checkout against a git ref in alternate rounds. Timings are noisy, so it only warns (the Benchmark workflow runs it on pull requests). Never assert on timings in specs.
 
 ## Type Checking
-- Faraday is type-checked with Sorbet, with no runtime dependency: signatures are RBS comments (`#:`) in `lib/`, never `sig {}` blocks, `T::Sig` or `sorbet-runtime`. The plan is in #1759.
-- Write signatures in the dialect Sorbet reads (https://sorbet.org/docs/rbs-support): `#: (String url) -> Response` on the line above `def`, and `#: String?` on the line above an `attr_*` (not after it). Methods that `yield` need an explicit `&block` parameter to declare the block type.
-- Run the tools with `BUNDLE_GEMFILE=typecheck/Gemfile` (they need Ruby >= 3.3), see the "Type Checking" section of `.github/CONTRIBUTING.md`. `typecheck/Gemfile` lists the runtime dependencies of `faraday.gemspec`: keep them in sync.
-- Do not use `Struct.new(...) do ... end` (or `Faraday::Options.new(...) do ... end`) in `lib/`: Sorbet cannot see the methods defined in the block. Write a normal class with `attr_accessor`s, like `Request` and `Adapter::Test::Stub`. Faraday itself uses only `==`, `eql?` and `hash` of the Struct methods they had (`Stubs#match` needs the equality). `Request` also keeps `to_h` and the deprecated `.members` for compatibility, see `UPGRADING.md`; new code should not call them.
-- Write code Sorbet can follow: explicit `def`s for the HTTP verbs (no `class_eval` with a string, no `define_method` loops), an explicit `&block` parameter on every method that uses `yield` or `block_given?` (keep `yield`, `block.call` allocates a `Proc`), no dynamic constant references (`self.class::X`), and `URI::Generic` rather than the `URI` module in `case`/`when`. To see what Sorbet makes of a file that has no `# typed:` sigil yet, put `# typed: true` at its top and run `srb tc`.
-- Abstract methods use the RBS comment form: `# @abstract` alone on its line (text after it silently disables it), on the module (or class) and on each method, then a `#:` signature, and the body `= super`. A `#:` signature needs a `# typed:` sigil in its file. RuboCop's `Lint/UselessMethodDefinition` is excluded for those files in `.rubocop.yml`.
+- Faraday is type-checked with Sorbet, with no runtime dependency: signatures are RBS comments (`#:`) in `lib/`, never `sig {}` blocks, `T::Sig` or `sorbet-runtime`. The plan is in #1759. Users read the signatures through Tapioca 0.17 or later, see `docs/advanced/type-checking.md`.
+- Run the tools with `BUNDLE_GEMFILE=typecheck/Gemfile` (they need Ruby >= 3.3): `srb tc`, `tapioca gem --verify` and `tapioca check-shims`, see the "Type Checking" section of `.github/CONTRIBUTING.md`. `typecheck/Gemfile` lists the runtime dependencies of `faraday.gemspec`: keep them in sync. Tapioca and Spoom need `LANG=C.UTF-8`.
+- Every file in `lib/` starts with `# typed: true` (or `strict`), then `# frozen_string_literal: true`. Tapioca reads the RBS comments only of files with a sigil: a file without one exports no signatures. To see what Sorbet makes of a file that has no sigil yet, put `# typed: true` at its top and run `srb tc`.
+
+### Form of a signature
+- A signature is a `#:` comment on the line directly above the `def`, `attr_reader`, `attr_writer` or `attr_accessor`, below the YARD comment (not after the `attr_*`). A long one continues with `#|`. Write one `attr_*` per signature when the types differ.
+- Name the positional parameters, as in the Ruby code: `#: (String url) -> Response`. Methods that `yield` or call `block_given?` need an explicit `&block` parameter to declare the block type (keep `yield`: `block.call` allocates a `Proc`).
+- Keep the YARD tags. When a `@param` or `@return` type disagrees with what the code does, fix the tag so that docs and signature say the same.
+- Abstract methods use the RBS comment form: `# @abstract` alone on its line (text after it silently disables it), on the module (or class) and on each method, then a `#:` signature, and the body `= super`. Implementations need `# @override` (registered with YARD in `.yardopts`). RuboCop's `Lint/UselessMethodDefinition` is excluded for the abstract files in `.rubocop.yml`.
+- `# @requires_ancestor:` must be true for every includer or extender, so only require third parties like `Kernel` or `Module`, never "the one class in `lib/` that includes me". It cannot require methods that the extender provides: call them with `__send__(:name, ...)`.
+- Do not use type aliases, new generic classes (`#: [T]`), `@final`, `@sealed`, `@interface` or literal types (`FalseClass` and `TrueClass`, not `false`/`true`): they restrict users who subclass Faraday classes, or may not survive the export to a user's RBI. Do not write `Module[...]` until the minimum Sorbet that Tapioca accepts supports `T::Module` (Sorbet 0.6.12698 and rbi 0.3.8): with older ones Tapioca drops the signature. `Class[untyped]` is fine.
+
+### Choosing types
+- A signature is a promise to users: a type that is too strict makes their type check fail on code that works. Describe what the code accepts and returns today, from the code, the specs and the docs. When in doubt, be wider (a union, or `untyped`) for parameters and writers.
+- Nil in readers: a reader is not nilable when Faraday always sets the value before user code can see it in a request made through a `Connection` (`Env#url`, `Env#method`, `Request#headers`, `Response#headers`), even though an object built by hand can hold `nil`. A reader of the response side is nilable (`Env#status`, `Env#response_headers`, `Response#status`), and so are the members of the options classes. Writers and parameters stay as wide as the code.
+- Duck types are `untyped`: an app that only needs `#call`, a logger, an instrumenter, a `params_encoder`, an input that only needs `#to_hash`. There are no interfaces in this dialect. A method with two shapes is `untyped` too, because `.rb` files have no overloads (`Connection#options`).
+- `Hash` subclasses (`Utils::Headers`, `Utils::ParamsHash`) stay non-generic: sign their methods one by one, with `Object` keys and `untyped` values.
+- A block signature has a fixed arity: a stored Proc passed with `&` must match it, a literal block may take fewer parameters. A block that takes a block is typed `{ (?) -> untyped }`. A block that Faraday only passes on to a class's `new` is `?{ (untyped) -> untyped }`.
+- A constant that users query with a value of another type (`StatusesWithoutBody.include?(env.status)`) is `Set[untyped]`: a narrow element type turns working user code into a type error.
+- Do not use `Struct.new(...) do ... end` (or `Faraday::Options.new(...) do ... end`) in `lib/`: Sorbet cannot see the methods defined in the block. Write a normal class with `attr_accessor`s, like `Request` and `Adapter::Test::Stub`. `Request` keeps `to_h` and the deprecated `.members` for compatibility, see `UPGRADING.md`; new code should not call them.
+
+### `typed: strict`
+- Declare an instance variable by annotating the assignment that already exists (`@x = x #: Type`, `@memo ||= v #: Type?`), a class-level cache on its `||=` line. Never add an assignment only to declare one: it changes `instance_variables`, `inspect`, `Marshal.dump` and object shapes.
+- A constant needs a type unless its value is a plain literal (`COERCIONS = {...}.freeze #: Hash[Symbol, untyped]`). `Class` needs a type argument (error 5046): `Class[untyped]`.
+- Sorbet gives the instance variable of an `attr_reader` and an `attr_writer` one type. When a writer must accept more than the reader returns, or a non-nilable reader has no assignment in `initialize`, keep the typed `attr_reader`, write the writer with `def x=(value)` and declare the variable `untyped` in it, with `# rubocop:disable Style/TrivialAccessors` and a reason.
+- A file stays at `typed: true`, with a short comment under the sigil lines, when strict would need a behaviour change or a generic class: a `Hash` or `Struct` subclass (5036), a method that forwards with `...` (3552, 7017), a mixin that reads instance variables of its extender (6002).
+
+### Casts and edits
+- Do not change behaviour to please Sorbet, and do not hoist or reorder reads: a local per use (`x = obj.reader`) keeps the evaluation order and count. Small edits that keep the behaviour are fine, if the specs and `bundle exec rake bench:allocations` stay the same.
+- Prefer fixing the signature over a cast. A cast must be needed (remove it and run `srb tc`) and carries a one-line comment that says why Sorbet cannot follow. The forms are `expr #: as Type`, `#: as !nil` and `#: as untyped`, never `T.cast`, `T.let` or `T.must`.
+- A trailing `#:` comment runs to the end of the line: it cannot cast the middle of an expression, and a modifier `if` swallows it. Put the cast on its own local, or after `end` for a multi-line expression. RuboCop rejects `x = x #: untyped` (`Lint/SelfAssignment`): use a new local named for what the value is.
+- A hook that only subclasses define (called after `respond_to?`) is called through an untyped local, with `__send__` (never `send`, a subclass can define its own): do not add an abstract method for it.
+- Check the signatures against documented usage: copy the examples of `docs/` and the README into a scratch file outside the repository with `# typed: true` and run `srb tc` on it. Documented usage must pass, and a wrong call must fail.
+
+### Sorbet facts that cost time
+- Dynamic constant references (`self.class::X`, `self::X`) are rejected. Read the members of an options class through `self.class.member_names`, and another constant that subclasses may override with `const_get(:X)` behind a private method (it ignores `private_constant`).
+- Error 7019: a splat of a typed array of unknown size cannot be passed to a signed method (also `super(*x)`). A splat after other positional arguments (`m(a, *rest)`) is rejected even when the value is `untyped`; only a lone `m(*untyped)` and a bare `super` pass. To forward `...` after another argument, use `untyped_self.__send__(:name, x, ...)`.
+- A method that takes `...` cannot have a `#:` signature (Sorbet fails on the file), and rewriting it with `*args, **kwargs, &block` allocates more: such methods stay unsigned, with a comment.
+- `respond_to?` does not narrow, and neither does the result of a method call: read it into a local first, then test it.
+- A variable assigned in a loop or block keeps its first type (error 7001): declare it wider (`current = param #: untyped`). A default value is checked against the parameter type: annotate a sentinel constant `#: untyped`.
+- An explicit `&block` passed to an overloaded core method (`super(x, &block)` in a `Hash` subclass) gives error 7002: forward the block implicitly and name the parameter `&_block`.
+- `self.class` inside a `# @requires_ancestor` module needs a cast to the singleton class. `-> self` on a method that returns `self.class.new(...)` needs no cast.
+- `Forwardable#def_delegators` are visible to Sorbet (as `untyped`): no explicit methods are needed.
+- Sorbet reports different instance-variable errors for files passed by an absolute `--dir` outside the working directory: run scratch checks with relative paths in a self-contained copy.
+
+### SemVer
+- SemVer covers the behaviour of the code at runtime, not its signatures. A signature may become more accurate, and so stricter, in a minor or patch release when it only describes what the code already does: say so in the pull request, so that it is listed in the release notes. A signature change that comes with a behaviour change follows the normal rules. The policy is written for users in `docs/advanced/type-checking.md` ("SemVer and signatures").
+
+### Generated files
 - `sorbet/rbi/gems/` is generated by `tapioca gem`: never edit it. Declare constants of optional gems in `sorbet/rbi/shims/`.
 
 ## Documentation
