@@ -55,13 +55,15 @@ module Faraday
 
         public_send(log_level) { "error: #{apply_filters(exc.full_message)}" }
 
-        # Sorbet does not narrow the type with `respond_to?`: only Faraday::Error
-        # and some other errors have response_headers and response_body.
-        error = exc #: as untyped
-        log_headers('error', error.response_headers) if error.respond_to?(:response_headers) && log_headers?(:error)
-        return unless error.respond_to?(:response_body) && error.response_body && log_body?(:error)
+        # Untyped: Sorbet does not narrow the type with +respond_to?+, and only Faraday::Error
+        # and some other errors have +response_headers+ and +response_body+.
+        with_response = exc #: as untyped
+        if with_response.respond_to?(:response_headers) && log_headers?(:error)
+          log_headers('error', with_response.response_headers)
+        end
+        return unless with_response.respond_to?(:response_body) && with_response.response_body && log_body?(:error)
 
-        log_body('error', error.response_body)
+        log_body('error', with_response.response_body)
       end
 
       # Replaces what matches +filter_word+ in the logged URLs, headers, bodies and errors.
