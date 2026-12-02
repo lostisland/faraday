@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'pp' # This require is necessary for Hash#pretty_inspect to work, do not remove it, people rely on it.
@@ -19,11 +19,12 @@ module Faraday
       #: (logger: untyped, options: Hash[Symbol, untyped]) -> void
       def initialize(logger:, options:)
         @logger = logger
-        @options = DEFAULT_OPTIONS.merge(options)
+        @options = DEFAULT_OPTIONS.merge(options) #: Hash[Symbol, untyped]
         unless %i[debug info warn error fatal].include?(@options[:log_level])
           @options[:log_level] = :info
         end
-        @filter = []
+        # The replacement is a String or a Hash, but Sorbet types +String#gsub+ as one or the other.
+        @filter = [] #: Array[[String | Regexp, untyped]]
       end
 
       def_delegators :@logger, :debug, :info, :warn, :error, :fatal

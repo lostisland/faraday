@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'json'
@@ -76,10 +76,10 @@ module Faraday
         #: (?strict_mode: bool) ?{ (Faraday::Adapter::Test::Stubs stubs) -> void } -> void
         def initialize(strict_mode: false, &block)
           # { get: [Stub, Stub] }
-          @stack = {}
-          @consumed = {}
+          @stack = {} #: Hash[Symbol, Array[Faraday::Adapter::Test::Stub]]
+          @consumed = {} #: Hash[Symbol, Array[Faraday::Adapter::Test::Stub]]
           @strict_mode = strict_mode
-          @stubs_mutex = Monitor.new
+          @stubs_mutex = Monitor.new #: Monitor
           yield(self) if block_given?
         end
 
@@ -99,7 +99,8 @@ module Faraday
           request_method = env[:method]
           return false unless @stack.key?(request_method)
 
-          stack = @stack[request_method]
+          # The key was just checked: Sorbet does not know that +Hash#[]+ finds it.
+          stack = @stack[request_method] #: as !nil
           consumed = (@consumed[request_method] ||= [])
 
           @stubs_mutex.synchronize do
@@ -468,7 +469,7 @@ module Faraday
       #: (untyped app, ?Faraday::Adapter::Test::Stubs? stubs) ?{ (Faraday::Adapter::Test::Stubs stubs) -> void } -> void
       def initialize(app, stubs = nil, &block)
         super(app)
-        @stubs = stubs || Stubs.new
+        @stubs = stubs || Stubs.new #: Faraday::Adapter::Test::Stubs
         configure(&block) if block
       end
 
