@@ -23,9 +23,22 @@ module Faraday
       ssl: SSLOptions
     }.freeze
 
-    # @return [ProxyOptions, nil] proxy options for the connection
+    # @return [ProxyOptions, nil] proxy options for the connection. {.from},
+    #   {#update} and {#merge} coerce the value to {ProxyOptions}, the +proxy=+
+    #   writer does not.
     #: ProxyOptions?
-    attr_accessor :proxy
+    attr_reader :proxy
+
+    # This writer is not +attr_writer+, because Sorbet gives the instance
+    # variable of an +attr_reader+ and an +attr_writer+ the same type, and the
+    # writer takes more than the reader returns.
+
+    # @param value [ProxyOptions, String, URI::Generic, Hash, nil] anything that
+    #   {ProxyOptions.from} accepts, which is what {Connection} calls on it
+    #: ((ProxyOptions | String | URI::Generic | Hash[untyped, untyped])? value) -> void
+    def proxy=(value) # rubocop:disable Style/TrivialAccessors
+      @proxy = value
+    end
 
     # @return [Object, nil] the middleware stack builder for the connection, a
     #   {RackBuilder} or an instance of a custom class
