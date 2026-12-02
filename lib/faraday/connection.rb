@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -15,8 +15,9 @@ module Faraday
   #
   class Connection
     # A Set of allowed HTTP verbs.
-    METHODS = Set.new %i[get post put delete head patch options trace]
-    USER_AGENT = "Faraday v#{VERSION}".freeze
+    METHODS = Set.new %i[get post put delete head patch options trace] #: Set[untyped]
+    # The value of the User-Agent header that a connection sends by default.
+    USER_AGENT = "Faraday v#{VERSION}".freeze #: String
 
     # @return [Faraday::Utils::ParamsHash] URI query unencoded key/value pairs.
     #: Utils::ParamsHash
@@ -83,18 +84,18 @@ module Faraday
         url     = options.url
       end
 
-      @parallel_manager = nil
-      @headers = Utils::Headers.new
-      @params  = Utils::ParamsHash.new
-      @options = options.request
-      @ssl = options.ssl
+      @parallel_manager = nil #: untyped
+      @headers = Utils::Headers.new #: Utils::Headers
+      @params  = Utils::ParamsHash.new #: Utils::ParamsHash
+      @options = options.request #: RequestOptions
+      @ssl = options.ssl #: SSLOptions
       @default_parallel_manager = options.parallel_manager
-      @manual_proxy = nil
+      @manual_proxy = nil #: bool?
 
       @builder = options.builder || begin
         # pass an empty block to Builder so it doesn't assume default middleware
         options.new_builder(block_given? ? proc { |b| } : nil)
-      end
+      end #: RackBuilder
 
       self.url_prefix = url || 'http:/'
 
@@ -119,7 +120,7 @@ module Faraday
           ProxyOptions.from(options.proxy)
         else
           proxy_from_env(url)
-        end
+        end #: ProxyOptions?
     end
 
     # Sets the Hash of URI query unencoded key/value pairs.
@@ -372,7 +373,11 @@ module Faraday
     #: ?{ -> untyped } -> untyped
     def default_parallel_manager(&block)
       @default_parallel_manager ||= begin
-        adapter = @builder.adapter.klass if @builder.adapter
+        if @builder.adapter
+          # Sorbet cannot narrow the second read of a method call.
+          handler = @builder.adapter #: as !nil
+          adapter = handler.klass
+        end
 
         if support_parallel?(adapter)
           adapter.setup_parallel_manager
@@ -457,7 +462,8 @@ module Faraday
     #   conn.get("nigiri?page=2") # accesses https://httpbingo.org/api/nigiri
     #: ((String | URI::Generic) url, ?untyped encoder) -> void
     def url_prefix=(url, encoder = nil)
-      uri = @url_prefix = Utils.URI(url.to_s)
+      uri = Utils.URI(url.to_s)
+      @url_prefix = uri #: untyped
       self.path_prefix = uri.path
 
       params.merge_query(uri.query, encoder)
