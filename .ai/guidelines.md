@@ -51,6 +51,7 @@ Specs under `spec/integration/` exercise the Options classes (`RequestOptions`, 
 ## Performance Checks
 - `bench/cases.rb` lists the hot paths (building a connection, a request through the test adapter, options copies, query encoding). Add a case when you add or change a hot path. Cases must use only the public API of the last release, because `bench:compare` runs them on the base version too.
 - `bundle exec rake bench:allocations` fails when a case allocates more objects per call than `bench/allocations.yml` says. CI runs it on the Ruby version recorded in that file. When an increase is intended, run `bundle exec rake bench:allocations:update` and commit the new baseline, so the review shows the cost.
+- Building a connection with a URL reads the proxy environment variables, so the counts are only comparable with them unset. In a sandbox that sets them (such as Claude Code cloud sessions), run `env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy -u NO_PROXY -u no_proxy bundle exec rake bench:allocations`.
 - `bundle exec rake 'bench:compare[ref]'` times this checkout against a git ref in alternate rounds. Timings are noisy, so it only warns (the Benchmark workflow runs it on pull requests). Never assert on timings in specs.
 
 ## Documentation
