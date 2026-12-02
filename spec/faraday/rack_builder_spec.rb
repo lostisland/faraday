@@ -320,4 +320,100 @@ RSpec.describe Faraday::RackBuilder do
       expect(rock.name).to eq('Chert')
     end
   end
+
+  context 'with a subclass' do
+    let(:conn) { Faraday::Connection.new {} }
+
+    describe 'Handler' do
+      let(:handler_class) { Class.new(Faraday::RackBuilder::Handler) }
+      let(:builder_class) do
+        handler = handler_class
+        Class.new(described_class) { const_set(:Handler, handler) }
+      end
+      let(:builder) { builder_class.new {} }
+
+      it 'is the Handler of the subclass, when it defines one' do
+        builder.use(Apple)
+        builder.request(:url_encoded)
+        builder.response(:json)
+        builder.insert(0, Orange)
+        builder.insert_before(0, Orange)
+        builder.insert_after(0, Orange)
+        builder.swap(0, Banana)
+        builder.adapter(:test)
+
+        expect(builder.handlers.size).to eq(6)
+        expect(builder.handlers).to all(be_instance_of(handler_class))
+        expect(builder.adapter).to be_instance_of(handler_class)
+      end
+
+      it 'is the Handler of the parent class, when the subclass defines none' do
+        builder = Class.new(builder_class).new {}
+        builder.use(Apple)
+        builder.adapter(:test)
+
+        expect(builder.handlers.first).to be_instance_of(handler_class)
+        expect(builder.adapter).to be_instance_of(handler_class)
+      end
+
+      it 'is Faraday::RackBuilder::Handler, when no class defines one' do
+        builder = Class.new(described_class).new {}
+        builder.use(Apple)
+        builder.adapter(:test)
+
+        expect(builder.handlers.first).to be_instance_of(Faraday::RackBuilder::Handler)
+        expect(builder.adapter).to be_instance_of(Faraday::RackBuilder::Handler)
+      end
+    end
+
+    describe 'a method that another method calls' do
+      let(:builder_class) do
+        Class.new(described_class) do
+          def calls
+            @calls ||= []
+          end
+
+          def use(klass, ...)
+            calls << [:use, klass]
+            super
+          end
+
+          def insert(index, *args, **kwargs, &block)
+            calls << [:insert, index, args.first]
+            super
+          end
+        end
+      end
+      let(:builder) { builder_class.new {} }
+
+      it 'is called by request and response with the middleware class' do
+        builder.request(:url_encoded)
+        builder.response(:json)
+
+        expect(builder.calls).to eq([[:use, Faraday::Request::UrlEncoded], [:use, Faraday::Response::Json]])
+        expect(builder.handlers.map(&:klass)).to eq([Faraday::Request::UrlEncoded, Faraday::Response::Json])
+      end
+
+      it 'is called by use with a registered Symbol' do
+        Faraday::Middleware.register_middleware(spec_apple: Apple)
+        builder.use(:spec_apple)
+
+        expect(builder.calls).to eq([%i[use spec_apple], [:use, Apple]])
+        expect(builder.handlers.map(&:klass)).to eq([Apple])
+      ensure
+        Faraday::Middleware.unregister_middleware(:spec_apple)
+      end
+
+      it 'is called by insert_after and swap with the position' do
+        builder.use(Apple)
+        builder.use(Orange)
+        builder.calls.clear
+        builder.insert_after(Apple, Banana)
+        builder.swap(Orange, Apple)
+
+        expect(builder.calls).to eq([[:insert, 1, Banana], [:insert, 2, Apple]])
+        expect(builder.handlers.map(&:klass)).to eq([Apple, Banana, Apple])
+      end
+    end
+  end
 end
