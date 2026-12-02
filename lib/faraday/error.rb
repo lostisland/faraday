@@ -1,17 +1,28 @@
+# typed: true
 # frozen_string_literal: true
 
 # Faraday namespace.
 module Faraday
   # Faraday error base class.
   class Error < StandardError
-    attr_reader :response, :wrapped_exception
+    # The response (a Hash, a {Faraday::Response} or a {Faraday::Env}) the error was built with, if any.
+    #: (Hash[Symbol, untyped] | Response | Env)?
+    attr_reader :response
 
+    # The exception this error wraps, if it was built from one.
+    #: Exception?
+    attr_reader :wrapped_exception
+
+    # @param exc [Exception, Hash, Faraday::Env, #to_s, nil] the exception to wrap, a response, or a message
+    # @param response [Hash, Faraday::Response, Faraday::Env, nil] the response, if +exc+ is not one
+    #: (?Object? exc, ?(Hash[Symbol, untyped] | Response | Env)? response) -> void
     def initialize(exc = nil, response = nil)
       @wrapped_exception = nil unless defined?(@wrapped_exception)
       @response = nil unless defined?(@response)
       super(exc_msg_and_response!(exc, response))
     end
 
+    #: -> Array[String]?
     def backtrace
       if @wrapped_exception
         @wrapped_exception.backtrace
@@ -20,6 +31,7 @@ module Faraday
       end
     end
 
+    #: -> String
     def inspect
       inner = +''
       inner << " wrapped=#{@wrapped_exception.inspect}" if @wrapped_exception
@@ -28,18 +40,25 @@ module Faraday
       %(#<#{self.class}#{inner}>)
     end
 
+    # @return [Integer, nil] the HTTP status of the response, if there is one
+    #: -> Integer?
     def response_status
       return unless @response
 
       @response.is_a?(Faraday::Response) ? @response.status : @response[:status]
     end
 
+    # @return [Hash, nil] the HTTP headers of the response, if there is one
+    #: -> Hash[String, untyped]?
     def response_headers
       return unless @response
 
       @response.is_a?(Faraday::Response) ? @response.headers : @response[:headers]
     end
 
+    # @return [Object, nil] the body of the response, if there is one. It is whatever the response
+    #   middleware made of it (a String, a parsed Hash or Array, ...), so it is untyped.
+    #: -> untyped
     def response_body
       return unless @response
 
@@ -68,6 +87,7 @@ module Faraday
     #
     # If a subclass has to call this, then it should pass a string message
     # to `super`. See NilStatusError.
+    #: (Object? exc, ?(Hash[Symbol, untyped] | Response | Env)? response) -> String
     def exc_msg_and_response!(exc, response = nil)
       if @response.nil? && @wrapped_exception.nil?
         @wrapped_exception, msg, @response = exc_msg_and_response(exc, omit_request_data(response))
@@ -78,6 +98,7 @@ module Faraday
     end
 
     # Pulls out potential parent exception and response hash.
+    #: (Object? exc, ?(Hash[Symbol, untyped] | Response | Env)? response) -> [Exception?, String, (Hash[Symbol, untyped] | Response | Env)?]
     def exc_msg_and_response(exc, response = nil)
       case exc
       when Exception
@@ -106,6 +127,7 @@ module Faraday
     # retaining request fields or custom members from the original Env.
     # The body reads the explicit `response_body` member because `Env#body`
     # aliases to the request body while the status is nil.
+    #: ((Hash[Symbol, untyped] | Response | Env)? response) -> (Hash[Symbol, untyped] | Response | Env)?
     def omit_request_data(response)
       env =
         case response
@@ -123,6 +145,7 @@ module Faraday
       )
     end
 
+    #: (Hash[Symbol, untyped] hash) -> String
     def build_error_message_from_hash(hash)
       # Be defensive with external Hash objects - they might be missing keys
       status = hash.fetch(:status, nil)
@@ -135,17 +158,20 @@ module Faraday
       build_status_error_message(status, method, url)
     end
 
+    #: (Env env) -> String
     def build_error_message_from_env(env)
       # Faraday::Env is internal - we can make reasonable assumptions about its structure
       build_status_error_message(env.status, env.method, env.url)
     end
 
+    #: (untyped status, untyped method, untyped url) -> String
     def build_status_error_message(status, method, url)
       method_str = method ? method.to_s.upcase : ''
       url_str = url ? url.to_s : ''
       "the server responded with status #{status} for #{method_str} #{url_str}"
     end
 
+    #: (untyped status) -> String
     def fallback_error_message(status)
       "the server responded with status #{status} - method and url are not available " \
         'due to include_request: false on Faraday::Response::RaiseError middleware'
@@ -201,6 +227,7 @@ module Faraday
 
   # A unified client error for timeouts.
   class TimeoutError < ServerError
+    #: (?Object? exc, ?(Hash[Symbol, untyped] | Response | Env)? response) -> void
     def initialize(exc = 'timeout', response = nil)
       super
     end
@@ -208,6 +235,7 @@ module Faraday
 
   # Raised by Faraday::Response::RaiseError in case of a nil status in response.
   class NilStatusError < ServerError
+    #: (Object? exc, ?(Hash[Symbol, untyped] | Response | Env)? response) -> void
     def initialize(exc, response = nil)
       exc_msg_and_response!(exc, response)
       super('http status could not be derived from the server response')
