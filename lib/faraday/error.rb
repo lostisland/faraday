@@ -5,8 +5,14 @@
 module Faraday
   # Faraday error base class.
   class Error < StandardError
-    # The response (a Hash, a {Faraday::Response} or a {Faraday::Env}) the error was built with, if any.
-    #: (Hash[Symbol, untyped] | Response | Env)?
+    # The response the error was built with, if any: the Hash that +RaiseError+ builds (with the
+    # keys +:status+, +:headers+, +:body+ and +:request+), or the {Faraday::Response} or
+    # {Faraday::Env} that a middleware passed in. It is +nil+ for an error without a response,
+    # such as a connection error. It is untyped, because documented code reads it as a Hash
+    # (+e.response[:status]+), which a union with +Response+ and +Env+ would reject.
+    #
+    # @return [Hash, Faraday::Response, Faraday::Env, nil]
+    #: untyped
     attr_reader :response
 
     # The exception this error wraps, if it was built from one.
@@ -48,8 +54,9 @@ module Faraday
       @response.is_a?(Faraday::Response) ? @response.status : @response[:status]
     end
 
-    # @return [Hash, nil] the HTTP headers of the response, if there is one
-    #: -> Hash[String, untyped]?
+    # @return [Hash, nil] the HTTP headers of the response, if there is one. The keys are
+    #   usually Strings, but the Hash of a response can have any.
+    #: -> Hash[untyped, untyped]?
     def response_headers
       return unless @response
 
