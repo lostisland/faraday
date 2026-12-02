@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -13,18 +13,22 @@ module Faraday
       read: :read_timeout,
       open: :open_timeout,
       write: :write_timeout
-    }.freeze
+    }.freeze #: Hash[Symbol, Symbol]
 
     # This module marks an Adapter as supporting parallel requests.
     module Parallelism
       # @param value [Boolean] whether the adapter supports parallel requests
-      #: bool
-      attr_writer :supports_parallel
+      #: (bool value) -> void
+      def supports_parallel=(value)
+        @supports_parallel = value #: bool?
+      end
 
       # @return [Boolean] whether the adapter supports parallel requests
       #: -> bool
       def supports_parallel?
-        @supports_parallel
+        # Sorbet only takes a nilable declaration outside of +initialize+, so it sees +nil+ here.
+        # +Adapter+ and each of its subclasses set a Boolean with +supports_parallel=+.
+        @supports_parallel #: as bool
       end
 
       # Gives a subclass the same +supports_parallel+ value as its parent.
@@ -47,7 +51,7 @@ module Faraday
     #   to call it, with the HTTP client it builds.
     #: (?untyped _app, ?Hash[Symbol, untyped] opts) ?{ (untyped client) -> void } -> void
     def initialize(_app = nil, opts = {}, &block)
-      @app = lambda(&:response)
+      @app = lambda(&:response) #: untyped
       @connection_options = opts
       @config_block = block
     end
