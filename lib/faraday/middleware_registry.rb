@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 require 'monitor'
@@ -5,14 +6,25 @@ require 'monitor'
 module Faraday
   # Adds the ability for other modules to register and lookup
   # middleware classes.
+  #
+  # @note It is meant to be +extend+ed into a class or module, which is why it
+  #   requires +Module+ as an ancestor.
+  # @requires_ancestor: Module
   module MiddlewareRegistry
+    # The registered middleware, by key. A value is a middleware class, or the
+    # name of one (a Symbol or String constant name) or a Proc that returns
+    # one, which {#lookup_middleware} resolves on first use.
+    #
+    # @return [Hash{Symbol => Module, Symbol, String, Proc}]
+    #: -> Hash[Symbol, (Module | Symbol | String | Proc)]
     def registered_middleware
       @registered_middleware ||= {}
     end
 
     # Register middleware class(es) on the current module.
     #
-    # @param mappings [Hash] Middleware mappings from a lookup symbol to a middleware class.
+    # @param mappings [Hash{Symbol => Module, Symbol, String, Proc}] Middleware mappings from a lookup symbol
+    #   to a middleware class, to its constant name or to a Proc that returns the class.
     # @return [void]
     #
     # @example Lookup by a constant
@@ -23,6 +35,7 @@ module Faraday
     #       register_middleware(foo: Whatever)
     #     end
     #   end
+    #: (**(Module | Symbol | String | Proc) mappings) -> void
     def register_middleware(**mappings)
       middleware_mutex do
         registered_middleware.update(mappings)
@@ -32,6 +45,8 @@ module Faraday
     # Unregister a previously registered middleware class.
     #
     # @param key [Symbol] key for the registered middleware.
+    # @return [Module, Symbol, String, Proc, nil] what was registered under +key+, if anything
+    #: (Symbol key) -> (Module | Symbol | String | Proc)?
     def unregister_middleware(key)
       registered_middleware.delete(key)
     end
@@ -39,7 +54,7 @@ module Faraday
     # Lookup middleware class with a registered Symbol shortcut.
     #
     # @param key [Symbol] key for the registered middleware.
-    # @return [Class] a middleware Class.
+    # @return [Module] the middleware class (anything registered must respond to +new+ to be used).
     # @raise [Faraday::Error] if given key is not registered
     #
     # @example
@@ -52,6 +67,7 @@ module Faraday
     #
     #   Faraday::Middleware.lookup_middleware(:foo)
     #   # => Faraday::Whatever
+    #: (Symbol key) -> Module
     def lookup_middleware(key)
       load_middleware(key) ||
         raise(Faraday::Error, "#{key.inspect} is not registered on #{self}")
@@ -59,11 +75,14 @@ module Faraday
 
     private
 
+    #: () { () -> untyped } -> untyped
     def middleware_mutex(&block)
       @middleware_mutex ||= Monitor.new
       @middleware_mutex.synchronize(&block)
     end
 
+    # The result is untyped because +const_get+ and a Proc can return any object.
+    #: (Symbol key) -> untyped
     def load_middleware(key)
       value = registered_middleware[key]
       case value
