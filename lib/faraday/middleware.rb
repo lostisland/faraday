@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 require 'monitor'
@@ -7,11 +8,24 @@ module Faraday
   class Middleware
     extend MiddlewareRegistry
 
-    attr_reader :app, :options
+    # The next application in the stack: anything that responds to +call+ with an
+    # {Env} and returns a {Response}, so it is untyped.
+    #: untyped
+    attr_reader :app
+
+    # The options of this middleware: its +DEFAULT_OPTIONS+ merged with the options it was built with,
+    # usually a Hash. It is untyped, because a subclass can store anything in +@options+ (an options
+    # object built with +RetryOptions.from(options)+, for example) and read it through this reader.
+    #: untyped
+    attr_reader :options
 
     DEFAULT_OPTIONS = {}.freeze
     LOCK = Mutex.new
 
+    # @param app [#call, nil] the next application in the stack
+    # @param options [Hash] options, usually with Symbol keys, merged over the +DEFAULT_OPTIONS+ of
+    #   the class. It cannot be +nil+.
+    #: (?untyped app, ?Hash[untyped, untyped] options) -> void
     def initialize(app = nil, options = {})
       @app = app
       @options = self.class.default_options.merge(options)
@@ -26,6 +40,7 @@ module Faraday
       #
       # Faraday::Response::RaiseError.default_options = { include_request: false }
       #
+      #: (?Hash[Symbol, untyped] options) -> void
       def default_options=(options = {})
         validate_default_options(options)
         LOCK.synchronize do
@@ -36,14 +51,24 @@ module Faraday
       # default_options attr_reader that initializes class instance variable
       # with the values of any Faraday::Middleware defaults, and merges with
       # subclass defaults
+      #: -> Hash[Symbol, untyped]
       def default_options
-        @default_options ||= DEFAULT_OPTIONS.merge(self::DEFAULT_OPTIONS)
+        @default_options ||= DEFAULT_OPTIONS.merge(default_options_constant)
       end
 
       private
 
+      # The +DEFAULT_OPTIONS+ constant of this class, looked up on each call, so
+      # that a subclass can define its own. It replaces +self::DEFAULT_OPTIONS+,
+      # which Sorbet rejects as a dynamic constant reference.
+      #: -> Hash[Symbol, untyped]
+      def default_options_constant
+        const_get(:DEFAULT_OPTIONS)
+      end
+
+      #: (Hash[Symbol, untyped] options) -> void
       def validate_default_options(options)
-        invalid_keys = options.keys.reject { |opt| self::DEFAULT_OPTIONS.key?(opt) }
+        invalid_keys = options.keys.reject { |opt| default_options_constant.key?(opt) }
         return unless invalid_keys.any?
 
         raise(Faraday::InitializationError,
@@ -51,16 +76,27 @@ module Faraday
       end
     end
 
+    # Runs the request through the +on_request+ hook, the next application and the
+    # +on_complete+ hook, and the +on_error+ hook if that raises. Each hook is
+    # optional: it is only called when the subclass defines it.
+    #
+    # @param env [Faraday::Env] the environment of the request
+    # @return [Faraday::Response] the response of the next application
+    #: (Env env) -> Response
     def call(env)
-      on_request(env) if respond_to?(:on_request)
+      # Sorbet cannot see on_request, on_complete and on_error, which only exist in subclasses.
+      hooks = self #: as untyped
+      hooks.on_request(env) if respond_to?(:on_request)
       app.call(env).on_complete do |environment|
-        on_complete(environment) if respond_to?(:on_complete)
+        hooks.on_complete(environment) if respond_to?(:on_complete)
       end
     rescue StandardError => e
-      on_error(e) if respond_to?(:on_error)
+      hooks.on_error(e) if respond_to?(:on_error)
       raise
     end
 
+    # Closes the next application, or warns when it cannot be closed.
+    #: -> void
     def close
       if app.respond_to?(:close)
         app.close
