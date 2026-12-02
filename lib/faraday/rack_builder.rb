@@ -14,6 +14,7 @@ module Faraday
   #   end
   class RackBuilder
     # Used to detect missing arguments
+    # It is untyped, because it is the default of the +klass+ parameter of {#adapter}, which is not an Object.
     NO_ARGUMENT = Object.new #: untyped
 
     LOCK_ERR = "can't modify middleware stack after making a request"
@@ -38,11 +39,11 @@ module Faraday
       #: String
       attr_reader :name
 
-      # @param klass [Module] the middleware class, or any object that responds to +new+ and +to_s+
+      # @param klass [Module, String] the middleware class, or its name, which {#klass} resolves
       # @param args [Array<Object>] the arguments for +klass.new+, after the app
       # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
       # @yield the block for +klass.new+, whatever it expects
-      #: (Module klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> void
+      #: ((Module | String) klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> void
       def initialize(klass, *args, **kwargs, &block)
         @name = klass.to_s
         REGISTRY.set(klass) if klass.respond_to?(:name)
@@ -51,8 +52,9 @@ module Faraday
         @block = block
       end
 
-      # @return [Module] the middleware class
-      #: -> Module
+      # @return [Object] the middleware class. It is untyped, because Sorbet only knows that a class
+      #   is a +Module+, which has no +new+, and the class is looked up by name.
+      #: -> untyped
       def klass
         REGISTRY.get(@name)
       end
@@ -83,9 +85,7 @@ module Faraday
       #   respond to +call+
       #: (?untyped app) -> untyped
       def build(app = nil)
-        # Sorbet rejects a splat after another argument, and Module has no +new+.
-        middleware_class = klass #: as untyped
-        middleware_class.new(app, *@args, **@kwargs, &@block)
+        klass.new(app, *@args, **@kwargs, &@block)
       end
     end
 
@@ -164,7 +164,7 @@ module Faraday
     end
 
     # Adds a response middleware at the end of the stack, before the adapter. The first argument
-    # is a Symbol registered with {Faraday::Response.register_middleware}. The arguments after it,
+    # is a Symbol registered with +Faraday::Response.register_middleware+. The arguments after it,
     # and the block, are passed to the middleware class after the app.
     def response(...)
       untyped_self.__send__(:use_symbol, Faraday::Response, ...)
@@ -172,14 +172,14 @@ module Faraday
 
     # Sets the adapter of the stack, or returns it when called without arguments.
     #
-    # @param klass [Module, Symbol, nil] the adapter class, or a Symbol registered with
-    #   {Faraday::Adapter.register_middleware}. Without it, the current adapter is returned.
+    # @param klass [Module, String, Symbol, nil] the adapter class, its name, or a Symbol registered
+    #   with {Faraday::Adapter.register_middleware}. Without it, the current adapter is returned.
     # @param args [Array<Object>] the arguments for +klass.new+, after the app
     # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
     # @yield the configuration block for +klass.new+, whatever the adapter expects
     # @return [Handler, nil] the adapter, if there is one
     # @raise [StackLocked] if the stack is locked
-    #: (?(Module | Symbol)? klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> Handler?
+    #: (?(Module | String | Symbol)? klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> Handler?
     def adapter(klass = NO_ARGUMENT, *args, **kwargs, &block)
       return @adapter if klass == NO_ARGUMENT || klass.nil?
 
