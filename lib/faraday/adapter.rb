@@ -63,8 +63,10 @@ module Faraday
     #: ((Env | Hash[Symbol, untyped]) env) ?{ (untyped conn) -> untyped } -> untyped
     def connection(env, &block)
       # #build_connection is defined by each adapter, not by Faraday::Adapter, so Sorbet cannot see
-      # it. +send+ keeps it working when the adapter makes it private.
-      conn = send(:build_connection, env)
+      # it and rejects a call on +self+. +__send__+ on an untyped receiver is not checked, reaches
+      # a private method like the call it replaces, and does not call a +send+ the adapter defines.
+      adapter = self #: as untyped
+      conn = adapter.__send__(:build_connection, env)
       return conn unless block_given?
 
       yield conn
