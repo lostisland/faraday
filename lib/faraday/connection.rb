@@ -593,10 +593,10 @@ module Faraday
       untyped_url = url #: untyped
       url = nil if untyped_url.respond_to?(:empty?) && untyped_url.empty?
       base = url_prefix.dup
-      # The path of the prefix is nil only after path_prefix = nil.
-      base_path = base.path #: as !nil
-      if url && !base_path.end_with?('/')
-        base.path = "#{base_path}/" # ensure trailing slash
+      if url
+        # The path of the prefix is nil only after path_prefix = nil.
+        base_path = base.path #: as !nil
+        base.path = "#{base.path}/" unless base_path.end_with?('/') # ensure trailing slash
       end
       url = url.to_s if url.respond_to?(:host)
       # Ensure relative url will be parsed correctly (such as `service:search` or `//evil.com`)

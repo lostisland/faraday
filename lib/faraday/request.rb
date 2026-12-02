@@ -103,7 +103,7 @@ module Faraday
     def params=(hash)
       current = params #: Utils::ParamsHash?
       if current
-        current.replace hash
+        params.replace hash
       else
         @params = hash
       end
@@ -117,7 +117,7 @@ module Faraday
     def headers=(hash)
       current = headers #: Utils::Headers?
       if current
-        current.replace hash
+        headers.replace hash
       else
         @headers = hash
       end
