@@ -1,6 +1,13 @@
 # typed: true
 # frozen_string_literal: true
 
+# This file stays at +typed: true+. EncodeMethods and DecodeMethods read +@sort_params+,
+# +@array_indices+ and +@param_depth_limit+, which belong to the module that extends them
+# (NestedParamsEncoder, or a user's own encoder). Sorbet cannot declare an instance variable
+# of an object it does not know (error 6002), and declaring them in the mixins would set
+# new instance variables on the mixin modules, or replace each read with
+# +instance_variable_get+ on a hot path.
+
 module Faraday
   # Sub-module for encoding parameters into query-string.
   #
