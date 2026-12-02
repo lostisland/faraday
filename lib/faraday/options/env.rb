@@ -68,7 +68,17 @@ module Faraday
     # @return [Utils::Headers] HTTP headers to be sent to the server. Set by the
     #   connection, +nil+ on an Env that was built by hand.
     #: Utils::Headers
-    attr_accessor :request_headers
+    attr_reader :request_headers
+
+    # This writer is not +attr_writer+, because Sorbet gives the instance
+    # variable of an +attr_reader+ and an +attr_writer+ the same type, and the
+    # writer takes more than the reader returns.
+
+    # @param value [Hash] usually a {Utils::Headers}, a plain Hash is stored as it is
+    #: (Hash[untyped, untyped] value) -> void
+    def request_headers=(value) # rubocop:disable Style/TrivialAccessors
+      @request_headers = value
+    end
 
     # @return [SSLOptions] options for configuring SSL requests. Set by the
     #   connection, +nil+ on an Env that was built by hand.
@@ -90,7 +100,17 @@ module Faraday
     # @return [Utils::Headers, nil] HTTP headers from the server, once the
     #   adapter has made the response
     #: Utils::Headers?
-    attr_accessor :response_headers
+    attr_reader :response_headers
+
+    # This writer is not +attr_writer+, because Sorbet gives the instance
+    # variable of an +attr_reader+ and an +attr_writer+ the same type, and the
+    # writer takes more than the reader returns.
+
+    # @param value [Hash, nil] usually a {Utils::Headers}, a plain Hash is stored as it is
+    #: (Hash[untyped, untyped]? value) -> void
+    def response_headers=(value) # rubocop:disable Style/TrivialAccessors
+      @response_headers = value
+    end
 
     # @return [Integer, nil] HTTP response status code, once the adapter has
     #   made the response
