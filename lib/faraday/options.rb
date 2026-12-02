@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
@@ -7,12 +8,14 @@ module Faraday
     include OptionsLike
 
     # Public
+    #: (untyped value) -> instance
     def self.from(value)
       value ? new.update(value) : new
     end
 
     # Public
     # @yield [key, value] each member and its value
+    #: ?{ (Symbol key, untyped value) -> void } -> untyped
     def each(&block)
       return to_enum(:each) unless block_given?
 
@@ -22,6 +25,7 @@ module Faraday
     end
 
     # Public
+    #: (untyped obj) -> self
     def update(obj)
       obj.each do |key, value|
         sub_options = self.class.options_for(key)
@@ -39,6 +43,7 @@ module Faraday
     end
 
     # Public
+    #: (untyped key) -> untyped
     def delete(key)
       value = send(key)
       send(:"#{key}=", nil)
@@ -46,11 +51,13 @@ module Faraday
     end
 
     # Public
+    #: -> untyped
     def clear
       members.each { |member| delete(member) }
     end
 
     # Public
+    #: (untyped other) -> self
     def merge!(other)
       other.each do |key, other_value|
         self_value = send(key)
@@ -66,17 +73,21 @@ module Faraday
     end
 
     # Public
+    #: (untyped other) -> self
     def merge(other)
       dup.merge!(other)
     end
 
     # Public
+    # @override
+    #: -> self
     def deep_dup
       self.class.from(self)
     end
 
     # Public
     # @yield [key] the default value, if the member is not set and no default is given
+    #: (Symbol | String key, *untyped args) ?{ (Symbol | String key) -> untyped } -> untyped
     def fetch(key, *args, &block)
       unless members.include?(key.to_sym) && !send(key).nil?
         key_setter = "#{key}="
@@ -92,21 +103,25 @@ module Faraday
     end
 
     # Public
+    #: (*untyped keys) -> Array[untyped]
     def values_at(*keys)
       keys.map { |key| send(key) }
     end
 
     # Public
+    #: -> Array[Symbol]
     def keys
       members.reject { |member| send(member).nil? }
     end
 
     # Public
+    #: -> bool
     def empty?
       keys.empty?
     end
 
     # Public
+    #: ?{ (Symbol key) -> void } -> untyped
     def each_key(&block)
       return to_enum(:each_key) unless block
 
@@ -114,6 +129,7 @@ module Faraday
     end
 
     # Public
+    #: (untyped key) -> bool
     def key?(key)
       keys.include?(key)
     end
@@ -121,6 +137,7 @@ module Faraday
     alias has_key? key?
 
     # Public
+    #: ?{ (untyped value) -> void } -> untyped
     def each_value(&block)
       return to_enum(:each_value) unless block
 
@@ -128,6 +145,7 @@ module Faraday
     end
 
     # Public
+    #: (untyped value) -> bool
     def value?(value)
       values.include?(value)
     end
@@ -135,6 +153,8 @@ module Faraday
     alias has_value? value?
 
     # Public
+    # @override
+    #: -> Hash[Symbol, untyped]
     def to_hash
       hash = {}
       members.each do |key|
@@ -145,6 +165,7 @@ module Faraday
     end
 
     # Internal
+    #: -> String
     def inspect
       values = []
       members.each do |member|
@@ -157,16 +178,19 @@ module Faraday
     end
 
     # Internal
+    #: (Hash[untyped, untyped] mapping) -> Hash[untyped, untyped]
     def self.options(mapping)
       attribute_options.update(mapping)
     end
 
     # Internal
+    #: (untyped key) -> untyped
     def self.options_for(key)
       attribute_options[key]
     end
 
     # Internal
+    #: -> Hash[untyped, untyped]
     def self.attribute_options
       @attribute_options ||= {}
     end
@@ -179,6 +203,7 @@ module Faraday
     #   like {ConnectionOptions#ssl}. There is no runtime warning.
     # @param key [Symbol, String] the member
     # @yield the default value, evaluated on the instance
+    #: (Symbol | String key) ?{ () -> untyped } -> untyped
     def self.memoized(key, &block)
       unless block
         raise ArgumentError, '#memoized must be called with a block'
@@ -191,10 +216,12 @@ module Faraday
       RUBY
     end
 
+    #: -> Hash[Symbol, untyped]
     def self.memoized_attributes
       @memoized_attributes ||= {}
     end
 
+    #: (Symbol | String key) -> untyped
     def [](key)
       key = key.to_sym
       if (method = self.class.memoized_attributes[key])
@@ -205,16 +232,19 @@ module Faraday
       end
     end
 
+    #: -> Set[Symbol]
     def symbolized_key_set
       Set.new(keys.map(&:to_sym))
     end
 
+    #: (singleton(Faraday::Options) subclass) -> void
     def self.inherited(subclass)
       super
       subclass.attribute_options.update(attribute_options)
       subclass.memoized_attributes.update(memoized_attributes)
     end
 
+    #: -> Class
     def self.fetch_error_class
       @fetch_error_class ||= if Object.const_defined?(:KeyError)
                                ::KeyError

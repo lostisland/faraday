@@ -6,6 +6,8 @@
 --exclude script
 --markup markdown
 --readme README.md
+--tag override:"Overrides"
+--hide-tag override
 
 lib/**/*.rb
 -

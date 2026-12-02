@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
@@ -16,10 +17,12 @@ module Faraday
   # It must not be used by new options classes.
   #
   # @api private
+  # @requires_ancestor: Faraday::BaseOptions
   module StructCompat
     # @param key [Symbol, String] a member
     # @return [Object] the value of the member
     # @raise [NameError] if +key+ is not a member
+    #: (Symbol | String key) -> untyped
     def [](key)
       public_send(member_for(key))
     end
@@ -32,6 +35,7 @@ module Faraday
     # @param key [Symbol, String] a member
     # @param value [Object] the new value
     # @raise [NameError] if +key+ is not a member
+    #: (Symbol | String key, untyped value) -> void
     def []=(key, value)
       member = member_for(key)
       public_send(:"#{member}=", value.nil? ? nil : coerce(member, value))
@@ -45,8 +49,12 @@ module Faraday
     # @yield [key] the default value, if the member is not set and +args+ is empty
     # @return [Object] the value of the member
     # @raise [KeyError] if the member is not set and there is no default
+    #: (Symbol | String key, *untyped args) ?{ (Symbol | String key) -> untyped } -> untyped
     def fetch(key, *args, &block)
-      unless self.class.member_names.include?(key.to_sym) && !public_send(key).nil?
+      # @requires_ancestor covers the instance methods only, so Sorbet does not
+      # know that +self.class+ has +member_names+.
+      klass = self.class #: as singleton(Faraday::BaseOptions)
+      unless klass.member_names.include?(key.to_sym) && !public_send(key).nil?
         key_setter = :"#{key}="
         if !args.empty?
           public_send(key_setter, args.first)
@@ -61,15 +69,19 @@ module Faraday
 
     # @param key [Symbol] any key, e.g. +ssl.key?(:client_cert_passwd)+
     # @return [Boolean] true if +key+ is a member and it is set
+    #: (untyped key) -> bool
     def key?(key)
-      self.class.member_names.include?(key) && !public_send(key).nil?
+      klass = self.class #: as singleton(Faraday::BaseOptions)
+      klass.member_names.include?(key) && !public_send(key).nil?
     end
 
     private
 
+    #: (Symbol | String key) -> Symbol
     def member_for(key)
       member = key.to_sym
-      return member if self.class.member_names.include?(member)
+      klass = self.class #: as singleton(Faraday::BaseOptions)
+      return member if klass.member_names.include?(member)
 
       raise NameError.new("no member '#{key}' in struct", member, receiver: self)
     end
