@@ -87,6 +87,31 @@ RSpec.describe Faraday::RackBuilder do
     end
   end
 
+  context 'when a class is given by its name' do
+    let(:conn) { Faraday::Connection.new {} }
+    let(:name) { Apple.name }
+
+    it 'resolves the name of the adapter' do
+      subject.adapter('Faraday::Adapter::Test')
+
+      expect(subject.adapter.klass).to eq(Faraday::Adapter::Test)
+    end
+
+    it 'resolves the name of an inserted middleware' do
+      subject.use(Orange)
+      subject.insert(0, name)
+
+      expect(subject.handlers.map(&:klass)).to eq([Apple, Orange])
+    end
+
+    it 'resolves the name in a Handler' do
+      handler = Faraday::RackBuilder::Handler.new(name)
+
+      expect(handler.name).to eq(name)
+      expect(handler.klass).to eq(Apple)
+    end
+  end
+
   context 'when having a single handler' do
     let(:conn) { Faraday::Connection.new {} }
 
@@ -318,6 +343,170 @@ RSpec.describe Faraday::RackBuilder do
         /warning: Using the last argument as keyword parameters is deprecated/
       ).to_stderr
       expect(rock.name).to eq('Chert')
+    end
+  end
+
+  context 'with a subclass' do
+    let(:conn) { Faraday::Connection.new {} }
+
+    describe 'Handler' do
+      let(:handler_class) { Class.new(Faraday::RackBuilder::Handler) }
+      let(:builder_class) do
+        handler = handler_class
+        Class.new(described_class) { const_set(:Handler, handler) }
+      end
+      let(:builder) { builder_class.new {} }
+
+      it 'is the Handler of the subclass, when it defines one' do
+        builder.use(Apple)
+        builder.request(:url_encoded)
+        builder.response(:json)
+        builder.insert(0, Orange)
+        builder.insert_before(0, Orange)
+        builder.insert_after(0, Orange)
+        builder.swap(0, Banana)
+        builder.adapter(:test)
+
+        expect(builder.handlers.size).to eq(6)
+        expect(builder.handlers).to all(be_instance_of(handler_class))
+        expect(builder.adapter).to be_instance_of(handler_class)
+      end
+
+      it 'is the Handler of the parent class, when the subclass defines none' do
+        builder = Class.new(builder_class).new {}
+        builder.use(Apple)
+        builder.adapter(:test)
+
+        expect(builder.handlers.first).to be_instance_of(handler_class)
+        expect(builder.adapter).to be_instance_of(handler_class)
+      end
+
+      it 'is Faraday::RackBuilder::Handler, when no class defines one' do
+        builder = Class.new(described_class).new {}
+        builder.use(Apple)
+        builder.adapter(:test)
+
+        expect(builder.handlers.first).to be_instance_of(Faraday::RackBuilder::Handler)
+        expect(builder.adapter).to be_instance_of(Faraday::RackBuilder::Handler)
+      end
+    end
+
+    describe 'a subclass that overrides use or insert' do
+      let(:builder_class) do
+        Class.new(described_class) do
+          def calls
+            @calls ||= []
+          end
+
+          def use(klass, ...)
+            calls << [:use, klass]
+            super
+          end
+
+          def insert(index, *args, **kwargs, &block)
+            calls << [:insert, index, args.first]
+            super
+          end
+        end
+      end
+      let(:builder) { builder_class.new {} }
+
+      it 'is called by request and response with the middleware class' do
+        builder.request(:url_encoded)
+        builder.response(:json)
+
+        expect(builder.calls).to eq([[:use, Faraday::Request::UrlEncoded], [:use, Faraday::Response::Json]])
+        expect(builder.handlers.map(&:klass)).to eq([Faraday::Request::UrlEncoded, Faraday::Response::Json])
+      end
+
+      it 'is called by use with a registered Symbol, after the Symbol itself' do
+        Faraday::Middleware.register_middleware(spec_apple: Apple)
+        builder.use(:spec_apple)
+
+        expect(builder.calls).to eq([%i[use spec_apple], [:use, Apple]])
+        expect(builder.handlers.map(&:klass)).to eq([Apple])
+      ensure
+        Faraday::Middleware.unregister_middleware(:spec_apple)
+      end
+
+      it 'is called by insert_after and swap with the position' do
+        builder.use(Apple)
+        builder.use(Orange)
+        builder.calls.clear
+        builder.insert_after(Apple, Banana)
+        builder.swap(Orange, Apple)
+
+        expect(builder.calls).to eq([[:insert, 1, Banana], [:insert, 2, Apple]])
+        expect(builder.handlers.map(&:klass)).to eq([Apple, Banana, Apple])
+      end
+    end
+
+    describe 'a subclass that makes use or insert private' do
+      let(:builder_class) do
+        Class.new(described_class) do
+          private :use, :insert
+        end
+      end
+      let(:builder) { builder_class.new {} }
+
+      it 'can still add middleware with request, response and use with a registered Symbol' do
+        Faraday::Middleware.register_middleware(spec_apple: Apple)
+        builder.request(:url_encoded)
+        builder.response(:json)
+        builder.__send__(:use, :spec_apple)
+
+        expect(builder.handlers.map(&:klass)).to eq([Faraday::Request::UrlEncoded, Faraday::Response::Json, Apple])
+      ensure
+        Faraday::Middleware.unregister_middleware(:spec_apple)
+      end
+
+      it 'can still insert middleware with insert_before, insert_after and swap' do
+        builder.__send__(:use, Apple)
+        builder.insert_before(0, Orange)
+        builder.insert_after(1, Banana)
+        builder.swap(0, Orange)
+
+        expect(builder.handlers.map(&:klass)).to eq([Orange, Apple, Banana])
+      end
+    end
+
+    describe 'a subclass that overrides the private use_symbol' do
+      let(:builder_class) do
+        Class.new(described_class) do
+          def lookups
+            @lookups ||= []
+          end
+
+          private
+
+          def use_symbol(mod, key, ...)
+            lookups << [mod, key]
+            super
+          end
+        end
+      end
+      let(:builder) { builder_class.new {} }
+
+      it 'is called with the registry and the key by request, response and use with a Symbol' do
+        Faraday::Middleware.register_middleware(spec_apple: Apple)
+        builder.request(:url_encoded)
+        builder.response(:json)
+        builder.use(:spec_apple)
+
+        expect(builder.lookups).to eq([[Faraday::Request, :url_encoded],
+                                       [Faraday::Response, :json],
+                                       [Faraday::Middleware, :spec_apple]])
+        expect(builder.handlers.map(&:klass)).to eq([Faraday::Request::UrlEncoded, Faraday::Response::Json, Apple])
+      ensure
+        Faraday::Middleware.unregister_middleware(:spec_apple)
+      end
+    end
+
+    describe 'response' do
+      it 'forwards all its arguments, so it needs a key only when the lookup runs' do
+        expect(described_class.instance_method(:response).arity).to eq(-1)
+        expect { described_class.new {}.response }.to raise_error(ArgumentError, /given 1, expected 2\+/)
+      end
     end
   end
 end
