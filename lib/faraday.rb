@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'cgi/escape'
@@ -45,12 +45,31 @@ module Faraday
     #
     # @return [String]
     #: String
-    attr_accessor :root_path
+    attr_reader :root_path
+
+    # This writer is not +attr_writer+: a variable that is not set in an
+    # +initialize+ can only be declared nilable or +untyped+ in strict mode, and
+    # the reader is typed as set. So the writer is written out, with the type of
+    # its parameter, and the variable is +untyped+.
+
+    # @param value [String]
+    #: (String value) -> String
+    def root_path=(value) # rubocop:disable Style/TrivialAccessors
+      @root_path = value #: untyped
+    end
 
     # Gets or sets the path that the Faraday libs are loaded from.
     # @return [String]
     #: String
-    attr_accessor :lib_path
+    attr_reader :lib_path
+
+    # Written out like +root_path=+, see the note there.
+
+    # @param value [String]
+    #: (String value) -> String
+    def lib_path=(value) # rubocop:disable Style/TrivialAccessors
+      @lib_path = value #: untyped
+    end
 
     # @overload default_adapter
     #   Gets the Symbol key identifying a default Adapter to use
@@ -68,7 +87,15 @@ module Faraday
     # +nil+: +**nil+ raises on Ruby before 3.3).
     #   @return [Hash] default_adapter options
     #: Hash[Symbol, untyped]
-    attr_accessor :default_adapter_options
+    attr_reader :default_adapter_options
+
+    # Written out like +root_path=+, see the note there.
+
+    # @param value [Hash]
+    #: (Hash[Symbol, untyped] value) -> Hash[Symbol, untyped]
+    def default_adapter_options=(value) # rubocop:disable Style/TrivialAccessors
+      @default_adapter_options = value #: untyped
+    end
 
     # Documented below, see default_connection
     #: Connection?
@@ -78,7 +105,15 @@ module Faraday
     # Defaults to `false`.
     # @return [Boolean]
     #: bool
-    attr_accessor :ignore_env_proxy
+    attr_reader :ignore_env_proxy
+
+    # Written out like +root_path=+, see the note there.
+
+    # @param value [Boolean]
+    #: (bool value) -> bool
+    def ignore_env_proxy=(value) # rubocop:disable Style/TrivialAccessors
+      @ignore_env_proxy = value #: untyped
+    end
 
     # Initializes a new {Connection}.
     #
@@ -120,7 +155,7 @@ module Faraday
     #: ((Symbol | Class[untyped])? adapter) -> void
     def default_adapter=(adapter)
       @default_connection = nil
-      @default_adapter = adapter
+      @default_adapter = adapter #: untyped
     end
 
     #: (Symbol symbol, ?bool include_private) -> bool
@@ -147,7 +182,7 @@ module Faraday
     # @return [Faraday::ConnectionOptions]
     #: -> ConnectionOptions
     def default_connection_options
-      @default_connection_options ||= ConnectionOptions.new
+      @default_connection_options ||= ConnectionOptions.new #: ConnectionOptions?
     end
 
     # Sets the default options used when calling {Faraday#new}.
