@@ -92,8 +92,8 @@ module Faraday
       @default_parallel_manager = options.parallel_manager
       @manual_proxy = nil #: bool?
 
-      # Untyped: the builder can be an instance of a custom class, like
-      # ConnectionOptions#builder, so Sorbet cannot know it has an +adapter+.
+      # Untyped: ConnectionOptions#builder accepts an instance of a custom
+      # builder class, not only a RackBuilder.
       @builder = options.builder || begin
         # pass an empty block to Builder so it doesn't assume default middleware
         options.new_builder(block_given? ? proc { |b| } : nil)

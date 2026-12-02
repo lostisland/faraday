@@ -52,7 +52,10 @@ module Faraday
     # the reader is typed as set. So the writer is written out, with the type of
     # its parameter, and the variable is +untyped+.
 
+    # Sets the root path that Faraday is being loaded from.
+    #
     # @param value [String]
+    # @return [String]
     #: (String value) -> String
     def root_path=(value) # rubocop:disable Style/TrivialAccessors
       @root_path = value #: untyped
@@ -65,7 +68,10 @@ module Faraday
 
     # Written out like +root_path=+, see the note there.
 
+    # Sets the path that the Faraday libs are loaded from.
+    #
     # @param value [String]
+    # @return [String]
     #: (String value) -> String
     def lib_path=(value) # rubocop:disable Style/TrivialAccessors
       @lib_path = value #: untyped
@@ -91,7 +97,10 @@ module Faraday
 
     # Written out like +root_path=+, see the note there.
 
-    # @param value [Hash]
+    # Sets the options for the default_adapter.
+    #
+    # @param value [Hash] passed to the adapter as keyword arguments
+    # @return [Hash]
     #: (Hash[Symbol, untyped] value) -> Hash[Symbol, untyped]
     def default_adapter_options=(value) # rubocop:disable Style/TrivialAccessors
       @default_adapter_options = value #: untyped
@@ -109,7 +118,10 @@ module Faraday
 
     # Written out like +root_path=+, see the note there.
 
+    # Tells Faraday whether to ignore the environment proxy (http_proxy).
+    #
     # @param value [Boolean]
+    # @return [Boolean]
     #: (bool value) -> bool
     def ignore_env_proxy=(value) # rubocop:disable Style/TrivialAccessors
       @ignore_env_proxy = value #: untyped

@@ -16,6 +16,7 @@ module Faraday
     extend Forwardable
 
     MEMBERS = %i[uri user password].freeze
+    # How the value given for a member is converted when it is set.
     COERCIONS = { uri: ->(value) { Utils.URI(value) } }.freeze #: Hash[Symbol, untyped]
 
     # @return [URI::Generic, nil] the proxy server URI. {.from}, {#update} and {#merge}
