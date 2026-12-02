@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
@@ -17,7 +18,9 @@ module Faraday
     MEMBERS = %i[uri user password].freeze
     COERCIONS = { uri: ->(value) { Utils.URI(value) } }.freeze
 
-    # @return [URI] the proxy server URI
+    # @return [URI::Generic, nil] the proxy server URI. {.from}, {#update} and {#merge}
+    #   coerce a String to a URI, the +uri=+ writer does not.
+    #: URI::Generic?
     attr_accessor :uri
 
     # @!attribute [rw] user
@@ -26,7 +29,11 @@ module Faraday
     # @!attribute [rw] password
     #   @return [String, nil] the proxy server password, the unescaped password
     #     of the {#uri} unless set
-    attr_writer :user, :password
+    #: String?
+    attr_writer :user
+
+    #: String?
+    attr_writer :password
 
     def_delegators :uri, :scheme, :scheme=, :host, :host=, :port, :port=,
                    :path, :path=
@@ -36,6 +43,7 @@ module Faraday
       #
       # @param value [nil, String, URI, Hash, OptionsLike] the value to convert
       # @return [ProxyOptions]
+      #: (untyped value) -> instance
       def from(value)
         case value
         when '', false
@@ -53,11 +61,13 @@ module Faraday
       end
     end
 
+    #: -> String?
     def user
       @user = unescaped_uri_part(:user) if @user.nil?
       @user
     end
 
+    #: -> String?
     def password
       @password = unescaped_uri_part(:password) if @password.nil?
       @password
@@ -65,8 +75,9 @@ module Faraday
 
     private
 
+    #: (Symbol part) -> String?
     def unescaped_uri_part(part)
-      value = uri&.public_send(part)
+      value = uri&.public_send(part) #: String?
       value && URI::DEFAULT_PARSER.unescape(value)
     end
   end
