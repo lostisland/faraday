@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 require 'forwardable'
@@ -8,21 +9,26 @@ module Faraday
     extend Forwardable
     extend MiddlewareRegistry
 
+    #: (?(Env | Hash[String | Symbol, untyped])? env) -> void
     def initialize(env = nil)
       @env = Env.from(env) if env
       @on_complete_callbacks = []
     end
 
+    #: Env
     attr_reader :env
 
+    #: -> Integer?
     def status
       finished? ? env.status : nil
     end
 
+    #: -> String?
     def reason_phrase
       finished? ? env.reason_phrase : nil
     end
 
+    #: -> Hash[String | Symbol, untyped]
     def headers
       finished? ? env.response_headers : {}
     end
@@ -31,6 +37,7 @@ module Faraday
 
     # Statusless middleware may write response bodies through `Env#body`; keep
     # that representation working while preferring an explicit response body.
+    #: -> untyped
     def body
       return unless finished?
       return env.response_body unless env.response_body.nil?
@@ -38,14 +45,17 @@ module Faraday
       env.body
     end
 
+    #: -> URI::Generic?
     def url
       finished? ? env.url : nil
     end
 
+    #: -> bool
     def finished?
       !!env
     end
 
+    #: { (Env) -> void } -> self
     def on_complete(&block)
       if finished?
         yield(env)
@@ -55,6 +65,7 @@ module Faraday
       self
     end
 
+    #: ((Env | Hash[String | Symbol, untyped]) env) -> self
     def finish(env)
       raise 'response already finished' if finished?
 
@@ -65,10 +76,12 @@ module Faraday
       self
     end
 
+    #: -> bool
     def success?
       finished? && env.success?
     end
 
+    #: -> Hash[Symbol, untyped]
     def to_hash
       {
         status: status, body: body,
@@ -78,10 +91,12 @@ module Faraday
     end
 
     # because @on_complete_callbacks cannot be marshalled
+    #: -> Hash[Symbol, untyped]?
     def marshal_dump
       finished? ? to_hash : nil
     end
 
+    #: (Hash[Symbol, untyped]? env) -> void
     def marshal_load(env)
       @env = Env.from(env) if env
       @on_complete_callbacks = []
@@ -89,6 +104,7 @@ module Faraday
 
     # Expand the env with more properties, without overriding existing ones.
     # Useful for applying request params after restoring a marshalled Response.
+    #: ((Env | Hash[String | Symbol, untyped]) request_env) -> self
     def apply_request(request_env)
       raise "response didn't finish yet" unless finished?
 
