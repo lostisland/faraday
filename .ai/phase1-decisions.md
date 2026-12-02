@@ -58,7 +58,7 @@ user code fail the type check.
 
 ## 4. Files that stay at `typed: true` (not `strict`)
 
-Each has a comment under the sigil that names the blocking error.
+Each has a note that names the blocking error. The note is at the end of the file, not under the sigil: Tapioca copied a note placed above the first module into the user's RBI as documentation of `module Faraday` (found by the docs work, fixed and guarded by a check in #1773). The cost is that a reader does not see the reason at the top of the file.
 
 | # | File | Why it cannot be strict without a cost |
 |---|---|---|
@@ -77,6 +77,8 @@ Each has a comment under the sigil that names the blocking error.
 | 5.3 | Small review fixes (a comment, one type) I commit myself instead of starting a sub-agent. | Cheaper and faster than a fix round. |
 | 5.4 | Before merging, a branch is merged with the current `typecheck` and re-checked when newer base commits could interact with it. | A green PR can still break the base after another merge. |
 | 5.5 | The docs PR also fixes two documentation errors found by type-checking the documented examples (section 6). | They are docs, and the examples would not type-check. |
+
+| 5.6 | The gem check in CI (#1773, merged) runs the locked Tapioca and Sorbet only, uses `path:` to the unpacked built gem instead of an installed gem (the version already exists on rubygems.org), and uses `tapioca gem` rather than `tapioca init` (which downloads community annotations from GitHub). It adds about 42 s to CI. | Hermetic and fast; a reviewer confirmed Tapioca reads the same files as for an installed gem. |
 
 ## 6. Found but not fixed (for you)
 
