@@ -6,7 +6,8 @@
 #
 # Like release/Gemfile, it does not use `gemspec`, which would record Faraday's own version
 # in the lockfile. It lists Faraday's runtime dependencies instead, so that Tapioca makes
-# their RBIs: keep them in sync with faraday.gemspec.
+# their RBIs: keep them in sync with faraday.gemspec (CI checks it with
+# typecheck/check_dependencies.rb).
 #
 # Dependabot keeps typecheck/Gemfile.lock up to date (see .github/dependabot.yml).
 source 'https://rubygems.org'

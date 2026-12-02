@@ -55,6 +55,9 @@ jobs:
           ruby-version: '4.0'
           bundler-cache: true
 
+      - name: typecheck/Gemfile lists the runtime dependencies of faraday.gemspec
+        run: bundle exec ruby typecheck/check_dependencies.rb
+
       - name: Sorbet
         run: bundle exec srb tc
 

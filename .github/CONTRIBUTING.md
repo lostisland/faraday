@@ -82,6 +82,9 @@ $ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec srb tc
 $ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec tapioca gem
 ```
 
+The name of each RBI includes the version of its gem (e.g. `json@3.2.0.rbi`). So when Dependabot updates
+`typecheck/Gemfile.lock`, CI fails until someone runs `tapioca gem` on the Dependabot branch and commits the new RBIs.
+
 The [CI workflow](workflows/ci.yml) runs these checks on Ruby 4.0. Constants that Sorbet cannot find because
 they come from optional gems (e.g. `ActiveSupport::Notifications`) are declared in `sorbet/rbi/shims/`.
 
