@@ -3,9 +3,9 @@
 
 # This file stays at +typed: true+. Headers is a subclass of Hash, so +typed: strict+ asks it to
 # re-declare the type members of Hash (error 5036), which would make Headers generic for users.
-# It also has methods that cannot be signed: +fetch+ forwards with +...+ (error 7017), and
-# +delete_if+, +keep_if+, +reject!+ and +select!+ call +super+ without a block, which the
-# signatures of Hash do not allow.
+# It also has methods that cannot be signed, which strict mode requires (error 7017): +fetch+
+# forwards with +...+ (error 3552), and +delete_if+, +keep_if+, +reject!+ and +select!+ call
+# +super+ without a block, which the signatures of Hash do not allow (error 7002).
 
 module Faraday
   module Utils
