@@ -33,8 +33,9 @@ Need more details? See the [Faraday API Documentation][apidoc] to see how it wor
 ## Type checking
 
 Faraday ships with type signatures for [Sorbet](https://sorbet.org). They are comments in the gem's source,
-so Faraday has no runtime dependency on Sorbet. To get them, make the RBI of Faraday with
-[Tapioca](https://github.com/Shopify/tapioca) 0.17 or later (`bundle exec tapioca gem`).
+so Faraday has no runtime dependency on Sorbet. To get them, make the RBI of Faraday (the file of type definitions that Sorbet reads) with
+[Tapioca](https://github.com/Shopify/tapioca) (`bundle exec tapioca gem`). Tapioca 0.17 is the first version that
+exports them, and Tapioca and Sorbet should be kept up to date together.
 The [Type Checking][typechecking] page of the website has the details, the known limits and the policy for
 changes to the signatures.
 
