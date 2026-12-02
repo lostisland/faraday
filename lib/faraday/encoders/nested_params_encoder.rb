@@ -4,7 +4,7 @@
 module Faraday
   # Sub-module for encoding parameters into query-string.
   #
-  # @requires_ancestor: singleton(Faraday::NestedParamsEncoder)
+  # @requires_ancestor: Kernel
   module EncodeMethods
     # @param params [nil, Array, #to_hash] parameters to be encoded
     #
@@ -33,7 +33,8 @@ module Faraday
       # The params have form [['key1', 'value1'], ['key2', 'value2']].
       buffer = +''
       params.each do |parent, value|
-        encoded_parent = escape(parent)
+        # +escape+ comes from the extending module, which Sorbet cannot see; +__send__+ also reaches a private one.
+        encoded_parent = __send__(:escape, parent)
         buffer << "#{encode_pair(encoded_parent, value)}&"
       end
       buffer.chop
@@ -50,14 +51,16 @@ module Faraday
       elsif value.nil?
         parent
       else
-        encoded_value = escape(value)
+        # +escape+ comes from the extending module, which Sorbet cannot see; +__send__+ also reaches a private one.
+        encoded_value = __send__(:escape, value)
         "#{parent}=#{encoded_value}"
       end
     end
 
     #: (String parent, Hash[untyped, untyped] value) -> String
     def encode_hash(parent, value)
-      value = value.map { |key, val| [escape(key), val] }.sort
+      # +escape+ comes from the extending module, which Sorbet cannot see; +__send__+ also reaches a private one.
+      value = value.map { |key, val| [__send__(:escape, key), val] }.sort
 
       buffer = +''
       value.each do |key, val|
@@ -86,7 +89,7 @@ module Faraday
 
   # Sub-module for decoding query-string into parameters.
   #
-  # @requires_ancestor: singleton(Faraday::NestedParamsEncoder)
+  # @requires_ancestor: Kernel
   module DecodeMethods
     # @param query [nil, String]
     #
@@ -102,8 +105,9 @@ module Faraday
         next if pair.empty?
 
         key, value = pair.split('=', 2)
-        key = unescape(key)
-        value = unescape(value.tr('+', ' ')) if value
+        # +unescape+ comes from the extending module, which Sorbet cannot see; +__send__+ also reaches a private one.
+        key = __send__(:unescape, key)
+        value = __send__(:unescape, value.tr('+', ' ')) if value
         decode_pair(key, value, params)
       end
 
