@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -21,7 +21,7 @@ module Faraday
       request: RequestOptions,
       proxy: ProxyOptions,
       ssl: SSLOptions
-    }.freeze
+    }.freeze #: Hash[Symbol, untyped]
 
     # @return [ProxyOptions, nil] proxy options for the connection. {.from},
     #   {#update} and {#merge} coerce the value to {ProxyOptions}, the +proxy=+
@@ -37,7 +37,8 @@ module Faraday
     #   {ProxyOptions.from} accepts, which is what {Connection} calls on it
     #: ((ProxyOptions | String | URI::Generic | Hash[untyped, untyped])? value) -> void
     def proxy=(value) # rubocop:disable Style/TrivialAccessors
-      @proxy = value
+      # The variable holds what the writer takes, which is wider than the reader's type.
+      @proxy = value #: untyped
     end
 
     # @return [Object, nil] the middleware stack builder for the connection, a
@@ -67,7 +68,7 @@ module Faraday
     #: SSLOptions?
     attr_writer :ssl
 
-    #: Class?
+    #: Class[untyped]?
     attr_writer :builder_class
 
     # @return [RequestOptions] default request options for the connection.
@@ -86,7 +87,7 @@ module Faraday
 
     # @return [Class] the class used to build the middleware stack.
     #   {RackBuilder} is assigned when none is set.
-    #: -> Class
+    #: -> Class[untyped]
     def builder_class
       @builder_class ||= RackBuilder
     end
