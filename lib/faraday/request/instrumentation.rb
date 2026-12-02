@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -57,8 +57,8 @@ module Faraday
       def initialize(app, options = nil)
         super(app)
         options = Options.from(options)
-        @name = options.name
-        @instrumenter = options.instrumenter
+        @name = options.name #: String
+        @instrumenter = options.instrumenter #: untyped
       end
 
       # @param env [Faraday::Env]

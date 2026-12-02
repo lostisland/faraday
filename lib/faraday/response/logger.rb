@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'forwardable'
@@ -23,7 +23,7 @@ module Faraday
         super(app, options)
         logger ||= ::Logger.new($stdout)
         formatter_class = @options.delete(:formatter)
-        @formatter = formatter_class.new(logger: logger, options: @options)
+        @formatter = formatter_class.new(logger: logger, options: @options) #: untyped
         yield @formatter if block_given?
       end
 

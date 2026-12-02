@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -13,7 +13,7 @@ module Faraday
         #: String
         attr_accessor :mime_type
       end
-      self.mime_type = 'application/x-www-form-urlencoded'
+      @mime_type = 'application/x-www-form-urlencoded' #: String
 
       # Encodes as "application/x-www-form-urlencoded" if not already encoded or
       # of another type.
