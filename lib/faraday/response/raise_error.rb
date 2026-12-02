@@ -7,8 +7,12 @@ module Faraday
     # client or server error responses.
     class RaiseError < Middleware
       # rubocop:disable Naming/ConstantName
+
+      # Statuses that raise a {Faraday::ClientError} or one of its subclasses.
       ClientErrorStatuses = (400...500) #: Range[Integer]
+      # Statuses that raise a {Faraday::ServerError}.
       ServerErrorStatuses = (500...600) #: Range[Integer]
+      # The subclass of {Faraday::ClientError} raised for a status that has its own.
       ClientErrorStatusesWithCustomExceptions = {
         400 => Faraday::BadRequestError,
         401 => Faraday::UnauthorizedError,
@@ -21,6 +25,7 @@ module Faraday
       }.freeze #: Hash[untyped, untyped]
       # rubocop:enable Naming/ConstantName
 
+      # The default options of the middleware.
       DEFAULT_OPTIONS = { include_request: true, allowed_statuses: [].freeze }.freeze #: Hash[Symbol, untyped]
 
       # @param env [Faraday::Env]
