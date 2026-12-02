@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'monitor'
@@ -19,7 +19,7 @@ module Faraday
     #: untyped
     attr_reader :options
 
-    DEFAULT_OPTIONS = {}.freeze
+    DEFAULT_OPTIONS = {}.freeze #: Hash[Symbol, untyped]
     LOCK = Mutex.new
 
     # @param app [#call, nil] the next application in the stack
@@ -28,7 +28,7 @@ module Faraday
     #: (?untyped app, ?Hash[untyped, untyped] options) -> void
     def initialize(app = nil, options = {})
       @app = app
-      @options = self.class.default_options.merge(options)
+      @options = self.class.default_options.merge(options) #: untyped
     end
 
     class << self
@@ -53,7 +53,7 @@ module Faraday
       # subclass defaults
       #: -> Hash[Symbol, untyped]
       def default_options
-        @default_options ||= DEFAULT_OPTIONS.merge(default_options_constant)
+        @default_options ||= DEFAULT_OPTIONS.merge(default_options_constant) #: Hash[Symbol, untyped]?
       end
 
       private
