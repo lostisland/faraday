@@ -13,16 +13,19 @@ module Faraday
     #: untyped
     attr_reader :app
 
-    # The options of this middleware: its +DEFAULT_OPTIONS+ merged with the options it was built with.
-    #: Hash[Symbol, untyped]
+    # The options of this middleware: its +DEFAULT_OPTIONS+ merged with the options it was built with,
+    # usually a Hash. It is untyped, because a subclass can store anything in +@options+ (an options
+    # object built with +RetryOptions.from(options)+, for example) and read it through this reader.
+    #: untyped
     attr_reader :options
 
-    DEFAULT_OPTIONS = {}.freeze #: Hash[Symbol, untyped]
+    DEFAULT_OPTIONS = {}.freeze
     LOCK = Mutex.new
 
     # @param app [#call, nil] the next application in the stack
-    # @param options [Hash{Symbol => Object}] options, merged over the +DEFAULT_OPTIONS+ of the class
-    #: (?untyped app, ?Hash[Symbol, untyped] options) -> void
+    # @param options [Hash] options, usually with Symbol keys, merged over the +DEFAULT_OPTIONS+ of
+    #   the class. It cannot be +nil+.
+    #: (?untyped app, ?Hash[untyped, untyped] options) -> void
     def initialize(app = nil, options = {})
       @app = app
       @options = self.class.default_options.merge(options)
@@ -81,8 +84,7 @@ module Faraday
     # @return [Faraday::Response] the response of the next application
     #: (Env env) -> Response
     def call(env)
-      # Sorbet cannot see the hooks, which only exist when a subclass defines them. Each one is
-      # called after a respond_to? check, so it is public and an explicit receiver is fine.
+      # Sorbet cannot see on_request, on_complete and on_error, which only exist in subclasses.
       hooks = self #: as untyped
       hooks.on_request(env) if respond_to?(:on_request)
       app.call(env).on_complete do |environment|
