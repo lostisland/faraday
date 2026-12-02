@@ -9,6 +9,11 @@ updates:
     directory: "/release"
     schedule:
       interval: "weekly"
+  # Locked dependencies of the Sorbet type check, see typecheck/Gemfile
+  - package-ecosystem: "bundler"
+    directory: "/typecheck"
+    schedule:
+      interval: "weekly"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

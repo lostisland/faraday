@@ -15,6 +15,7 @@ tmp
 .bundle
 Gemfile.lock
 !/release/Gemfile.lock
+!/typecheck/Gemfile.lock
 vendor/bundle
 external
 

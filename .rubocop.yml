@@ -14,7 +14,10 @@ AllCops:
 # Custom config
 Gemspec/RequireMFA: # we don't know if this works with auto-deployments yet
   Enabled: false
+Layout/LeadingCommentSpace: # type signatures are RBS comments (`#: (String) -> Integer`)
+  AllowRBSInlineAnnotation: true
 Layout/LineLength:
+  AllowRBSInlineAnnotation: true
   Exclude:
     - spec/**/*.rb
     - examples/**/*.rb
