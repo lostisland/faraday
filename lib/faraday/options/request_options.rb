@@ -30,22 +30,22 @@ module Faraday
     #: Hash[Symbol, untyped]?
     attr_accessor :bind
 
-    # @return [Integer, Float, nil] time limit for the entire request (in seconds)
-    #: (Integer | Float)?
+    # @return [Numeric, nil] time limit for the entire request (in seconds)
+    #: Numeric?
     attr_accessor :timeout
 
-    # @return [Integer, Float, nil] time limit for just the connection phase (in seconds)
-    #: (Integer | Float)?
+    # @return [Numeric, nil] time limit for just the connection phase (in seconds)
+    #: Numeric?
     attr_accessor :open_timeout
 
-    # @return [Integer, Float, nil] time limit for the first response byte received from
+    # @return [Numeric, nil] time limit for the first response byte received from
     #   the server (in seconds)
-    #: (Integer | Float)?
+    #: Numeric?
     attr_accessor :read_timeout
 
-    # @return [Integer, Float, nil] time limit for the client to send the request to the
+    # @return [Numeric, nil] time limit for the client to send the request to the
     #   server (in seconds)
-    #: (Integer | Float)?
+    #: Numeric?
     attr_accessor :write_timeout
 
     # @return [String, nil] the boundary used for multipart request bodies
