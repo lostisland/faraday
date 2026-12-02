@@ -258,7 +258,9 @@ module Faraday
     private
 
     # Yields each non-nil pair of +obj+ with a Symbol key.
-    def each_option(obj)
+    #
+    # @yield [key, value]
+    def each_option(obj, &block)
       obj = obj.to_hash if obj.respond_to?(:to_hash)
       obj.each do |key, value|
         key = key.to_sym

@@ -33,7 +33,9 @@ module Faraday
         end
       end
 
-      def match_content_type(env)
+      # @param env [Faraday::Env]
+      # @yield [body] the body of the request, unless it is a String
+      def match_content_type(env, &block)
         return unless process_request?(env)
 
         env[:request_headers][CONTENT_TYPE] ||= MIME_TYPE

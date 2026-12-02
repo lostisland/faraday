@@ -60,7 +60,7 @@ module Faraday
     # @option options [String] :proxy[:user]
     # @option options [String] :proxy[:password]
     # @yield [self] after all setup has been done
-    def initialize(url = nil, options = nil)
+    def initialize(url = nil, options = nil, &block)
       options = ConnectionOptions.from(options)
 
       if url.is_a?(Hash) || url.is_a?(ConnectionOptions)
@@ -145,7 +145,7 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
-    def get(url = nil, params = nil, headers = nil)
+    def get(url = nil, params = nil, headers = nil, &block)
       run_request(:get, url, nil, headers) do |request|
         request.params.update(params) if params
         yield request if block_given?
@@ -164,7 +164,7 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
-    def head(url = nil, params = nil, headers = nil)
+    def head(url = nil, params = nil, headers = nil, &block)
       run_request(:head, url, nil, headers) do |request|
         request.params.update(params) if params
         yield request if block_given?
@@ -183,7 +183,7 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
-    def delete(url = nil, params = nil, headers = nil)
+    def delete(url = nil, params = nil, headers = nil, &block)
       run_request(:delete, url, nil, headers) do |request|
         request.params.update(params) if params
         yield request if block_given?
@@ -202,7 +202,7 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
-    def trace(url = nil, params = nil, headers = nil)
+    def trace(url = nil, params = nil, headers = nil, &block)
       run_request(:trace, url, nil, headers) do |request|
         request.params.update(params) if params
         yield request if block_given?
@@ -223,7 +223,7 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
-    def options(*args)
+    def options(*args, &block)
       return @options if args.empty?
 
       url, params, headers = *args
@@ -301,7 +301,7 @@ module Faraday
     #
     # @return [Object, nil] a parallel manager or nil if yielded
     # @api private
-    def default_parallel_manager
+    def default_parallel_manager(&block)
       @default_parallel_manager ||= begin
         adapter = @builder.adapter.klass if @builder.adapter
 
@@ -451,8 +451,9 @@ module Faraday
     #             a string; middlewares can be used to support more complex types.
     # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
     #
+    # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
-    def run_request(method, url, body, headers)
+    def run_request(method, url, body, headers, &block)
       unless METHODS.include?(method)
         raise ArgumentError, "unknown http method: #{method}"
       end
@@ -474,7 +475,7 @@ module Faraday
     #
     # @yield [Faraday::Request] if block given
     # @return [Faraday::Request]
-    def build_request(method)
+    def build_request(method, &block)
       Request.create(method) do |req|
         req.params  = params.dup
         req.headers = headers.dup
@@ -530,7 +531,7 @@ module Faraday
     # @yieldparam password [String] any password from URI
     # @return [void]
     # @api private
-    def with_uri_credentials(uri)
+    def with_uri_credentials(uri, &block)
       return unless uri.user && uri.password
 
       yield(URI::DEFAULT_PARSER.unescape(uri.user), URI::DEFAULT_PARSER.unescape(uri.password))

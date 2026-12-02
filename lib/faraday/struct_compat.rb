@@ -42,9 +42,10 @@ module Faraday
     #
     # @param key [Symbol, String] a member
     # @param args [Array] the optional default value
+    # @yield [key] the default value, if the member is not set and +args+ is empty
     # @return [Object] the value of the member
     # @raise [KeyError] if the member is not set and there is no default
-    def fetch(key, *args)
+    def fetch(key, *args, &block)
       unless self.class.member_names.include?(key.to_sym) && !public_send(key).nil?
         key_setter = :"#{key}="
         if !args.empty?

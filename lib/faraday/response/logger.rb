@@ -12,7 +12,8 @@ module Faraday
     class Logger < Middleware
       DEFAULT_OPTIONS = { formatter: Logging::Formatter }.merge(Logging::Formatter::DEFAULT_OPTIONS).freeze
 
-      def initialize(app, logger = nil, options = {})
+      # @yield [formatter] to configure the formatter
+      def initialize(app, logger = nil, options = {}, &block)
         super(app, options)
         logger ||= ::Logger.new($stdout)
         formatter_class = @options.delete(:formatter)

@@ -78,7 +78,8 @@ module Faraday
       @app = nil
     end
 
-    def build
+    # @yield [builder] to configure the stack, instead of the default one
+    def build(&block)
       raise_if_locked
       block_given? ? yield(self) : request(:url_encoded)
       adapter(Faraday.default_adapter, **Faraday.default_adapter_options) unless @adapter
