@@ -1,13 +1,17 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
   # Sub-module for encoding parameters into query-string.
+  #
+  # @requires_ancestor: singleton(Faraday::NestedParamsEncoder)
   module EncodeMethods
     # @param params [nil, Array, #to_hash] parameters to be encoded
     #
-    # @return [String] the encoded params
+    # @return [String, nil] the encoded params, nil if +params+ is nil
     #
     # @raise [TypeError] if params can not be converted to a Hash
+    #: (untyped params) -> String?
     def encode(params)
       return nil if params.nil?
 
@@ -37,6 +41,7 @@ module Faraday
 
     protected
 
+    #: (String parent, untyped value) -> String
     def encode_pair(parent, value)
       if value.is_a?(Hash)
         encode_hash(parent, value)
@@ -50,6 +55,7 @@ module Faraday
       end
     end
 
+    #: (String parent, Hash[untyped, untyped] value) -> String
     def encode_hash(parent, value)
       value = value.map { |key, val| [escape(key), val] }.sort
 
@@ -61,6 +67,7 @@ module Faraday
       buffer.chop
     end
 
+    #: (String parent, Array[untyped] value) -> String
     def encode_array(parent, value)
       return "#{parent}%5B%5D" if value.empty?
 
@@ -78,12 +85,15 @@ module Faraday
   end
 
   # Sub-module for decoding query-string into parameters.
+  #
+  # @requires_ancestor: singleton(Faraday::NestedParamsEncoder)
   module DecodeMethods
     # @param query [nil, String]
     #
-    # @return [Array<Array, String>] the decoded params
+    # @return [Hash, nil] the decoded params, nil if +query+ is nil
     #
     # @raise [TypeError] if the nesting is incorrect
+    #: (String? query) -> Hash[String, untyped]?
     def decode(query)
       return nil if query.nil?
 
@@ -104,21 +114,30 @@ module Faraday
 
     SUBKEYS_REGEX = /[^\[\]]+(?:\]?\[\])?/
 
+    #: (String key, String? value, untyped context) -> void
     def decode_pair(key, value, context)
-      subkeys = key.scan(SUBKEYS_REGEX)
+      # SUBKEYS_REGEX has no capture group, so scan returns strings only.
+      subkeys = key.scan(SUBKEYS_REGEX) #: as Array[String]
       validate_params_depth!(subkeys.length)
 
+      # Sorbet fixes the type of a variable assigned in a loop to the type it has before the loop.
+      current = context #: untyped
       subkeys.each_with_index do |subkey, i|
-        context = array_entry(context, subkeys[i..]) if context.is_a?(Array)
+        current = array_entry(current, subkeys[i..]) if current.is_a?(Array)
         is_array = subkey =~ /[\[\]]+\Z/
-        subkey = Regexp.last_match.pre_match if is_array
+        if is_array
+          # Sorbet cannot tell that the match above set the last match.
+          match = Regexp.last_match #: as !nil
+          subkey = match.pre_match
+        end
         last_subkey = i == subkeys.length - 1
 
-        context = prepare_context(context, subkey, is_array, last_subkey)
-        add_to_context(is_array, context, value, subkey) if last_subkey
+        current = prepare_context(current, subkey, is_array, last_subkey)
+        add_to_context(is_array, current, value, subkey) if last_subkey
       end
     end
 
+    #: (untyped context, String subkey, untyped is_array, bool last_subkey) -> untyped
     def prepare_context(context, subkey, is_array, last_subkey)
       if !last_subkey || is_array
         context = new_context(subkey, is_array, context)
@@ -126,6 +145,7 @@ module Faraday
       context
     end
 
+    #: (String subkey, untyped is_array, untyped context) -> untyped
     def new_context(subkey, is_array, context)
       value_type = is_array ? Array : Hash
       if context[subkey] && !context[subkey].is_a?(value_type)
@@ -140,6 +160,7 @@ module Faraday
     # Like Rack::Utils.parse_nested_query, this is the last element of the
     # array if it is a hash that does not yet hold the full path of the
     # remaining subkeys. Otherwise the subkeys start a new hash.
+    #: (Array[untyped] array, untyped subkeys) -> Hash[String, untyped]
     def array_entry(array, subkeys)
       array << {} unless array.last.is_a?(Hash) && !key_path?(array.last, subkeys)
       array.last
@@ -147,20 +168,25 @@ module Faraday
 
     # A path that goes through an array never matches, because the array
     # takes one more value instead, as in Rack.
+    #: (untyped hash, Array[String] subkeys) -> bool
     def key_path?(hash, subkeys)
       return false if subkeys.any? { |subkey| subkey.end_with?('[]') }
 
+      # Sorbet fixes the type of a variable assigned in a block to the type it has before the block.
+      current = hash #: untyped
       subkeys.all? do |subkey|
-        found = hash.is_a?(Hash) && hash.key?(subkey)
-        hash = hash[subkey] if found
+        found = current.is_a?(Hash) && current.key?(subkey)
+        current = current[subkey] if found
         found
       end
     end
 
+    #: (untyped is_array, untyped context, String? value, String subkey) -> void
     def add_to_context(is_array, context, value, subkey)
       is_array ? context << value : context[subkey] = value
     end
 
+    #: (Integer depth) -> void
     def validate_params_depth!(depth)
       return unless @param_depth_limit && depth > @param_depth_limit
 
@@ -170,6 +196,7 @@ module Faraday
     # Internal: convert a nested hash with purely numeric keys into an array.
     # FIXME: this is not compatible with Rack::Utils.parse_nested_query
     # @!visibility private
+    #: (Hash[String, untyped] hash, Integer depth) -> untyped
     def dehash(hash, depth)
       hash.each do |key, value|
         hash[key] = dehash(value, depth + 1) if value.is_a?(Hash)
@@ -189,7 +216,14 @@ module Faraday
   # for your requests.
   module NestedParamsEncoder
     class << self
-      attr_accessor :sort_params, :array_indices, :param_depth_limit
+      #: bool?
+      attr_accessor :sort_params
+
+      #: bool?
+      attr_accessor :array_indices
+
+      #: Integer?
+      attr_accessor :param_depth_limit
 
       extend Forwardable
 
