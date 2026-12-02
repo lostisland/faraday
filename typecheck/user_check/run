@@ -1,0 +1,279 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Checks Faraday the way a user's Sorbet project consumes it, see the "Type Checking" section of
+# .github/CONTRIBUTING.md. `srb tc` in the checkout checks lib/ against itself, with
+# our own sorbet/config. This script checks what users get instead:
+#
+# 1. builds the gem (`gem build faraday.gemspec`) and unpacks it, so that only the packaged files
+#    are used, never the checkout;
+# 2. makes a new app that depends on that gem, plus sorbet and tapioca;
+# 3. runs Tapioca there (`tapioca configure` and `tapioca gem`, like `tapioca init` without the
+#    annotations pulled from GitHub) and checks that the RBI of Faraday has signatures;
+# 4. runs a plain `srb tc` on the samples: no flag for RBS comments, users must not need one.
+#    - valid/*.rb are documented usage and must have no error;
+#    - invalid/*.rb are wrong usage. Each `# error: <code> [message]` comment names an error that
+#      must be reported on that line. A missing or an unexpected error fails the check.
+#
+#   ruby typecheck/user_check/run [--keep]
+#
+# It needs Ruby >= 3.3 (Tapioca), no bundle of this checkout, and network access to rubygems.org.
+# The versions of sorbet, tapioca and their dependencies are those of typecheck/Gemfile.lock: the
+# app starts from a copy of that lockfile, so Dependabot updates move this check too, and the
+# script fails if bundler changes one. `--keep` leaves the temporary app in place and prints
+# where it is.
+
+require 'bundler'
+require 'fileutils'
+require 'open3'
+require 'optparse'
+require 'rubygems/package'
+require 'tmpdir'
+
+# Runs the check in a temporary directory.
+class UserCheck
+  # Raised for every failed check, its message is what the person running the script reads.
+  class CheckFailed < StandardError; end
+
+  ROOT = File.expand_path('../..', __dir__)
+  SAMPLES = __dir__
+  LOCKFILE = File.join(ROOT, 'typecheck', 'Gemfile.lock')
+
+  # Errors Sorbet printed (file, line, code, message), or the ones a sample says it expects.
+  Diagnostic = Struct.new(:file, :line, :code, :message)
+
+  ERROR_LINE = %r{\A(?<file>\S+\.rbi?):(?<line>\d+): (?<message>.*) https://srb\.help/(?<code>\d+)\z}
+  EXPECTATION = /# error: (?<code>\d{4})(?: (?<message>.+?))?\s*\z/
+
+  def initialize(keep: false)
+    @keep = keep
+    @summary = []
+  end
+
+  def run
+    started = now
+    dir = Dir.mktmpdir('faraday-user-check')
+    @app = File.join(dir, 'app')
+    begin
+      check(dir)
+    ensure
+      @keep ? puts("Kept #{dir}") : FileUtils.remove_entry(dir)
+    end
+    print_summary(now - started)
+  end
+
+  private
+
+  def check(dir)
+    package = step('Build the gem') { build_gem(dir) }
+    step('Make a new app that depends on the built gem') { make_app(dir, package) }
+    step('Install the app') { install_app }
+    step('Run Tapioca') { run_tapioca }
+    step('Check the RBI of Faraday') { check_rbi }
+    step('Type-check the samples') { check_samples }
+  end
+
+  # 1. The gem, as `gem build` packages it.
+  def build_gem(dir)
+    sh('gem', 'build', 'faraday.gemspec', '--output', File.join(dir, 'faraday.gem'), chdir: ROOT)
+    package = Gem::Package.new(File.join(dir, 'faraday.gem'))
+    files = package.spec.files
+    fixtures = files.grep(%r{\A(typecheck|sorbet)/})
+    raise CheckFailed, "The gem packages files that are not part of it: #{fixtures.join(', ')}" unless fixtures.empty?
+
+    @version = package.spec.version.to_s
+    @summary << "gem: faraday-#{@version}.gem, #{files.size} files, none from typecheck/ or sorbet/"
+    package
+  end
+
+  # 2. An app whose Gemfile points to the *unpacked* gem: the same files a user gets, without
+  # the checkout around them. (`gem 'faraday', @version` would fetch the release of that
+  # version from rubygems.org, which is not what we want to test.)
+  def make_app(dir, package)
+    source = File.join(dir, "faraday-#{@version}")
+    package.extract_files(source)
+    File.write(File.join(source, 'faraday.gemspec'), package.spec.to_ruby)
+    FileUtils.mkdir_p(@app)
+    File.write(File.join(@app, 'Gemfile'), gemfile(source))
+    FileUtils.cp(LOCKFILE, File.join(@app, 'Gemfile.lock'))
+  end
+
+  def gemfile(source)
+    <<~GEMFILE
+      source 'https://rubygems.org'
+
+      gem 'faraday', path: '#{source}'
+      gem 'sorbet-runtime'
+      gem 'sorbet', require: false
+      gem 'tapioca', require: false
+    GEMFILE
+  end
+
+  def install_app
+    bundle('install')
+    locked = versions(File.read(LOCKFILE))
+    installed = versions(File.read(File.join(@app, 'Gemfile.lock')))
+    changed = installed.select { |name, version| locked[name] && locked[name] != version }
+    raise CheckFailed, "Bundler changed versions of typecheck/Gemfile.lock: #{changed.inspect}" unless changed.empty?
+  end
+
+  def versions(lockfile)
+    Bundler::LockfileParser.new(lockfile).specs.to_h { |spec| [spec.name, spec.version.to_s] }
+  end
+
+  # 3. What a user does. `tapioca init` also pulls annotations from rbi-central on GitHub
+  # (sorbet/rbi/annotations), which this check does not use: it tests Faraday's own signatures.
+  def run_tapioca
+    bundle('exec', 'tapioca', 'configure')
+    bundle('exec', 'tapioca', 'gem')
+    installed = versions(File.read(File.join(@app, 'Gemfile.lock')))
+    @summary << "tools: sorbet #{installed['sorbet']}, tapioca #{installed['tapioca']}"
+  end
+
+  def check_rbi
+    rbi = File.join(@app, 'sorbet', 'rbi', 'gems', "faraday@#{@version}.rbi")
+    raise CheckFailed, "Tapioca did not make #{File.basename(rbi)}" unless File.exist?(rbi)
+
+    @summary << bundle('exec', 'ruby', File.join(SAMPLES, 'check_rbi.rb'), rbi).strip
+  end
+
+  # 4. Plain `srb tc`: sorbet/config is the one Tapioca wrote.
+  def check_samples
+    expected = copy_samples
+    out, = sh('bundle', 'exec', 'srb', 'tc', '--color=never', '--no-error-sections', env: bundle_env, chdir: @app,
+                                                                                     allow_failure: true)
+    reported = parse_errors(out)
+    problems = compare(expected, reported)
+    raise CheckFailed, "Sorbet does not report what the samples expect:\n#{problems.join("\n")}" unless problems.empty?
+
+    valid = Dir[File.join(@app, 'valid', '*.rb')].size
+    invalid = Dir[File.join(@app, 'invalid', '*.rb')].size
+    @summary << "valid: #{valid} samples, no error"
+    @summary << "invalid: #{invalid} samples, all #{expected.size} expected errors reported, none unexpected"
+  end
+
+  def copy_samples
+    %w[valid invalid].each { |kind| FileUtils.cp_r(File.join(SAMPLES, kind), @app) }
+    samples = Dir[File.join(@app, '{valid,invalid}', '*.rb')]
+    raise CheckFailed, 'There are no samples' if samples.empty?
+
+    samples.sort.each { |file| check_sigil(file) }
+    samples.flat_map { |file| expectations(file) }.tap { |all| check_expectations(samples, all) }
+  end
+
+  # `# typed: false` (the default) would check nothing: the samples would pass without proving anything.
+  def check_sigil(file)
+    sigil = File.foreach(file).first.to_s.strip
+    return if ['# typed: true', '# typed: strict'].include?(sigil)
+
+    raise CheckFailed, "#{relative(file)} must start with `# typed: true` or `# typed: strict`"
+  end
+
+  def expectations(file)
+    File.readlines(file).each_with_index.filter_map do |text, index|
+      match = EXPECTATION.match(text)
+      Diagnostic.new(relative(file), index + 1, match[:code], match[:message]) if match
+    end
+  end
+
+  def check_expectations(samples, expected)
+    samples.each do |file|
+      name = relative(file)
+      count = expected.count { |e| e.file == name }
+      raise CheckFailed, "#{name} is valid but has `# error:` comments" if name.start_with?('valid/') && count.positive?
+      raise CheckFailed, "#{name} is invalid but has no `# error:`" if name.start_with?('invalid/') && count.zero?
+    end
+  end
+
+  def parse_errors(output)
+    errors = output.lines.filter_map do |line|
+      match = ERROR_LINE.match(line.chomp)
+      Diagnostic.new(match[:file], match[:line].to_i, match[:code], match[:message]) if match
+    end
+    count = output[/^Errors: (\d+)$/, 1] || (output.include?('No errors!') ? '0' : nil)
+    raise CheckFailed, "Sorbet did not finish normally:\n#{output}" unless count
+    raise CheckFailed, "Could not parse all #{count} errors of Sorbet:\n#{output}" unless count.to_i == errors.size
+
+    errors
+  end
+
+  # Matches each expected error to one reported error (same file, line and code, and the message
+  # contains the expected text), so that an unrelated error cannot stand in for a missing one.
+  def compare(expected, reported)
+    left = reported.dup
+    problems = expected.filter_map do |want|
+      found = left.index { |got| matches?(want, got) }
+      left.delete_at(found) && next if found
+
+      "  missing: #{want.file}:#{want.line} should report #{want.code} #{want.message}".strip
+    end
+    problems + left.map { |got| "  unexpected: #{got.file}:#{got.line}: #{got.message} (#{got.code})" }
+  end
+
+  def matches?(want, got)
+    want.file == got.file && want.line == got.line && want.code == got.code &&
+      (want.message.nil? || got.message.include?(want.message))
+  end
+
+  def relative(file)
+    file.delete_prefix("#{@app}/")
+  end
+
+  # Commands run in the environment of the app, not of whatever bundle started this script, and
+  # with the locale that Spoom (used by Tapioca) needs for UTF-8 comments.
+  def bundle_env
+    { 'LANG' => 'C.UTF-8', 'LC_ALL' => 'C.UTF-8', 'BUNDLE_FROZEN' => 'false', 'BUNDLE_DEPLOYMENT' => 'false' }
+  end
+
+  def bundle(*args)
+    sh('bundle', *args, env: bundle_env, chdir: @app).first
+  end
+
+  def sh(*command, env: {}, chdir: nil, allow_failure: false)
+    output = nil
+    status = nil
+    Bundler.with_unbundled_env do
+      output, status = Open3.capture2e(env, *command, chdir: chdir || Dir.pwd)
+    end
+    raise CheckFailed, "`#{command.join(' ')}` failed:\n#{output}" unless status.success? || allow_failure
+
+    [output, status]
+  end
+
+  def step(title)
+    print "==> #{title}... "
+    $stdout.flush
+    started = now
+    result = yield
+    puts format('%<seconds>.1fs', seconds: now - started)
+    result
+  rescue CheckFailed
+    puts 'FAILED'
+    raise
+  end
+
+  def print_summary(seconds)
+    puts
+    puts 'Faraday type-checks as a user would see it:'
+    @summary.each { |line| puts "  #{line}" }
+    puts format('  took %<seconds>.1fs', seconds: seconds)
+  end
+
+  def now
+    Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  end
+end
+
+options = {}
+OptionParser.new do |parser|
+  parser.banner = 'Usage: ruby typecheck/user_check/run [--keep]'
+  parser.on('--keep', 'Keep the temporary app') { options[:keep] = true }
+end.parse!
+
+begin
+  UserCheck.new(**options).run
+rescue UserCheck::CheckFailed => e
+  warn
+  warn "typecheck/user_check failed: #{e.message}"
+  exit 1
+end

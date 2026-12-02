@@ -35,10 +35,15 @@ Metrics/ModuleLength:
 Performance/RedundantMerge: # false positives: BaseOptions#merge! is not Hash#merge!
   Exclude:
     - spec/faraday/options/base_options_spec.rb
+    - typecheck/user_check/valid/custom_options.rb
 Style/Documentation:
   Exclude:
     - 'spec/**/*'
     - 'examples/**/*'
+    - 'typecheck/user_check/**/*'
+Style/OneClassPerFile: # the samples are what users write, e.g. two options classes in one file
+  Exclude:
+    - 'typecheck/user_check/valid/*'
 Style/DoubleNegation:
   Enabled: false
 Style/IfUnlessModifier:
