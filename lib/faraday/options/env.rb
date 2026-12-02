@@ -49,9 +49,9 @@ module Faraday
     #: Symbol
     attr_accessor :method
 
-    # @return [String, Hash] the request body, which middleware eventually
-    #   converts to a String. Any object that a middleware or the adapter
-    #   understands (an IO, a multipart body, ...) works too.
+    # @return [Object] the request body: a String, a Hash that middleware
+    #   eventually converts to a String, or any other object that a middleware
+    #   or the adapter understands (an IO, a multipart body, ...)
     #: untyped
     attr_accessor :request_body
 
