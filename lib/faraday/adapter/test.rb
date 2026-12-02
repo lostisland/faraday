@@ -196,7 +196,48 @@ module Faraday
       end
 
       # Stub request
-      Stub = Struct.new(:host, :path, :query, :headers, :body, :strict_mode, :block) do
+      class Stub
+        attr_accessor :host, :path, :query, :headers, :body, :strict_mode, :block
+
+        # All arguments are optional, like the positional arguments of a Struct.
+        #
+        # @param host [String, nil]
+        # @param path [String, Regexp, nil]
+        # @param query [String, nil]
+        # @param headers [Faraday::Utils::Headers, nil]
+        # @param body [String, Proc, Hash, Array, nil]
+        # @param strict_mode [Boolean, nil]
+        # @param block [Proc, nil] the response of the stub
+        def initialize(host = nil, path = nil, query = nil, headers = nil, body = nil, strict_mode = nil, block = nil) # rubocop:disable Metrics/ParameterLists
+          @host = host
+          @path = path
+          @query = query
+          @headers = headers
+          @body = body
+          @strict_mode = strict_mode
+          @block = block
+        end
+
+        # Compares every attribute. {Stubs#match} relies on it: it removes the
+        # stubs that are equal to the matching one from the stack.
+        #
+        # @param other [Object]
+        # @return [Boolean]
+        def ==(other)
+          other.instance_of?(self.class) && attributes == other.attributes
+        end
+
+        # @param other [Object]
+        # @return [Boolean]
+        def eql?(other)
+          other.instance_of?(self.class) && attributes.eql?(other.attributes)
+        end
+
+        # @return [Integer] a hash code that matches {#eql?}
+        def hash
+          [self.class, attributes].hash
+        end
+
         # @param env [Faraday::Env]
         def matches?(env)
           request_host = env[:url].host
@@ -282,6 +323,13 @@ module Faraday
 
         def to_s
           "#{path} #{body}"
+        end
+
+        protected
+
+        # @return [Array] the value of each attribute
+        def attributes
+          [host, path, query, headers, body, strict_mode, block]
         end
       end
 
