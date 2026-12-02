@@ -132,18 +132,18 @@ module Faraday
     def url(path, params = nil)
       # A duck check on purpose (a custom URI parser returns other classes than
       # URI::Generic), which Sorbet cannot narrow on, so the path is untyped here.
-      path = path #: untyped
-      if path.respond_to? :query
-        if (query = path.query)
-          path = path.dup
-          path.query = nil
+      location = path #: untyped
+      if location.respond_to? :query
+        if (query = location.query)
+          location = location.dup
+          location.query = nil
         end
       else
-        anchor_index = path.index('#')
-        path = path.slice(0, anchor_index) unless anchor_index.nil?
-        path, query = path.split('?', 2)
+        anchor_index = location.index('#')
+        location = location.slice(0, anchor_index) unless anchor_index.nil?
+        location, query = location.split('?', 2)
       end
-      self.path = path
+      self.path = location
       self.params.merge_query query, options.params_encoder
       self.params.update(params) if params
     end
