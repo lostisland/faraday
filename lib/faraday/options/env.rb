@@ -285,7 +285,6 @@ module Faraday
     # Struct. Custom members are not included.
     #
     # @return [Hash]
-    # @override
     #: -> Hash[Symbol, untyped]
     def to_hash
       MEMBERS.each_with_object({}) do |key, hash|
