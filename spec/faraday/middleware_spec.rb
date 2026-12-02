@@ -12,6 +12,37 @@ RSpec.describe Faraday::Middleware do
       it 'accepts options when initialized' do
         expect(subject.options[:field]).to eq('value')
       end
+
+      context 'with String keys' do
+        let(:options) { { 'field' => 'value' } }
+
+        it 'keeps them' do
+          expect(subject.options['field']).to eq('value')
+        end
+      end
+
+      context 'with nil' do
+        let(:options) { nil }
+
+        it 'raises a TypeError' do
+          expect { subject }.to raise_error(TypeError)
+        end
+      end
+    end
+
+    context 'when a subclass stores its own options object' do
+      subject do
+        Class.new(described_class) do
+          def initialize(app, options = nil)
+            super(app)
+            @options = Struct.new(:retries).new(options[:retries])
+          end
+        end.new(app, retries: 3)
+      end
+
+      it 'reads it through the inherited reader' do
+        expect(subject.options.retries).to eq(3)
+      end
     end
   end
 

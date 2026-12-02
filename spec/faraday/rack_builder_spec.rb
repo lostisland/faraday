@@ -87,6 +87,31 @@ RSpec.describe Faraday::RackBuilder do
     end
   end
 
+  context 'when a class is given by its name' do
+    let(:conn) { Faraday::Connection.new {} }
+    let(:name) { Apple.name }
+
+    it 'resolves the name of the adapter' do
+      subject.adapter('Faraday::Adapter::Test')
+
+      expect(subject.adapter.klass).to eq(Faraday::Adapter::Test)
+    end
+
+    it 'resolves the name of an inserted middleware' do
+      subject.use(Orange)
+      subject.insert(0, name)
+
+      expect(subject.handlers.map(&:klass)).to eq([Apple, Orange])
+    end
+
+    it 'resolves the name in a Handler' do
+      handler = Faraday::RackBuilder::Handler.new(name)
+
+      expect(handler.name).to eq(name)
+      expect(handler.klass).to eq(Apple)
+    end
+  end
+
   context 'when having a single handler' do
     let(:conn) { Faraday::Connection.new {} }
 
