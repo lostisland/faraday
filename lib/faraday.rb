@@ -55,15 +55,17 @@ module Faraday
     # @overload default_adapter
     #   Gets the Symbol key identifying a default Adapter to use
     #   for the default {Faraday::Connection}. Defaults to `:net_http`.
-    #   @return [Symbol] the default adapter
+    #   It is +nil+ only after +default_adapter = nil+, which the specs use to reset it.
+    #   @return [Symbol, Class] the default adapter
     # @overload default_adapter=(adapter)
     #   Updates default adapter while resetting {.default_connection}.
     #   @param adapter [Symbol, Class, nil]
-    #   @return [Symbol] the new default_adapter.
+    #   @return [void]
     #: Symbol | Class[untyped]
     attr_reader :default_adapter
 
-    # Option for the default_adapter
+    # Option for the default_adapter, passed to it as keyword arguments (so not
+    # +nil+: +**nil+ raises on Ruby before 3.3).
     #   @return [Hash] default_adapter options
     #: Hash[Symbol, untyped]
     attr_accessor :default_adapter_options
