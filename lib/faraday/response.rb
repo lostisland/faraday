@@ -28,9 +28,17 @@ module Faraday
       finished? ? env.reason_phrase : nil
     end
 
-    #: -> Hash[String | Symbol, untyped]
+    # @return [Hash<String, Object>] the response headers, empty until the
+    #   response is finished (+nil+ only on a finished Response whose Env was
+    #   built by hand, as the adapters always set them)
+    #: -> Hash[String, untyped]
     def headers
-      finished? ? env.response_headers : {}
+      if finished?
+        # nil only on an Env built by hand, which no adapter does.
+        env.response_headers #: as !nil
+      else
+        {}
+      end
     end
 
     def_delegator :headers, :[]
