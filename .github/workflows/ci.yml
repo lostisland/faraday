@@ -72,9 +72,6 @@ jobs:
   typecheck-as-user:
     runs-on: ubuntu-latest
     name: typecheck as a user
-    env:
-      # Tapioca and Spoom need a UTF-8 locale to read the non-ASCII comments of the gems.
-      LANG: C.UTF-8
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
