@@ -8,13 +8,27 @@ Entries marked **(you)** are decisions you made; all others are mine and are ope
 This file lives only on the session branch `claude/elegant-maxwell-2sl0a3`. It is not part of
 `typecheck` and is not meant to be merged.
 
-Status column: `merged` = in `typecheck`; `open` = in an open PR; `pending` = not settled yet.
+Status column: `merged` = in `typecheck`. Everything below is merged; `typecheck` is at `9e04215` and `main` was never touched (`4a2cd3e`).
+
+## What was merged into `typecheck`
+
+| Phase 1 item | Pull requests |
+|---|---|
+| Refactor where Sorbet cannot follow the code | #1765 |
+| Convert the last Struct classes | #1764 |
+| Annotate the public API | #1766 (options classes, `Env`), #1770 (`Faraday`, `Connection`, `Request`, `Response`) |
+| Annotate the middleware and adapter API | #1767 (`Utils`, `Headers`, `ParamsHash`, encoders), #1768 (`Middleware`, `Adapter`, `RackBuilder`, registries, errors), #1769 (built-in middleware, test adapter) |
+| Raise files to `typed: strict` | #1771, #1772, #1774, #1775, #1776: 30 files are strict, 6 stay at `typed: true` (section 4) |
+| Check the gem as a user would, in CI | #1773 |
+| Document it; decide what SemVer covers | #1777 |
+
+Checked on the final tip: 1176 unit examples pass, RuboCop and yard-junk are clean, `srb tc` reports no errors, the allocation benchmark counts are identical to `main`'s baseline, and the user-side check exports 545 signatures with all samples behaving as expected.
 
 ## 1. Policy
 
 | # | Decision | Why | Status |
 |---|---|---|---|
-| 1.1 | **(you)** SemVer covers runtime behaviour only. A signature may get more accurate or stricter in a minor or patch release when it only describes what the code already does; such changes are listed in the release notes. | A stricter signature can break a user's type check without breaking their code. | docs PR (in progress) |
+| 1.1 | **(you)** SemVer covers runtime behaviour only. A signature may get more accurate or stricter in a minor or patch release when it only describes what the code already does; such changes are listed in the release notes. | A stricter signature can break a user's type check without breaking their code. | merged (#1777) |
 | 1.2 | **(you)** `# @override` is registered with YARD in `.yardopts` (hidden tag). | Sorbet needs the comment; YARD warned about an unknown tag. | merged (#1766) |
 | 1.3 | **(you)** `sorbet.org` added to the environment's network allowlist. | Sub-agents read the Sorbet docs instead of guessing syntax. | done |
 | 1.4 | No behaviour change in any Phase 1 PR. Every PR keeps the specs green and the allocation benchmark counts identical. Latent bugs found by typing are reported, not fixed (section 6). | Typing must be safe to merge into a release line. | all PRs |
@@ -76,7 +90,7 @@ Each has a note that names the blocking error. The note is at the end of the fil
 | 5.2 | Sub-agents may not edit `.ai/guidelines.md` or `CONTRIBUTING.md`; their proposed text is collected and added once by the docs PR. | These shared files conflict easily. |
 | 5.3 | Small review fixes (a comment, one type) I commit myself instead of starting a sub-agent. | Cheaper and faster than a fix round. |
 | 5.4 | Before merging, a branch is merged with the current `typecheck` and re-checked when newer base commits could interact with it. | A green PR can still break the base after another merge. |
-| 5.5 | The docs PR also fixes two documentation errors found by type-checking the documented examples (section 6). | They are docs, and the examples would not type-check. |
+| 5.5 | The docs PR (#1777) also fixes two documentation errors found by type-checking the documented examples (section 6). | They are docs, and the examples would not type-check. |
 
 | 5.6 | The gem check in CI (#1773, merged) runs the locked Tapioca and Sorbet only, uses `path:` to the unpacked built gem instead of an installed gem (the version already exists on rubygems.org), and uses `tapioca gem` rather than `tapioca init` (which downloads community annotations from GitHub). It adds about 42 s to CI. | Hermetic and fast; a reviewer confirmed Tapioca reads the same files as for an installed gem. |
 
@@ -89,14 +103,19 @@ Latent bugs (runtime behaviour, so out of scope here):
 - An `Authorization` `type` with an incompatible encoding raises `NoMethodError` (`nil.zero?`).
 - A test-adapter `Stub` with a plain Hash for headers fails in strict mode (`Hash#equivalent?`).
 
-Documentation errors (being fixed in the docs PR):
+Documentation errors (fixed in #1777):
 - `docs/adapters/custom/index.md` calls `connection do |conn|` without `env`.
 - `docs/adapters/test-adapter.md` says `Faraday::Test::Stubs::NotFound` (it is `Faraday::Adapter::Test::Stubs::NotFound`).
 
 YARD and the type comments:
 - YARD shows every `#:` signature line as the last line of the method's description (so since the first signature PR), and a trailing `#: Type` on a constant with no doc comment becomes a docstring. #1776 gives those constants a real description; the signature lines in method descriptions remain. This is the reason for the YARD follow-up below.
 
-Follow-up outside Phase 1:
+Follow-ups outside Phase 1 (nothing done; for you to decide):
+- The tracking issue #1759 still shows the Phase 1 boxes unticked: I did not edit the issue.
+- The branches of the merged pull requests (`sorbet-*`) are still on the remote.
+- Ship an `rbi/faraday.rbi` to type the `Faraday::Utils` module functions and the aliases (7.1, 7.2).
+- A "minimum versions" leg for the user-side check (7.3).
+
 - YARD does not understand the RBS comments; you suggested replacing it with a tool that does. Queued as a suggested task.
 
 ## 7. Coverage gaps found by the gem check (decided conservatively; yours to revisit)
@@ -105,5 +124,5 @@ Follow-up outside Phase 1:
 |---|---|---|---|
 | 7.1 | **`Faraday::Utils` module functions are untyped for users** (17 methods: `.parse_query`, `.build_query`, `.deep_merge`, `.URI`...). `Utils` uses `module_function`, and Tapioca exports the singleton copies without a signature. Inside the repo Sorbet checks them. No false errors for users, only no checking. | Documented as a known limit. No change to `lib/faraday/utils.rb` and nothing new shipped in the gem. | (a) Ship a small hand-written `rbi/faraday.rbi` in the gem (add `rbi` to `spec.files`): tested by a reviewer, Tapioca 0.20 merges it and the 17 signatures appear (545 to 562). Cost: 17 duplicated signatures and a sync check; a mismatch in a parameter list is dropped silently. (b) `extend self` instead of `module_function`: makes the instance methods public, a behaviour change. (c) `module_function :name` after the definitions: tested, makes it worse. |
 | 7.2 | **Aliases and `def_delegators` are untyped for users**: `Connection#use/#request/#response/#adapter/#app/#host/#port/#scheme/#path_prefix`, `Headers#key?/#update/#store`, `ProxyOptions#host`, `NestedParamsEncoder.escape`; `RackBuilder#use/#insert` (forward with `...`). On the locked versions 545 of 620 exported methods and attributes have a signature (452 of 526 public ones). | Documented as a known limit. There is no comment-only way to sign an alias or a delegator. | The same `rbi/` file as 7.1 could type them (the parameter list must be copied exactly), or explicit `def` wrappers (a runtime change). |
-| 7.3 | **Minimum versions.** With Tapioca 0.17.0 and the oldest Sorbet it allows (0.5.11088), users get 483 of 545 signatures: the 62 missing are all attribute writers (`timeout=`, `verify=`, `Env#status=`...). No false errors. Separately, old Tapioca versions (0.17.0 to 0.19.0) crash on their own with the newest Sorbet. | The docs say Tapioca 0.17 is the first version that exports the signatures and tell users to use a recent Tapioca. The CI check runs the locked versions only. A static guard fails CI if a signature would be exported as `T::Module[...]` (see 4.5). | A second "minimum versions" CI leg: feasible (about 35 s), but needs a second pinned lockfile, a `bigdecimal` workaround on Ruby 4.0, ignoring the tooling gems' RBIs and looser message matching. I judged it too fragile for now. |
+| 7.3 | **Minimum versions.** With Tapioca 0.17.0 and the oldest Sorbet it allows (0.5.11088), users get about 485 of 545 signatures (483 and 487 in two measurements on different trees): the missing ones are all attribute writers (`timeout=`, `verify=`, `Env#status=`...). No false errors. Separately, old Tapioca versions (0.17.0 to 0.19.0) crash on their own with the newest Sorbet. | The docs say Tapioca 0.17 is the first version that exports the signatures and tell users to use a recent Tapioca. The CI check runs the locked versions only. A static guard fails CI if a signature would be exported as `T::Module[...]` (see 4.5). | A second "minimum versions" CI leg: feasible (about 35 s), but needs a second pinned lockfile, a `bigdecimal` workaround on Ruby 4.0, ignoring the tooling gems' RBIs and looser message matching. I judged it too fragile for now. |
 | 7.4 | Should the docs state a minimum Sorbet version? | No: `T::Class[...]` works with every Sorbet that Tapioca 0.17 allows, and the docs sub-agent got the same errors on Sorbet 0.5.11090, 0.5.11222, 0.5.11504 and 0.6.13737. | |
