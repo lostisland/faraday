@@ -47,7 +47,7 @@ module Faraday
       #       [url.host, http_method, url.request_uri, duration]
       #   end
       # @param app [#call]
-      # @param options [nil, Hash] Options hash
+      # @param options [nil, Hash, Options] Options hash
       # @option options [String] :name ('request.faraday')
       #   Name of the instrumenter
       # @option options [#instrument] :instrumenter (ActiveSupport::Notifications)

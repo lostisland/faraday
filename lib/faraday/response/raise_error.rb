@@ -21,7 +21,7 @@ module Faraday
       }.freeze
       # rubocop:enable Naming/ConstantName
 
-      DEFAULT_OPTIONS = { include_request: true, allowed_statuses: [].freeze }.freeze
+      DEFAULT_OPTIONS = { include_request: true, allowed_statuses: [].freeze }.freeze #: Hash[Symbol, untyped]
 
       # @param env [Faraday::Env]
       #: (Faraday::Env env) -> void

@@ -43,7 +43,8 @@ module Faraday
       # @param env [Faraday::Env]
       #
       # @return [Boolean, nil] True if the request has a body and its Content-Type is
-      #                   urlencoded, +nil+ or +false+ if it has no body.
+      #                   urlencoded or not set, +false+ if the Content-Type is another one,
+      #                   +nil+ or +false+ if it has no body.
       #: (Faraday::Env env) -> bool?
       def process_request?(env)
         type = request_type(env)

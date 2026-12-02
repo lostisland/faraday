@@ -10,7 +10,7 @@ module Faraday
       extend Forwardable
 
       DEFAULT_OPTIONS = { headers: true, bodies: false, errors: false,
-                          log_level: :info }.freeze
+                          log_level: :info }.freeze #: Hash[Symbol, untyped]
 
       # @param logger [#debug, #info, #warn, #error, #fatal] the logger, usually a +::Logger+
       # @param options [Hash] +:headers+ and +:bodies+ (a boolean, or a Hash with the
