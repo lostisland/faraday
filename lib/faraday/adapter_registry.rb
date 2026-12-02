@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'monitor'
@@ -9,8 +9,8 @@ module Faraday
   class AdapterRegistry
     #: -> void
     def initialize
-      @lock = Monitor.new
-      @constants = {}
+      @lock = Monitor.new #: Monitor
+      @constants = {} #: Hash[(String | Symbol), untyped]
     end
 
     # Looks up a registered class by name. A name that was not registered is
