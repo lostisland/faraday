@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
@@ -43,44 +44,85 @@ module Faraday
     # A Set of HTTP verbs that typically send a body.
     MethodsWithBodies = Set.new(Faraday::METHODS_WITH_BODY.map(&:to_sym))
 
-    # @return [Symbol] HTTP method (+:get+, +:post+)
+    # @return [Symbol] HTTP method (+:get+, +:post+). Set by the connection, +nil+
+    #   on an Env that was built by hand.
+    #: Symbol
     attr_accessor :method
 
-    # @return [String, Hash] the request body, which middleware eventually
-    #   converts to a String
+    # @return [Object] the request body: a String, a Hash that middleware
+    #   eventually converts to a String, or any other object that a middleware
+    #   or the adapter understands (an IO, a multipart body, ...)
+    #: untyped
     attr_accessor :request_body
 
-    # @return [URI] URI instance for the current request
+    # @return [URI::Generic] URI instance for the current request. Set by the
+    #   connection, +nil+ on an Env that was built by hand.
+    #: URI::Generic
     attr_accessor :url
 
-    # @return [RequestOptions] options for configuring the request
+    # @return [RequestOptions] options for configuring the request. Set by the
+    #   connection, +nil+ on an Env that was built by hand.
+    #: RequestOptions
     attr_accessor :request
 
-    # @return [Utils::Headers] HTTP headers to be sent to the server
-    attr_accessor :request_headers
+    # @return [Utils::Headers] HTTP headers to be sent to the server. Set by the
+    #   connection, +nil+ on an Env that was built by hand.
+    #: Utils::Headers
+    attr_reader :request_headers
 
-    # @return [SSLOptions] options for configuring SSL requests
+    # This writer is not +attr_writer+, because Sorbet gives the instance
+    # variable of an +attr_reader+ and an +attr_writer+ the same type, and the
+    # writer takes more than the reader returns.
+
+    # @param value [Hash] usually a {Utils::Headers}, a plain Hash is stored as it is
+    #: (Hash[untyped, untyped] value) -> void
+    def request_headers=(value) # rubocop:disable Style/TrivialAccessors
+      @request_headers = value
+    end
+
+    # @return [SSLOptions] options for configuring SSL requests. Set by the
+    #   connection, +nil+ on an Env that was built by hand.
+    #: SSLOptions
     attr_accessor :ssl
 
-    # @return [Object] set if the connection is in parallel mode
+    # @return [Object, nil] set if the connection is in parallel mode
+    #: untyped
     attr_accessor :parallel_manager
 
-    # @return [Hash] the request params
+    # @return [Hash, nil] the request params
+    #: Hash[untyped, untyped]?
     attr_accessor :params
 
-    # @return [Response] the response, once the adapter has made one
+    # @return [Response, nil] the response, once the adapter has made one
+    #: Response?
     attr_accessor :response
 
-    # @return [Utils::Headers] HTTP headers from the server
-    attr_accessor :response_headers
+    # @return [Utils::Headers, nil] HTTP headers from the server, once the
+    #   adapter has made the response
+    #: Utils::Headers?
+    attr_reader :response_headers
 
-    # @return [Integer] HTTP response status code
+    # This writer is not +attr_writer+, because Sorbet gives the instance
+    # variable of an +attr_reader+ and an +attr_writer+ the same type, and the
+    # writer takes more than the reader returns.
+
+    # @param value [Hash, nil] usually a {Utils::Headers}, a plain Hash is stored as it is
+    #: (Hash[untyped, untyped]? value) -> void
+    def response_headers=(value) # rubocop:disable Style/TrivialAccessors
+      @response_headers = value
+    end
+
+    # @return [Integer, nil] HTTP response status code, once the adapter has
+    #   made the response
+    #: Integer?
     attr_accessor :status
 
-    # @return [String] the reason phrase of the response status
+    # @return [String, nil] the reason phrase of the response status
+    #: String?
     attr_accessor :reason_phrase
 
-    # @return [Object] the response body
+    # @return [Object, nil] the response body, a String until a middleware parses it
+    #: untyped
     attr_accessor :response_body
 
     def_delegators :request, :params_encoder
@@ -93,6 +135,7 @@ module Faraday
     #
     # @param value [nil, Hash, Env] the values of the new Env
     # @return [Env]
+    #: (untyped value) -> instance
     def self.from(value)
       return super unless value.is_a?(Env)
 
@@ -109,6 +152,7 @@ module Faraday
     # @param connection [Connection]
     # @return [Env]
     # @api private
+    #: (Request request, URI::Generic url, Connection connection) -> instance
     def self.for_request(request, url, connection)
       env = new
       env.method = request.http_method
@@ -123,6 +167,7 @@ module Faraday
 
     # @param key [Object] a member, +:body+ or a custom member
     # @return [Object] the value, or +nil+ if a custom member is not set
+    #: (untyped key) -> untyped
     def [](key)
       member = member_for(key)
       member ? public_send(member) : custom_members[key]
@@ -130,10 +175,12 @@ module Faraday
 
     # @param key [Object] a member, +:body+ or a custom member
     # @param value [Object] the value, which is not coerced
+    #: (untyped key, untyped value) -> void
     def []=(key, value)
       member = member_for(key)
       if member
-        public_send(self.class.member_writers[member], value)
+        writer = self.class.member_writers[member] #: as !nil
+        public_send(writer, value)
       else
         custom_members[key] = value
       end
@@ -143,12 +190,14 @@ module Faraday
     #
     # @param key [Object] a member, +:body+ or a custom member
     # @return [Object] the value before the deletion
+    #: (untyped key) -> untyped
     def delete(key)
       member = member_for(key)
       return custom_members.delete(key) unless member
 
       value = public_send(member)
-      public_send(self.class.member_writers[member], nil)
+      writer = self.class.member_writers[member] #: as !nil
+      public_send(writer, nil)
       value
     end
 
@@ -156,6 +205,7 @@ module Faraday
     #
     # @example
     #   env.dig(:response_headers, 'Content-Type')
+    #: (untyped key, *untyped keys) -> untyped
     def dig(key, *keys)
       value = self[key]
       keys.empty? || value.nil? ? value : value.dig(*keys)
@@ -163,50 +213,59 @@ module Faraday
 
     # @return [Symbol] +:response_body+ if the response has a status,
     #   +:request_body+ otherwise
+    #: -> Symbol
     def current_body
       status ? :response_body : :request_body
     end
 
     # @return [Object] the request body, or the response body once the
     #   response has a status
+    #: -> untyped
     def body
       self[:body]
     end
 
     # Sets the request body, or the response body once the response has a
     # status.
+    #: (untyped value) -> void
     def body=(value)
       self[:body] = value
     end
 
     # @return [Boolean] true if status is in the set of {SuccessfulStatuses}.
+    #: -> bool
     def success?
       SuccessfulStatuses.include?(status)
     end
 
     # @return [Boolean] true if there's no body yet, and the method is in the
     #   set of {MethodsWithBodies}.
+    #: -> bool
     def needs_body?
-      !body && MethodsWithBodies.include?(method)
+      body ? false : MethodsWithBodies.include?(method)
     end
 
     # Sets the body to the empty string.
+    #: -> void
     def clear_body
       self.body = +''
     end
 
     # @return [Boolean] true if the status isn't in the set of
     #   {StatusesWithoutBody}.
+    #: -> bool
     def parse_body?
       !StatusesWithoutBody.include?(status)
     end
 
     # @return [Boolean] true if there is a parallel_manager
+    #: -> bool
     def parallel?
       !!parallel_manager
     end
 
     # @return [Boolean] true if the request options have an +on_data+ callback
+    #: -> bool
     def stream_response?
       request.stream_response?
     end
@@ -216,23 +275,30 @@ module Faraday
     #
     # @yield [chunk_handler] the block that reads the response
     # @return [Object] the value of the block
+    #: () { (?) -> untyped } -> untyped
     def stream_response(&block)
+      # +on_data+ is read for each use, as the callback can change while streaming.
       size = 0
-      yielded = false
+      yielded = false #: bool
       block_result = block.call do |chunk|
         if chunk.bytesize.positive? || size.positive?
           yielded = true
           size += chunk.bytesize
-          request.on_data.call(chunk, size, self)
+          handler = request.on_data #: as !nil
+          handler.call(chunk, size, self)
         end
       end
-      request.on_data.call(+'', 0, self) unless yielded
+      unless yielded
+        handler = request.on_data #: as !nil
+        handler.call(+'', 0, self)
+      end
       block_result
     end
 
     # The values of the keys that are not members, set with {#[]=}.
     #
     # @return [Hash]
+    #: -> Hash[untyped, untyped]
     def custom_members
       @custom_members ||= {}
     end
@@ -241,6 +307,8 @@ module Faraday
     # Struct. Custom members are not included.
     #
     # @return [Hash]
+    # @override
+    #: -> Hash[Symbol, untyped]
     def to_hash
       MEMBERS.each_with_object({}) do |key, hash|
         value = public_send(key)
@@ -253,6 +321,7 @@ module Faraday
     #
     # @param obj [Hash, #to_hash] the values to merge
     # @return [Env] self
+    #: (untyped obj) -> self
     def merge!(obj)
       each_option(obj) do |key, value|
         write(key, COERCIONS.key?(key) ? merge_value(public_send(key), value) : value)
@@ -262,8 +331,9 @@ module Faraday
 
     # @return [String] the set members and the custom members, like the
     #   legacy Struct
+    #: -> String
     def inspect
-      attrs = [nil]
+      attrs = [nil] #: Array[String?]
       MEMBERS.each do |member|
         if (value = public_send(member))
           attrs << "@#{member}=#{value.inspect}"
@@ -277,6 +347,7 @@ module Faraday
 
     # Returns the member for +key+, +nil+ for a custom member. The +:body+
     # key is the current body.
+    #: (untyped key) -> Symbol?
     def member_for(key)
       return current_body if key == :body
       return unless key.is_a?(Symbol) || key.is_a?(String)
@@ -287,6 +358,7 @@ module Faraday
 
     # Accepts the +body+ key, see {#current_body}. The current body is read
     # for each key, so a +status+ before +body+ makes it the response body.
+    #: (untyped obj) { (Symbol key, untyped value) -> void } -> void
     def each_option(obj, &block)
       obj = obj.to_hash if obj.respond_to?(:to_hash)
       obj.each do |key, value|
@@ -299,6 +371,7 @@ module Faraday
     end
 
     # Copies the custom members too, see {BaseOptions#deep_dup}.
+    #: -> void
     def deep_copy_members
       super
       @custom_members = Utils.deep_dup(@custom_members) if @custom_members
@@ -306,6 +379,7 @@ module Faraday
 
     # Skips +false+ for the coerced members and copies other Hash values, see
     # the class documentation.
+    #: (Symbol key, untyped value) -> void
     def write(key, value)
       return if value == false && COERCIONS.key?(key)
 
