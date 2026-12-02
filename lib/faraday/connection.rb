@@ -549,7 +549,7 @@ module Faraday
               else
                 URI.parse(uri.to_s).find_proxy
               end
-      when URI
+      when URI::Generic
         uri = url.find_proxy
       when nil
         uri = find_default_proxy
