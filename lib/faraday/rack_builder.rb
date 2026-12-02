@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # This file stays at +typed: true+. +use+, +request+, +response+, +insert+, +insert_after+, +swap+
-# and +use_symbol+ forward their arguments with +...+, which Sorbet cannot sign (error 3552), so
+# and +use_symbol+ forward their arguments with +...+, which Sorbet cannot sign (errors 5003 and 3552), so
 # +typed: strict+ reports them as methods without a signature (error 7017). Rewriting them with
 # +*args, **kwargs, &block+ would allocate more on each call.
 

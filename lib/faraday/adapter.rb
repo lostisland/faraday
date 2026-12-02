@@ -27,7 +27,8 @@ module Faraday
       #: -> bool
       def supports_parallel?
         # Sorbet only takes a nilable declaration outside of +initialize+, so it sees +nil+ here.
-        # +Adapter+ and each of its subclasses set a Boolean with +supports_parallel=+.
+        # +Adapter+ sets a Boolean with +supports_parallel=+ and +inherited+ copies it to each
+        # subclass. A class that only extends this module and never sets it gets +nil+, as before.
         @supports_parallel #: as bool
       end
 
