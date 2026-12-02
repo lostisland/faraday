@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 require 'cgi/escape'
@@ -43,10 +44,12 @@ module Faraday
     # This is the root from where the libraries are auto-loaded.
     #
     # @return [String]
+    #: String
     attr_accessor :root_path
 
     # Gets or sets the path that the Faraday libs are loaded from.
     # @return [String]
+    #: String
     attr_accessor :lib_path
 
     # @overload default_adapter
@@ -55,28 +58,33 @@ module Faraday
     #   @return [Symbol] the default adapter
     # @overload default_adapter=(adapter)
     #   Updates default adapter while resetting {.default_connection}.
+    #   @param adapter [Symbol, Class, nil]
     #   @return [Symbol] the new default_adapter.
+    #: Symbol | Class[untyped]
     attr_reader :default_adapter
 
     # Option for the default_adapter
     #   @return [Hash] default_adapter options
+    #: Hash[Symbol, untyped]
     attr_accessor :default_adapter_options
 
     # Documented below, see default_connection
+    #: Connection?
     attr_writer :default_connection
 
     # Tells Faraday to ignore the environment proxy (http_proxy).
     # Defaults to `false`.
     # @return [Boolean]
+    #: bool
     attr_accessor :ignore_env_proxy
 
     # Initializes a new {Connection}.
     #
-    # @param url [String,Hash] The optional String base URL to use as a prefix
-    #           for all requests.  Can also be the options Hash. Any of these
-    #           values will be set on every request made, unless overridden
-    #           for a specific request.
-    # @param options [Hash]
+    # @param url [String, URI, Hash, Faraday::ConnectionOptions, nil] The optional
+    #           String base URL to use as a prefix for all requests.  Can also be
+    #           the options Hash. Any of these values will be set on every
+    #           request made, unless overridden for a specific request.
+    # @param options [Hash, Faraday::ConnectionOptions]
     # @option options [String] :url Base URL
     # @option options [Hash] :params Hash of unencoded URI query params.
     # @option options [Hash] :headers Hash of unencoded HTTP headers.
@@ -97,17 +105,23 @@ module Faraday
     #   Faraday.new url: 'http://faraday.com',
     #               params: { page: 1 }
     #   # => Faraday::Connection to http://faraday.com?page=1
+    #: (
+    #|   ?(String | URI::Generic | Hash[String | Symbol, untyped] | ConnectionOptions)? url,
+    #|   ?(Hash[String | Symbol, untyped] | ConnectionOptions) options
+    #| ) ?{ (Connection) -> void } -> Connection
     def new(url = nil, options = {}, &block)
       options = Utils.deep_merge(default_connection_options, options)
       Faraday::Connection.new(url, options, &block)
     end
 
     # Documented elsewhere, see default_adapter reader
+    #: ((Symbol | Class[untyped])? adapter) -> void
     def default_adapter=(adapter)
       @default_connection = nil
       @default_adapter = adapter
     end
 
+    #: (Symbol symbol, ?bool include_private) -> bool
     def respond_to_missing?(symbol, include_private = false)
       default_connection.respond_to?(symbol, include_private) || super
     end
@@ -121,6 +135,7 @@ module Faraday
     #   Sets the default {Faraday::Connection} for simple scripts that
     #   access the Faraday constant directly, such as
     #   <code>Faraday.get "https://faraday.com"</code>.
+    #: -> Connection
     def default_connection
       @default_connection ||= Connection.new(default_connection_options)
     end
@@ -128,13 +143,15 @@ module Faraday
     # Gets the default connection options used when calling {Faraday#new}.
     #
     # @return [Faraday::ConnectionOptions]
+    #: -> ConnectionOptions
     def default_connection_options
       @default_connection_options ||= ConnectionOptions.new
     end
 
     # Sets the default options used when calling {Faraday#new}.
     #
-    # @param options [Hash, Faraday::ConnectionOptions]
+    # @param options [Hash, Faraday::ConnectionOptions, nil]
+    #: ((Hash[String | Symbol, untyped] | ConnectionOptions)? options) -> void
     def default_connection_options=(options)
       @default_connection = nil
       @default_connection_options = ConnectionOptions.from(options)
@@ -154,6 +171,11 @@ module Faraday
     # @param headers [Hash, nil]
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?Hash[String | Symbol, untyped]? params,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
     def get(url = nil, params = nil, headers = nil, &block)
       default_connection.get(url, params, headers, &block)
     end
@@ -166,6 +188,11 @@ module Faraday
     # @param headers [Hash, nil]
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?Hash[String | Symbol, untyped]? params,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
     def head(url = nil, params = nil, headers = nil, &block)
       default_connection.head(url, params, headers, &block)
     end
@@ -178,6 +205,11 @@ module Faraday
     # @param headers [Hash, nil]
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?Hash[String | Symbol, untyped]? params,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
     def delete(url = nil, params = nil, headers = nil, &block)
       default_connection.delete(url, params, headers, &block)
     end
@@ -190,6 +222,11 @@ module Faraday
     # @param headers [Hash, nil]
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?Hash[String | Symbol, untyped]? params,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
     def trace(url = nil, params = nil, headers = nil, &block)
       default_connection.trace(url, params, headers, &block)
     end
@@ -198,10 +235,16 @@ module Faraday
     # See {Faraday::Connection#post}.
     #
     # @param url [String, URI, nil]
-    # @param body [String, nil]
+    # @param body [Object, nil] a String, or anything a request middleware can
+    #   encode (such as a Hash)
     # @param headers [Hash, nil]
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?untyped body,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
     def post(url = nil, body = nil, headers = nil, &block)
       default_connection.post(url, body, headers, &block)
     end
@@ -210,10 +253,16 @@ module Faraday
     # See {Faraday::Connection#put}.
     #
     # @param url [String, URI, nil]
-    # @param body [String, nil]
+    # @param body [Object, nil] a String, or anything a request middleware can
+    #   encode (such as a Hash)
     # @param headers [Hash, nil]
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?untyped body,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
     def put(url = nil, body = nil, headers = nil, &block)
       default_connection.put(url, body, headers, &block)
     end
@@ -222,10 +271,16 @@ module Faraday
     # See {Faraday::Connection#patch}.
     #
     # @param url [String, URI, nil]
-    # @param body [String, nil]
+    # @param body [Object, nil] a String, or anything a request middleware can
+    #   encode (such as a Hash)
     # @param headers [Hash, nil]
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?untyped body,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
     def patch(url = nil, body = nil, headers = nil, &block)
       default_connection.patch(url, body, headers, &block)
     end
@@ -234,9 +289,12 @@ module Faraday
 
     # Internal: Proxies method calls on the Faraday constant to
     # .default_connection.
+    #: (Symbol name, *untyped args) ?{ (*untyped) -> untyped } -> untyped
     def method_missing(name, *args, &block)
-      if default_connection.respond_to?(name)
-        default_connection.send(name, *args, &block)
+      # Untyped, because Sorbet cannot follow a send with a splat.
+      connection = default_connection #: untyped
+      if connection.respond_to?(name)
+        connection.send(name, *args, &block)
       else
         super
       end
