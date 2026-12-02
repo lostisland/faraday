@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'json'
@@ -21,8 +21,8 @@ module Faraday
       #| ) -> void
       def initialize(app = nil, parser_options: nil, content_type: /\bjson$/, preserve_raw: false)
         super(app)
-        @parser_options = parser_options&.dup
-        @content_types = Array(content_type)
+        @parser_options = parser_options&.dup #: Hash[Symbol, untyped]?
+        @content_types = Array(content_type) #: Array[String | Regexp]
         @preserve_raw = preserve_raw
 
         process_parser_options
@@ -76,7 +76,7 @@ module Faraday
 
       #: () -> void
       def process_parser_options
-        @decoder_options = @parser_options&.delete(:decoder)
+        @decoder_options = @parser_options&.delete(:decoder) #: untyped
 
         @decoder_options =
           if @decoder_options.is_a?(Array) && @decoder_options.size >= 2
