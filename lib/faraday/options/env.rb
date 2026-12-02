@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -34,20 +34,32 @@ module Faraday
       request_headers: Utils::Headers,
       response_headers: Utils::Headers,
       ssl: SSLOptions
-    }.freeze
+    }.freeze #: Hash[Symbol, untyped]
 
     # The names are public API, so they keep the CamelCase of the legacy Struct.
     ContentLength = 'Content-Length' # rubocop:disable Naming/ConstantName
-    StatusesWithoutBody = Set.new([204, 304])
-    SuccessfulStatuses = (200..299) # rubocop:disable Naming/ConstantName
+    StatusesWithoutBody = Set.new([204, 304]) #: Set[untyped]
+    SuccessfulStatuses = (200..299) #: Range[Integer] # rubocop:disable Naming/ConstantName
 
     # A Set of HTTP verbs that typically send a body.
-    MethodsWithBodies = Set.new(Faraday::METHODS_WITH_BODY.map(&:to_sym))
+    MethodsWithBodies = Set.new(Faraday::METHODS_WITH_BODY.map(&:to_sym)) #: Set[untyped]
+
+    # The writers of +method+, +url+, +request+ and +ssl+ are written with +def+
+    # to keep their parameter typed. In +typed: strict+ the instance variable
+    # must be declared, and it is declared +untyped+ because it is +nil+ on an
+    # Env built by hand while the reader is not nilable. An +attr_writer+ would
+    # take that type and accept any value.
 
     # @return [Symbol] HTTP method (+:get+, +:post+). Set by the connection, +nil+
     #   on an Env that was built by hand.
     #: Symbol
-    attr_accessor :method
+    attr_reader :method
+
+    # @param value [Symbol] HTTP method
+    #: (Symbol value) -> void
+    def method=(value) # rubocop:disable Style/TrivialAccessors
+      @method = value #: untyped
+    end
 
     # @return [Object] the request body: a String, a Hash that middleware
     #   eventually converts to a String, or any other object that a middleware
@@ -58,12 +70,24 @@ module Faraday
     # @return [URI::Generic] URI instance for the current request. Set by the
     #   connection, +nil+ on an Env that was built by hand.
     #: URI::Generic
-    attr_accessor :url
+    attr_reader :url
+
+    # @param value [URI::Generic] URI instance for the current request
+    #: (URI::Generic value) -> void
+    def url=(value) # rubocop:disable Style/TrivialAccessors
+      @url = value #: untyped
+    end
 
     # @return [RequestOptions] options for configuring the request. Set by the
     #   connection, +nil+ on an Env that was built by hand.
     #: RequestOptions
-    attr_accessor :request
+    attr_reader :request
+
+    # @param value [RequestOptions] options for configuring the request
+    #: (RequestOptions value) -> void
+    def request=(value) # rubocop:disable Style/TrivialAccessors
+      @request = value #: untyped
+    end
 
     # @return [Utils::Headers] HTTP headers to be sent to the server. Set by the
     #   connection, +nil+ on an Env that was built by hand.
@@ -77,13 +101,19 @@ module Faraday
     # @param value [Hash] usually a {Utils::Headers}, a plain Hash is stored as it is
     #: (Hash[untyped, untyped] value) -> void
     def request_headers=(value) # rubocop:disable Style/TrivialAccessors
-      @request_headers = value
+      @request_headers = value #: untyped
     end
 
     # @return [SSLOptions] options for configuring SSL requests. Set by the
     #   connection, +nil+ on an Env that was built by hand.
     #: SSLOptions
-    attr_accessor :ssl
+    attr_reader :ssl
+
+    # @param value [SSLOptions] options for configuring SSL requests
+    #: (SSLOptions value) -> void
+    def ssl=(value) # rubocop:disable Style/TrivialAccessors
+      @ssl = value #: untyped
+    end
 
     # @return [Object, nil] set if the connection is in parallel mode
     #: untyped
@@ -109,7 +139,7 @@ module Faraday
     # @param value [Hash, nil] usually a {Utils::Headers}, a plain Hash is stored as it is
     #: (Hash[untyped, untyped]? value) -> void
     def response_headers=(value) # rubocop:disable Style/TrivialAccessors
-      @response_headers = value
+      @response_headers = value #: untyped
     end
 
     # @return [Integer, nil] HTTP response status code, once the adapter has
@@ -300,7 +330,7 @@ module Faraday
     # @return [Hash]
     #: -> Hash[untyped, untyped]
     def custom_members
-      @custom_members ||= {}
+      @custom_members ||= {} #: Hash[untyped, untyped]?
     end
 
     # Members only, nested options objects stay objects, like the legacy

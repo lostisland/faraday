@@ -1,6 +1,9 @@
 # typed: true
 # frozen_string_literal: true
 
+# Not typed: strict: Options is a subclass of Struct, so strict mode wants its type member (Elem)
+# re-declared (error 5036), which would make the class generic for users.
+
 module Faraday
   # Subclasses Struct with some special helpers for converting from a Hash to
   # a Struct.
