@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'uri'
@@ -27,7 +27,7 @@ module Faraday
 
     #: -> String
     def default_space_encoding
-      @default_space_encoding ||= '+'
+      @default_space_encoding ||= '+' #: String?
     end
 
     class << self
@@ -40,7 +40,7 @@ module Faraday
     # CGI.escape works on raw bytes: it matches ESCAPE_RE only where no multibyte character
     # hides an ASCII byte (Shift_JIS 'ア' is "\x83A"), unlike ESCAPE_RE it doesn't raise on
     # invalid bytes, and it returns String subclasses (SafeBuffer) as is when nothing is escaped.
-    CGI_ESCAPE_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII, Encoding::BINARY].freeze
+    CGI_ESCAPE_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII, Encoding::BINARY].freeze #: Array[Encoding]
     private_constant :CGI_ESCAPE_ENCODINGS
 
     #: (Object str) -> String
@@ -82,7 +82,7 @@ module Faraday
     # @return [#encode, #decode] the encoder used when a request does not set its own
     #: -> untyped
     def default_params_encoder
-      @default_params_encoder ||= NestedParamsEncoder
+      @default_params_encoder ||= NestedParamsEncoder #: untyped
     end
 
     #: (Object login, Object pass) -> String
@@ -116,7 +116,7 @@ module Faraday
 
     #: -> untyped
     def default_uri_parser
-      @default_uri_parser ||= Kernel.method(:URI)
+      @default_uri_parser ||= Kernel.method(:URI) #: untyped
     end
 
     #: (untyped parser) -> void
