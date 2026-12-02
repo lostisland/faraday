@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
@@ -23,39 +24,56 @@ module Faraday
     }.freeze
 
     # @return [ProxyOptions, nil] proxy options for the connection
+    #: ProxyOptions?
     attr_accessor :proxy
 
-    # @return [RackBuilder] the middleware stack builder for the connection
+    # @return [Object, nil] the middleware stack builder for the connection, a
+    #   {RackBuilder} or an instance of a custom class
+    #: untyped
     attr_accessor :builder
 
-    # @return [String, URI] the base URL for the connection
+    # @return [String, URI::Generic, nil] the base URL for the connection
+    #: (String | URI::Generic)?
     attr_accessor :url
 
-    # @return [Object] manager used when the connection runs in parallel mode
+    # @return [Object, nil] manager used when the connection runs in parallel mode
+    #: untyped
     attr_accessor :parallel_manager
 
-    # @return [Hash] default query parameters for the connection
+    # @return [Hash, nil] default query parameters for the connection
+    #: Hash[untyped, untyped]?
     attr_accessor :params
 
-    # @return [Hash] default headers for the connection
+    # @return [Hash, nil] default headers for the connection
+    #: Hash[untyped, untyped]?
     attr_accessor :headers
 
-    attr_writer :request, :ssl, :builder_class
+    #: RequestOptions?
+    attr_writer :request
+
+    #: SSLOptions?
+    attr_writer :ssl
+
+    #: Class?
+    attr_writer :builder_class
 
     # @return [RequestOptions] default request options for the connection.
     #   A new instance is assigned when none is set.
+    #: -> RequestOptions
     def request
       @request ||= RequestOptions.new
     end
 
     # @return [SSLOptions] SSL options for the connection.
     #   A new instance is assigned when none is set.
+    #: -> SSLOptions
     def ssl
       @ssl ||= SSLOptions.new
     end
 
     # @return [Class] the class used to build the middleware stack.
     #   {RackBuilder} is assigned when none is set.
+    #: -> Class
     def builder_class
       @builder_class ||= RackBuilder
     end
@@ -63,7 +81,8 @@ module Faraday
     # Builds a new middleware stack with {#builder_class}.
     #
     # @param block [Proc, nil] the block passed to the builder
-    # @return [RackBuilder]
+    # @return [Object] a {RackBuilder}, or an instance of a custom {#builder_class}
+    #: (Proc? block) -> untyped
     def new_builder(block)
       builder_class.new(&block)
     end
@@ -71,6 +90,7 @@ module Faraday
     private
 
     # Skips +false+ for the coerced members, see the class documentation.
+    #: (Symbol key, untyped value) -> void
     def write(key, value)
       super unless value == false && COERCIONS.key?(key)
     end
