@@ -28,10 +28,14 @@ module Faraday
       finished? ? env.reason_phrase : nil
     end
 
-    # @return [Hash<String, Object>] the response headers, empty until the
-    #   response is finished (+nil+ only on a finished Response whose Env was
-    #   built by hand, as the adapters always set them)
-    #: -> Hash[String, untyped]
+    # The keys are Strings. A finished response returns a {Utils::Headers},
+    # which also finds a header by Symbol or in another case
+    # (+headers[:content_type]+), so the key type is left open.
+    #
+    # @return [Hash] the response headers, empty until the response is
+    #   finished (+nil+ only on a finished Response whose Env was built by
+    #   hand, as the adapters always set them)
+    #: -> Hash[untyped, untyped]
     def headers
       if finished?
         # nil only on an Env built by hand, which no adapter does.
