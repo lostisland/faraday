@@ -52,7 +52,7 @@ Below is an example of how they can be used:
 class FlorpHttp < Faraday::Adapter
   def call(env)
     # `connection` internally calls `build_connection` and yields the result
-    connection do |conn|
+    connection(env) do |conn|
       # perform the request using configured `conn`
     end
   end
