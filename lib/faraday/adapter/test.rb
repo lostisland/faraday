@@ -244,7 +244,7 @@ module Faraday
                 Faraday::Utils.URI(path).host
               ]
             end
-          path, query = normalized_path.respond_to?(:split) ? normalized_path.split('?') : normalized_path
+          path, query = normalized_path.is_a?(String) ? normalized_path.split('?') : normalized_path
           headers = Utils::Headers.new(headers)
 
           stub = Stub.new(host, path, query, headers, body, @strict_mode, block)
