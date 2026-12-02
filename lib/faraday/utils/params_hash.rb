@@ -1,6 +1,11 @@
 # typed: true
 # frozen_string_literal: true
 
+# This file stays at +typed: true+. ParamsHash is a subclass of Hash, so +typed: strict+ asks it to
+# re-declare the type members of Hash (error 5036), which would make ParamsHash generic for users.
+# Its +fetch+ also forwards with +...+, so it cannot be signed (error 3552), and strict mode
+# requires a signature on every method (error 7017).
+
 module Faraday
   module Utils
     # A hash with stringified keys.
