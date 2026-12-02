@@ -46,8 +46,10 @@ module Faraday
     #: OpenSSL::X509::Store?
     attr_accessor :cert_store
 
-    # @return [String, OpenSSL::X509::Certificate, nil] client certificate
-    #: (String | OpenSSL::X509::Certificate)?
+    # @return [String, OpenSSL::X509::Certificate, Array<String, OpenSSL::X509::Certificate>, nil]
+    #   client certificate, or an Array of certificates (the first one is the
+    #   client certificate, the rest are its chain, see the +net_http+ adapter)
+    #: (String | OpenSSL::X509::Certificate | Array[String | OpenSSL::X509::Certificate])?
     attr_accessor :client_cert
 
     # @return [String, OpenSSL::PKey::PKey, nil] client key (an +OpenSSL::PKey::RSA+, +DSA+ or +EC+ key)
