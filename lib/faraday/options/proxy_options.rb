@@ -45,7 +45,7 @@ module Faraday
           # This fixes #1282 and prevents a silent failure in some adapters.
           value = "http://#{value}" unless value.include?('://')
           new(uri: value)
-        when URI
+        when URI::Generic
           new(uri: value)
         else
           super

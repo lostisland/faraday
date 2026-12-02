@@ -60,7 +60,7 @@ module Faraday
     # @option options [String] :proxy[:user]
     # @option options [String] :proxy[:password]
     # @yield [self] after all setup has been done
-    def initialize(url = nil, options = nil)
+    def initialize(url = nil, options = nil, &block)
       options = ConnectionOptions.from(options)
 
       if url.is_a?(Hash) || url.is_a?(ConnectionOptions)
@@ -126,9 +126,7 @@ module Faraday
       app.close
     end
 
-    # @!method get(url = nil, params = nil, headers = nil)
     # Makes a GET HTTP request without a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
     #            all requests.  Can also be the options Hash.
@@ -147,10 +145,14 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    def get(url = nil, params = nil, headers = nil, &block)
+      run_request(:get, url, nil, headers) do |request|
+        request.params.update(params) if params
+        yield request if block_given?
+      end
+    end
 
-    # @!method head(url = nil, params = nil, headers = nil)
     # Makes a HEAD HTTP request without a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
     #            all requests.  Can also be the options Hash.
@@ -162,10 +164,14 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    def head(url = nil, params = nil, headers = nil, &block)
+      run_request(:head, url, nil, headers) do |request|
+        request.params.update(params) if params
+        yield request if block_given?
+      end
+    end
 
-    # @!method delete(url = nil, params = nil, headers = nil)
     # Makes a DELETE HTTP request without a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
     #            all requests.  Can also be the options Hash.
@@ -177,10 +183,14 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    def delete(url = nil, params = nil, headers = nil, &block)
+      run_request(:delete, url, nil, headers) do |request|
+        request.params.update(params) if params
+        yield request if block_given?
+      end
+    end
 
-    # @!method trace(url = nil, params = nil, headers = nil)
     # Makes a TRACE HTTP request without a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
     #            all requests.  Can also be the options Hash.
@@ -188,21 +198,15 @@ module Faraday
     # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
     #
     # @example
-    #   conn.connect '/items/1'
+    #   conn.trace '/items/1'
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
-
-    # @!visibility private
-    METHODS_WITH_QUERY.each do |method|
-      class_eval <<-RUBY, __FILE__, __LINE__ + 1
-        def #{method}(url = nil, params = nil, headers = nil)
-          run_request(:#{method}, url, nil, headers) do |request|
-            request.params.update(params) if params
-            yield request if block_given?
-          end
-        end
-      RUBY
+    def trace(url = nil, params = nil, headers = nil, &block)
+      run_request(:trace, url, nil, headers) do |request|
+        request.params.update(params) if params
+        yield request if block_given?
+      end
     end
 
     # @overload options()
@@ -219,7 +223,7 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
-    def options(*args)
+    def options(*args, &block)
       return @options if args.empty?
 
       url, params, headers = *args
@@ -229,9 +233,7 @@ module Faraday
       end
     end
 
-    # @!method post(url = nil, body = nil, headers = nil)
     # Makes a POST HTTP request with a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
     #            all requests.  Can also be the options Hash.
@@ -250,10 +252,11 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    def post(url = nil, body = nil, headers = nil, &block)
+      run_request(:post, url, body, headers, &block)
+    end
 
-    # @!method put(url = nil, body = nil, headers = nil)
     # Makes a PUT HTTP request with a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
     #            all requests.  Can also be the options Hash.
@@ -272,14 +275,24 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    def put(url = nil, body = nil, headers = nil, &block)
+      run_request(:put, url, body, headers, &block)
+    end
 
-    # @!visibility private
-    METHODS_WITH_BODY.each do |method|
-      class_eval <<-RUBY, __FILE__, __LINE__ + 1
-        def #{method}(url = nil, body = nil, headers = nil, &block)
-          run_request(:#{method}, url, body, headers, &block)
-        end
-      RUBY
+    # Makes a PATCH HTTP request with a body.
+    #
+    # @param url [String, URI, nil] The optional String base URL to use as a prefix for
+    #            all requests.  Can also be the options Hash.
+    # @param body [String, nil] body for the request.
+    # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
+    #
+    # @example
+    #   conn.patch '/products/123', data, content_type: 'application/json'
+    #
+    # @yield [Faraday::Request] for further request customizations
+    # @return [Faraday::Response]
+    def patch(url = nil, body = nil, headers = nil, &block)
+      run_request(:patch, url, body, headers, &block)
     end
 
     # Check if the adapter is parallel-capable.
@@ -288,7 +301,7 @@ module Faraday
     #
     # @return [Object, nil] a parallel manager or nil if yielded
     # @api private
-    def default_parallel_manager
+    def default_parallel_manager(&block)
       @default_parallel_manager ||= begin
         adapter = @builder.adapter.klass if @builder.adapter
 
@@ -438,8 +451,9 @@ module Faraday
     #             a string; middlewares can be used to support more complex types.
     # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
     #
+    # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
-    def run_request(method, url, body, headers)
+    def run_request(method, url, body, headers, &block)
       unless METHODS.include?(method)
         raise ArgumentError, "unknown http method: #{method}"
       end
@@ -461,7 +475,7 @@ module Faraday
     #
     # @yield [Faraday::Request] if block given
     # @return [Faraday::Request]
-    def build_request(method)
+    def build_request(method, &block)
       Request.create(method) do |req|
         req.params  = params.dup
         req.headers = headers.dup
@@ -517,7 +531,7 @@ module Faraday
     # @yieldparam password [String] any password from URI
     # @return [void]
     # @api private
-    def with_uri_credentials(uri)
+    def with_uri_credentials(uri, &block)
       return unless uri.user && uri.password
 
       yield(URI::DEFAULT_PARSER.unescape(uri.user), URI::DEFAULT_PARSER.unescape(uri.password))
@@ -535,7 +549,7 @@ module Faraday
               else
                 URI.parse(uri.to_s).find_proxy
               end
-      when URI
+      when URI::Generic
         uri = url.find_proxy
       when nil
         uri = find_default_proxy

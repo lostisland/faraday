@@ -68,7 +68,10 @@ module Faraday
         class NotFound < StandardError
         end
 
-        def initialize(strict_mode: false)
+        # @param strict_mode [Boolean]
+        # @yield [stubs] to define the stubs
+        # @yieldparam stubs [Stubs]
+        def initialize(strict_mode: false, &block)
           # { get: [Stub, Stub] }
           @stack = {}
           @consumed = {}
@@ -288,7 +291,9 @@ module Faraday
         configure(&block) if block
       end
 
-      def configure
+      # @yield [stubs] to define the stubs
+      # @yieldparam stubs [Stubs]
+      def configure(&block)
         yield(stubs)
       end
 

@@ -42,10 +42,11 @@ module Faraday
     #
     # @param key [Symbol, String] a member
     # @param args [Array] the optional default value
+    # @yield [key] the default value, if the member is not set and +args+ is empty
     # @return [Object] the value of the member
     # @raise [KeyError] if the member is not set and there is no default
-    def fetch(key, *args)
-      unless self.class::MEMBERS.include?(key.to_sym) && !public_send(key).nil?
+    def fetch(key, *args, &block)
+      unless self.class.member_names.include?(key.to_sym) && !public_send(key).nil?
         key_setter = :"#{key}="
         if !args.empty?
           public_send(key_setter, args.first)
@@ -61,14 +62,14 @@ module Faraday
     # @param key [Symbol] any key, e.g. +ssl.key?(:client_cert_passwd)+
     # @return [Boolean] true if +key+ is a member and it is set
     def key?(key)
-      self.class::MEMBERS.include?(key) && !public_send(key).nil?
+      self.class.member_names.include?(key) && !public_send(key).nil?
     end
 
     private
 
     def member_for(key)
       member = key.to_sym
-      return member if self.class::MEMBERS.include?(member)
+      return member if self.class.member_names.include?(member)
 
       raise NameError.new("no member '#{key}' in struct", member, receiver: self)
     end
