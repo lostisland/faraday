@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
@@ -7,48 +8,70 @@ module Faraday
       # Builds a ParamsHash like Hash.[], converting the keys to strings.
       #
       # @return [ParamsHash]
+      #: (*untyped args) -> instance
       def self.[](*args)
-        new.update(::Hash[*args])
+        new.update(super)
       end
 
+      #: (Object key) -> untyped
       def [](key)
         super(convert_key(key))
       end
 
+      #: (Object key, untyped value) -> untyped
       def []=(key, value)
         super(convert_key(key), value)
       end
 
       alias store []=
 
+      # This stays untyped on purpose. Sorbet cannot read a signature for a method that forwards
+      # its arguments with +...+ (error 3552). The alternative, +fetch(key, *args, &block)+ with
+      # a bare +super+, allocates one more Array per call, and this is a hot path.
       def fetch(key, ...)
-        super(convert_key(key), ...)
+        key = convert_key(key)
+        super
       end
 
+      #: (Object key, *untyped rest) -> untyped
       def dig(key, *rest)
-        super(convert_key(key), *rest)
+        key = convert_key(key)
+        super
       end
 
+      #: (*Object keys) -> Array[untyped]
       def values_at(*keys)
-        super(*keys.map { |key| convert_key(key) })
+        keys.map! { |key| convert_key(key) }
+        super
       end
 
+      #: (*Object keys) ?{ (String key) -> untyped } -> Array[untyped]
       def fetch_values(*keys, &block)
-        super(*keys.map { |key| convert_key(key) }, &block)
+        keys.map! { |key| convert_key(key) }
+        super
       end
 
+      #: (*Object keys) -> Hash[String, untyped]
       def slice(*keys)
-        super(*keys.map { |key| convert_key(key) })
+        keys.map! { |key| convert_key(key) }
+        super
       end
 
+      #: (*Object keys) -> Hash[String, untyped]
       def except(*keys)
-        super(*keys.map { |key| convert_key(key) })
+        keys.map! { |key| convert_key(key) }
+        super
       end
 
-      def delete(key)
+      # Like Hash#delete, this takes an optional block, which +super+ receives with the converted
+      # key. It is not named in the call, because Sorbet rejects an explicit +&block+ there
+      # (error 7002: the block is nilable, and the overloads of Hash#delete take a block).
+      #: (Object key) ?{ (String key) -> untyped } -> untyped
+      def delete(key, &_block)
         super(convert_key(key))
       end
 
+      #: (Object key) -> bool
       def include?(key)
         super(convert_key(key))
       end
@@ -57,6 +80,7 @@ module Faraday
       alias member? include?
       alias key? include?
 
+      #: (untyped params) -> self
       def update(params)
         params.each do |key, value|
           self[key] = value
@@ -65,27 +89,32 @@ module Faraday
       end
       alias merge! update
 
+      #: (untyped params) -> self
       def merge(params)
         dup.update(params)
       end
 
+      #: (untyped other) -> self
       def replace(other)
         clear
         update(other)
       end
 
+      #: (String? query, ?untyped encoder) -> self
       def merge_query(query, encoder = nil)
         return self unless query && !query.empty?
 
         update((encoder || Utils.default_params_encoder).decode(query))
       end
 
+      #: (?untyped encoder) -> String
       def to_query(encoder = nil)
         (encoder || Utils.default_params_encoder).encode(self)
       end
 
       private
 
+      #: (Object key) -> String
       def convert_key(key)
         key.to_s
       end

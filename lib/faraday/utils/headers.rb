@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
@@ -7,27 +8,32 @@ module Faraday
     #
     # Adapted from Rack::Utils::HeaderHash
     class Headers < ::Hash
+      #: (untyped value) -> instance
       def self.from(value)
         new(value)
       end
 
+      #: -> instance
       def self.allocate
         new_self = super
         new_self.initialize_names
         new_self
       end
 
+      #: (?untyped hash) -> void
       def initialize(hash = nil)
         super()
         @names = {}
         update(hash || {})
       end
 
+      #: -> void
       def initialize_names
         @names = {}
       end
 
       # on dup/clone, we need to duplicate @names hash
+      #: (Headers other) -> void
       def initialize_copy(other)
         super
         @names = other.names.dup
@@ -44,14 +50,16 @@ module Faraday
                    .each(&:capitalize!) # => %w(User Agent)
                    .join('-') # => "User-Agent"
         keymap_mutex.synchronize { map[key] = value }
-      end
+      end #: Hash[untyped, untyped]
       KeyMap[:etag] = 'ETag'
 
+      #: (Object key) -> untyped
       def [](key)
         key = KeyMap[key]
         super || super(@names[key.downcase])
       end
 
+      #: (Object key, untyped val) -> untyped
       def []=(key, val)
         key = KeyMap[key]
         key = (@names[key.downcase] ||= key)
@@ -62,32 +70,49 @@ module Faraday
 
       alias store []=
 
+      # This stays untyped on purpose. Sorbet cannot read a signature for a method that forwards
+      # its arguments with +...+ (error 3552). The alternative, +fetch(key, *args, &block)+ with
+      # a bare +super+, allocates one more Array per call, and this is a hot path.
       def fetch(key, ...)
         key = KeyMap[key]
         key = @names.fetch(key.downcase, key)
         super
       end
 
-      def delete(key)
+      # The optional block is forwarded to Hash#delete by +super(name)+. It is not named in the
+      # call, because Sorbet rejects an explicit +&block+ there (error 7002: the block is
+      # nilable, and the overloads of Hash#delete take a block).
+      #: (Object key) ?{ (String key) -> untyped } -> untyped
+      def delete(key, &_block)
         key = KeyMap[key]
-        key = @names[key.downcase]
-        return unless key
+        name = @names[key.downcase]
+        return unless name
 
-        @names.delete key.downcase
-        super
+        @names.delete name.downcase
+        super(name)
       end
 
+      #: -> self
       def clear
         @names.clear
         super
+        self
       end
 
+      #: -> [untyped, untyped]?
       def shift = rebuilding_names { super }
+
+      #: -> self?
       def compact! = rebuilding_names { super }
+
+      #: -> self
       def rehash = rebuilding_names { super }
 
       # Without a block these return an enumerator that calls back into the
       # method once iterated, so the index only needs rebuilding in that call.
+      #
+      # Sorbet's signatures of these Hash methods require a block, so it cannot follow
+      # the call to +super+ without one. They stay untyped.
       def delete_if(&block) = block_given? ? rebuilding_names { super } : super
       def keep_if(&block) = block_given? ? rebuilding_names { super } : super
       def reject!(&block) = block_given? ? rebuilding_names { super } : super
@@ -95,16 +120,19 @@ module Faraday
       alias filter! select!
 
       # A mapping hash is a valid alternative to a block.
+      #: (*untyped args) ?{ (untyped key) -> untyped } -> untyped
       def transform_keys!(*args, &block)
         args.empty? && !block ? super : rebuilding_names { super }
       end
 
+      #: (Object key, *untyped rest) -> untyped
       def dig(key, *rest)
         key = KeyMap[key]
         key = @names.fetch(key.downcase, key)
         super
       end
 
+      #: (Object key) -> bool
       def include?(key)
         @names.include? KeyMap[key].downcase
       end
@@ -120,11 +148,13 @@ module Faraday
       # @param other [Hash] the headers to compare with
       # @return [Boolean] true if both hold the same header names, ignoring
       #   case, with equal values
+      #: (untyped other) -> bool
       def equivalent?(other)
         other = self.class.from(other) unless other.is_a?(Headers)
         size == other.size && all? { |key, value| other.include?(key) && other[key] == value }
       end
 
+      #: (untyped other) -> self
       def merge!(other)
         other.each { |k, v| self[k] = v }
         self
@@ -132,11 +162,13 @@ module Faraday
 
       alias update merge!
 
+      #: (untyped other) -> self
       def merge(other)
         hash = dup
         hash.merge! other
       end
 
+      #: (untyped other) -> self
       def replace(other)
         clear
         @names.clear
@@ -144,10 +176,12 @@ module Faraday
         self
       end
 
+      #: -> Hash[untyped, untyped]
       def to_hash
         {}.update(self)
       end
 
+      #: (String? header_string) -> void
       def parse(header_string)
         return unless header_string && !header_string.empty?
 
@@ -166,6 +200,7 @@ module Faraday
 
       protected
 
+      #: Hash[String, untyped]
       attr_reader :names
 
       private
@@ -174,17 +209,20 @@ module Faraday
       # or exited early, as the underlying Hash may already be partially mutated.
       #
       # @yield the mutation of the Hash
+      #: () { () -> untyped } -> untyped
       def rebuilding_names(&block)
         yield
       ensure
         rebuild_names
       end
 
+      #: -> void
       def rebuild_names
         @names = each_key.to_h { |key| [KeyMap[key].downcase, key] }
       end
 
       # Join multiple values with a comma.
+      #: (untyped key, String? value) -> void
       def add_parsed(key, value)
         if key?(key)
           self[key] = self[key].to_s
