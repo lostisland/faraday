@@ -183,10 +183,11 @@ RSpec.describe Faraday::Request do
       end
     end
 
-    it 'writes to the attribute, not to the header, with a writer' do
+    it 'writes to the attribute, not to a header, with a writer' do
       request.headers = {}
       request.path = 'foo'
 
+      expect(request.path).to eq('foo')
       expect(request.headers).to eq({})
     end
   end

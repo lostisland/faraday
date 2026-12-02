@@ -18,17 +18,6 @@ module Faraday
     # The attribute names, in the order of {#initialize}.
     MEMBERS = %i[http_method path params headers body options].freeze
 
-    class << self
-      # The attribute names, like +members+ of the Struct that +Request+ used to be.
-      #
-      # @deprecated Slated for removal in Faraday 3.0, use +MEMBERS+ instead.
-      #   There is no runtime warning yet.
-      # @return [Array<Symbol>] a new Array, so the caller can change it
-      def members
-        MEMBERS.dup
-      end
-    end
-
     # @return [Symbol] the HTTP method of the Request
     attr_accessor :http_method
 
@@ -62,6 +51,15 @@ module Faraday
       @headers = headers
       @body = body
       @options = options
+    end
+
+    # The attribute names, like +members+ of the Struct that +Request+ used to be.
+    #
+    # @deprecated Slated for removal in Faraday 3.0, use +MEMBERS+ instead.
+    #   There is no runtime warning yet.
+    # @return [Array<Symbol>] a new Array, so the caller can change it
+    def self.members
+      MEMBERS.dup
     end
 
     # @param request_method [String]
@@ -182,10 +180,9 @@ module Faraday
     end
 
     # Every attribute and its value, +nil+ included, like +to_h+ of the Struct
-    # that +Request+ used to be.
+    # that +Request+ used to be. It is not deprecated: a {Request} has no
+    # +to_hash+ to replace it.
     #
-    # @deprecated Slated for removal in Faraday 3.0. There is no runtime
-    #   warning yet.
     # @yield [key, value] optional, returns the pair to use, like +Hash#to_h+
     # @return [Hash] a Hash with symbol keys
     def to_h(&block)

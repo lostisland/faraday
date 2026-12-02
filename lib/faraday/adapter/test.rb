@@ -196,14 +196,16 @@ module Faraday
       class Stub
         attr_accessor :host, :path, :query, :headers, :body, :strict_mode, :block
 
+        # All arguments are optional, like the positional arguments of a Struct.
+        #
         # @param host [String, nil]
-        # @param path [String, Regexp]
+        # @param path [String, Regexp, nil]
         # @param query [String, nil]
-        # @param headers [Faraday::Utils::Headers]
+        # @param headers [Faraday::Utils::Headers, nil]
         # @param body [String, Proc, Hash, Array, nil]
-        # @param strict_mode [Boolean]
-        # @param block [Proc] the response of the stub
-        def initialize(host, path, query, headers, body, strict_mode, block) # rubocop:disable Metrics/ParameterLists
+        # @param strict_mode [Boolean, nil]
+        # @param block [Proc, nil] the response of the stub
+        def initialize(host = nil, path = nil, query = nil, headers = nil, body = nil, strict_mode = nil, block = nil) # rubocop:disable Metrics/ParameterLists
           @host = host
           @path = path
           @query = query

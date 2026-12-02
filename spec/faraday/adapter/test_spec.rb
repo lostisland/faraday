@@ -548,6 +548,15 @@ RSpec.describe Faraday::Adapter::Test do
       expect(stub.block).to equal(block)
     end
 
+    it 'takes between zero and seven positional arguments, the missing ones are nil' do
+      expect(stub_class.new.to_s).to eq(' ')
+      stub = stub_class.new('example.test', '/a')
+
+      expect([stub.host, stub.path, stub.query, stub.headers, stub.body, stub.strict_mode, stub.block])
+        .to eq(['example.test', '/a', nil, nil, nil, nil, nil])
+      expect { stub_class.new(1, 2, 3, 4, 5, 6, 7, 8) }.to raise_error(ArgumentError)
+    end
+
     it 'writes every attribute' do
       stub = build
       other = proc {}
