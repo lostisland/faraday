@@ -1,12 +1,6 @@
 # typed: true
 # frozen_string_literal: true
 
-# This file stays at +typed: true+. In +typed: strict+ Sorbet wants +Module[untyped]+ in the
-# signatures of +registered_middleware+ and +unregister_middleware+ (error 5046). Tapioca exports
-# that to users as +T::Module[T.untyped]+, which only Sorbet 0.6.12698 and later understand: with
-# an older setup that Tapioca 0.17 allows, users would get these two methods without a signature.
-# Everything else strict mode asks for is already declared below.
-
 require 'monitor'
 
 module Faraday
@@ -114,3 +108,9 @@ module Faraday
     end
   end
 end
+
+# This file stays at +typed: true+. In +typed: strict+ Sorbet wants +Module[untyped]+ in the
+# signatures of +registered_middleware+ and +unregister_middleware+ (error 5046). Tapioca exports
+# that to users as +T::Module[T.untyped]+, which only Sorbet 0.6.12698 and later understand: with
+# an older setup that Tapioca 0.17 allows, users would get these two methods without a signature.
+# Everything else strict mode asks for is already declared below.

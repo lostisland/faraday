@@ -88,6 +88,42 @@ The name of each RBI includes the version of its gem (e.g. `json@3.2.0.rbi`). So
 The [CI workflow](workflows/ci.yml) runs these checks on Ruby 4.0. Constants that Sorbet cannot find because
 they come from optional gems (e.g. `ActiveSupport::Notifications`) are declared in `sorbet/rbi/shims/`.
 
+#### Checking the gem as a user would
+
+`srb tc` checks `lib/` against itself, with our own `sorbet/config`. Users get something else: they install
+the gem, and Tapioca turns its RBS comments into `sorbet/rbi/gems/faraday@x.y.z.rbi`.
+`typecheck/user_check/run` checks that part too, in a temporary directory (about 10 seconds, it needs Ruby 3.3 or
+later and network access to rubygems.org, but not the `typecheck/Gemfile` bundle):
+
+```bash
+$ ruby typecheck/user_check/run
+```
+
+1. It builds the gem (`gem build faraday.gemspec`), unpacks it and makes a new app that depends on those files, with
+   `sorbet` and `tapioca` in the versions of `typecheck/Gemfile.lock`.
+2. It runs `tapioca configure` and `tapioca gem` there, and checks that the RBI of Faraday has signatures
+   (`typecheck/user_check/check_rbi.rb`). It also fails if the RBI has `T::Module[` (what `Module[untyped]` in a
+   signature becomes, which older versions of Sorbet do not understand: Tapioca then drops the whole signature),
+   or the note on why a file is not `typed: strict` (put such a note at the end of the file: Tapioca copies the
+   comments above a class into the RBI, even after a blank line). The annotations that `tapioca init` pulls from
+   GitHub are left out, so that only our own signatures are tested.
+3. It runs a plain `srb tc` (no flag for RBS comments) on the samples in `typecheck/user_check/`:
+   * `valid/*.rb` is documented usage (README and `docs/`), written like a user's code, and must have no error.
+   * `invalid/*.rb` is wrong usage. A trailing `# error: 7003` comment (optionally followed by a part of the
+     message) says which error Sorbet must report on that line: one error per line, so put each wrong call on
+     its own line. The check fails when one is missing and when Sorbet reports any other error, so an unrelated
+     error cannot make it pass.
+
+Run it with `--keep` to look at the app afterwards. Add a sample when you add or change a signature that users call:
+a valid one for the documented way to call it, and an invalid one for the mistake the signature is there to catch.
+If a valid sample fails, the signature is too strict (or the export lost it): fix the signature, not the sample.
+The samples are not part of the gem, and `srb tc` of `lib/` does not read them.
+
+The check runs the versions of Sorbet and Tapioca locked in `typecheck/Gemfile.lock`, and no others. Tapioca 0.17 is
+the first version that exports the signatures. With it and the oldest Sorbet that it allows (0.5.11088), the RBI was
+measured to have the signatures of readers and methods but not those of the attribute writers (483 signatures
+against 545 with the locked versions), and the valid samples still pass.
+
 
 ### Integration Tests
 
