@@ -13,7 +13,7 @@
 # 4. runs a plain `srb tc` on the samples: no flag for RBS comments, users must not need one.
 #    - valid/*.rb are documented usage and must have no error;
 #    - invalid/*.rb are wrong usage. Each `# error: <code> [message]` comment names an error that
-#      must be reported on that line. A missing or an unexpected error fails the check.
+#      must be reported on that line, one per line. A missing or an unexpected error fails the check.
 #
 #   ruby typecheck/user_check/run [--keep]
 #
@@ -29,6 +29,11 @@ require 'open3'
 require 'optparse'
 require 'rubygems/package'
 require 'tmpdir'
+
+# The output of the tools is read as UTF-8 whatever the locale of the shell. The tools get their
+# own UTF-8 locale from UserCheck#bundle_env: it is set here and not in the CI job, so that a local
+# run behaves like CI.
+Encoding.default_external = Encoding::UTF_8
 
 # Runs the check in a temporary directory.
 class UserCheck
@@ -90,11 +95,11 @@ class UserCheck
   # the checkout around them. (`gem 'faraday', @version` would fetch the release of that
   # version from rubygems.org, which is not what we want to test.)
   def make_app(dir, package)
-    source = File.join(dir, "faraday-#{@version}")
-    package.extract_files(source)
-    File.write(File.join(source, 'faraday.gemspec'), package.spec.to_ruby)
+    @source = File.join(dir, "faraday-#{@version}")
+    package.extract_files(@source)
+    File.write(File.join(@source, 'faraday.gemspec'), package.spec.to_ruby)
     FileUtils.mkdir_p(@app)
-    File.write(File.join(@app, 'Gemfile'), gemfile(source))
+    File.write(File.join(@app, 'Gemfile'), gemfile(@source))
     FileUtils.cp(LOCKFILE, File.join(@app, 'Gemfile.lock'))
   end
 
@@ -111,14 +116,21 @@ class UserCheck
 
   def install_app
     bundle('install')
-    locked = versions(File.read(LOCKFILE))
-    installed = versions(File.read(File.join(@app, 'Gemfile.lock')))
-    changed = installed.select { |name, version| locked[name] && locked[name] != version }
+    locked = lockfile_versions(LOCKFILE)
+    changed = app_versions.select { |name, version| locked[name] && locked[name] != version }
     raise CheckFailed, "Bundler changed versions of typecheck/Gemfile.lock: #{changed.inspect}" unless changed.empty?
   end
 
-  def versions(lockfile)
-    Bundler::LockfileParser.new(lockfile).specs.to_h { |spec| [spec.name, spec.version.to_s] }
+  def app_versions
+    lockfile_versions(File.join(@app, 'Gemfile.lock'))
+  end
+
+  # The lockfile of the app has a `PATH` source (the unpacked gem), which Bundler resolves against
+  # the root of a bundle: parse it from inside the app, so that this works from any directory.
+  def lockfile_versions(lockfile)
+    Dir.chdir(@app) do
+      Bundler::LockfileParser.new(File.read(lockfile)).specs.to_h { |spec| [spec.name, spec.version.to_s] }
+    end
   end
 
   # 3. What a user does. `tapioca init` also pulls annotations from rbi-central on GitHub
@@ -126,7 +138,7 @@ class UserCheck
   def run_tapioca
     bundle('exec', 'tapioca', 'configure')
     bundle('exec', 'tapioca', 'gem')
-    installed = versions(File.read(File.join(@app, 'Gemfile.lock')))
+    installed = app_versions
     @summary << "tools: sorbet #{installed['sorbet']}, tapioca #{installed['tapioca']}"
   end
 
@@ -134,12 +146,12 @@ class UserCheck
     rbi = File.join(@app, 'sorbet', 'rbi', 'gems', "faraday@#{@version}.rbi")
     raise CheckFailed, "Tapioca did not make #{File.basename(rbi)}" unless File.exist?(rbi)
 
-    @summary << bundle('exec', 'ruby', File.join(SAMPLES, 'check_rbi.rb'), rbi).strip
+    @summary << bundle('exec', 'ruby', File.join(SAMPLES, 'check_rbi.rb'), rbi, @source).strip
   end
 
   # 4. Plain `srb tc`: sorbet/config is the one Tapioca wrote.
   def check_samples
-    expected = copy_samples
+    expected = expected_errors(copy_samples)
     out, = sh('bundle', 'exec', 'srb', 'tc', '--color=never', '--no-error-sections', env: bundle_env, chdir: @app,
                                                                                      allow_failure: true)
     reported = parse_errors(out)
@@ -154,10 +166,15 @@ class UserCheck
 
   def copy_samples
     %w[valid invalid].each { |kind| FileUtils.cp_r(File.join(SAMPLES, kind), @app) }
-    samples = Dir[File.join(@app, '{valid,invalid}', '*.rb')]
-    raise CheckFailed, 'There are no samples' if samples.empty?
+    Dir[File.join(@app, '{valid,invalid}', '*.rb')].tap do |samples|
+      raise CheckFailed, 'There are no samples' if samples.empty?
+    end
+  end
 
-    samples.sort.each { |file| check_sigil(file) }
+  # The errors that the samples say Sorbet must report, after checking that the samples are fit
+  # for the job: checked (sigil), and valid or invalid on purpose.
+  def expected_errors(samples)
+    samples.each { |file| check_sigil(file) }
     samples.flat_map { |file| expectations(file) }.tap { |all| check_expectations(samples, all) }
   end
 
@@ -203,9 +220,12 @@ class UserCheck
     left = reported.dup
     problems = expected.filter_map do |want|
       found = left.index { |got| matches?(want, got) }
-      left.delete_at(found) && next if found
+      if found
+        left.delete_at(found)
+        next
+      end
 
-      "  missing: #{want.file}:#{want.line} should report #{want.code} #{want.message}".strip
+      "  missing: #{want.file}:#{want.line} should report #{want.code} #{want.message}".rstrip
     end
     problems + left.map { |got| "  unexpected: #{got.file}:#{got.line}: #{got.message} (#{got.code})" }
   end
