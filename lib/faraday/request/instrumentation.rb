@@ -5,17 +5,23 @@ module Faraday
     # Middleware for instrumenting Requests.
     class Instrumentation < Faraday::Middleware
       # Options class used in Request::Instrumentation class.
-      Options = Faraday::Options.new(:name, :instrumenter) do
-        remove_method :name
-        # @return [String]
+      #
+      # The readers return the defaults when a value is not set (or is +nil+
+      # or +false+). The default instrumenter is looked up only when it is
+      # read, because ActiveSupport is not a dependency of Faraday.
+      class Options < Faraday::BaseOptions
+        MEMBERS = %i[name instrumenter].freeze
+
+        attr_writer :name, :instrumenter
+
+        # @return [String] the name of the instrumentation, +request.faraday+ by default
         def name
-          self[:name] ||= 'request.faraday'
+          @name || 'request.faraday'
         end
 
-        remove_method :instrumenter
-        # @return [Class]
+        # @return [Class] the instrumenter, +ActiveSupport::Notifications+ by default
         def instrumenter
-          self[:instrumenter] ||= ActiveSupport::Notifications
+          @instrumenter || ActiveSupport::Notifications
         end
       end
 
@@ -41,8 +47,9 @@ module Faraday
       #   Active Support instrumenter class.
       def initialize(app, options = nil)
         super(app)
-        @name, @instrumenter = Options.from(options)
-                                      .values_at(:name, :instrumenter)
+        options = Options.from(options)
+        @name = options.name
+        @instrumenter = options.instrumenter
       end
 
       # @param env [Faraday::Env]
