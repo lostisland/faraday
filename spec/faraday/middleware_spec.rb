@@ -194,6 +194,41 @@ RSpec.describe Faraday::Middleware do
       end
     end
 
+    describe 'the DEFAULT_OPTIONS constant of a subclass' do
+      include_context 'reset @default_options'
+
+      let(:parent) { Class.new(described_class) { const_set(:DEFAULT_OPTIONS, { color: 'red' }.freeze) } }
+      let(:child) { Class.new(parent) }
+      let(:grandchild) { Class.new(parent) { const_set(:DEFAULT_OPTIONS, { size: 1 }.freeze) } }
+
+      it 'is the one read by default_options, not the constant of Faraday::Middleware' do
+        expect(parent.default_options).to eq(color: 'red')
+        expect(described_class.default_options).to eq(Faraday::Middleware::DEFAULT_OPTIONS)
+      end
+
+      it 'is inherited by a subclass that defines none' do
+        expect(child.default_options).to eq(color: 'red')
+      end
+
+      it 'is replaced by the constant of a nearer subclass' do
+        expect(grandchild.default_options).to eq(size: 1)
+        expect(parent.default_options).to eq(color: 'red')
+      end
+
+      it 'is the one that default_options= validates against' do
+        grandchild.default_options = { size: 2 }
+
+        expect(grandchild.default_options).to eq(size: 2)
+        expect { grandchild.default_options = { color: 'blue' } }.to raise_error(Faraday::InitializationError, /Keys not found in .*::DEFAULT_OPTIONS: color/)
+        expect { parent.default_options = { size: 3 } }.to raise_error(Faraday::InitializationError, /Keys not found in .*::DEFAULT_OPTIONS: size/)
+      end
+
+      it 'is the one used to build the options of an instance' do
+        expect(grandchild.new(app, size: 5).options).to eq(size: 5)
+        expect(parent.new(app).options).to eq(color: 'red')
+      end
+    end
+
     describe 'default_options input validation' do
       include_context 'reset @default_options'
 
