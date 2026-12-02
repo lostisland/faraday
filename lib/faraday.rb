@@ -291,9 +291,9 @@ module Faraday
     # .default_connection.
     #: (Symbol name, *untyped args) ?{ (*untyped) -> untyped } -> untyped
     def method_missing(name, *args, &block)
-      # Untyped, because Sorbet cannot follow a send with a splat.
-      connection = default_connection #: untyped
-      if connection.respond_to?(name)
+      if default_connection.respond_to?(name)
+        # Untyped, because Sorbet rejects a splat after another argument in a call to `send`.
+        connection = default_connection #: untyped
         connection.send(name, *args, &block)
       else
         super
