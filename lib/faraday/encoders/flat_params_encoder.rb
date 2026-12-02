@@ -104,7 +104,7 @@ module Faraday
     end
 
     class << self
-      # @return [Boolean] whether the params are sorted by name when encoded
+      # @return [Boolean, nil] whether the params are sorted by name when encoded
       #: bool?
       attr_accessor :sort_params
     end
