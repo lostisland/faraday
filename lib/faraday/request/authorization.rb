@@ -26,7 +26,11 @@ module Faraday
       def on_request(env)
         return if env.request_headers[KEY]
 
-        env.request_headers[KEY] = header_from(@type, env, @params)
+        # Sorbet rejects a splat after other arguments (7019), even of an untyped value, so the
+        # call goes through an untyped receiver. This keeps the signature of the private
+        # +header_from(type, env, *params)+, which a subclass may override.
+        receiver = self #: as untyped
+        env.request_headers[KEY] = receiver.__send__(:header_from, @type, env, *@params)
       end
 
       private
@@ -35,9 +39,11 @@ module Faraday
       # @param env [Faraday::Env]
       # @param params [Array]
       # @return [String] a header value
-      #: (String | Symbol type, Faraday::Env env, Array[untyped] params) -> String
-      def header_from(type, env, params)
-        if type.to_s.casecmp('basic')&.zero? && params.size == 2
+      #: (String | Symbol type, Faraday::Env env, *untyped params) -> String
+      def header_from(type, env, *params)
+        # +casecmp+ returns +nil+ for incompatible encodings, and +nil.zero?+ raises, as before.
+        cmp = type.to_s.casecmp('basic') #: as !nil
+        if cmp.zero? && params.size == 2
           Utils.basic_header_from(params[0], params[1])
         elsif params.size != 1
           raise ArgumentError, "Unexpected params received (got #{params.size} instead of 1)"
