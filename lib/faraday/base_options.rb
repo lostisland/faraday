@@ -56,7 +56,7 @@ module Faraday
       #   +method_defined?+ to check for a member. There is no runtime warning yet.
       # @return [Array<Symbol>] a new Array, so the caller can change it
       def members
-        self::MEMBERS.dup
+        member_names.dup
       end
 
       # Create new instance from hash or existing instance.
@@ -79,13 +79,33 @@ module Faraday
         new(value)
       end
 
+      # The member names of this class, in order: its +MEMBERS+ constant.
+      # Unlike {.members} it is not a copy, so it can be used on hot paths
+      # without allocating. Read from the constant on the first call, so a
+      # subclass must define +MEMBERS+ before its first use.
+      #
+      # @api private
+      # @return [Array<Symbol>] the frozen +MEMBERS+ Array, shared with the class
+      def member_names
+        @member_names ||= const_get(:MEMBERS)
+      end
+
+      # The coercions of this class: its +COERCIONS+ constant, read once like
+      # {.member_names}.
+      #
+      # @api private
+      # @return [Hash{Symbol => Class, Proc}] the frozen +COERCIONS+ Hash, shared with the class
+      def coercions
+        @coercions ||= const_get(:COERCIONS)
+      end
+
       # The writer of each member, e.g. +{ timeout: :timeout= }+. Built once
       # per class, because building the name on each write allocates a String.
       #
       # @api private
       # @return [Hash{Symbol => Symbol}]
       def member_writers
-        @member_writers ||= self::MEMBERS.to_h { |key| [key, :"#{key}="] }.freeze
+        @member_writers ||= member_names.to_h { |key| [key, :"#{key}="] }.freeze
       end
 
       # The instance variable of each member, e.g. +[:@timeout]+, see
@@ -94,7 +114,7 @@ module Faraday
       # @api private
       # @return [Array<Symbol>]
       def member_ivars
-        @member_ivars ||= self::MEMBERS.map { |key| :"@#{key}" }.freeze
+        @member_ivars ||= member_names.map { |key| :"@#{key}" }.freeze
       end
     end
 
@@ -194,7 +214,7 @@ module Faraday
     #   options = MyOptions.new(timeout: 10)
     #   options.to_hash # => { timeout: 10 }
     def to_hash
-      self.class::MEMBERS.each_with_object({}) do |key, hash|
+      self.class.member_names.each_with_object({}) do |key, hash|
         value = public_send(key)
         hash[key] = value.is_a?(OptionsLike) ? value.to_hash : value unless value.nil?
       end
@@ -207,7 +227,7 @@ module Faraday
     #   instead. There is no runtime warning yet.
     # @return [Boolean] true if every member is +nil+
     def empty?
-      self.class::MEMBERS.all? { |key| public_send(key).nil? }
+      self.class.member_names.all? { |key| public_send(key).nil? }
     end
 
     # Every member and its value, +nil+ included, like +to_h+ of the legacy
@@ -219,7 +239,7 @@ module Faraday
     # @yield [key, value] optional, returns the pair to use, like +Hash#to_h+
     # @return [Hash] a Hash with symbol keys
     def to_h(&block)
-      hash = self.class::MEMBERS.to_h { |key| [key, public_send(key)] }
+      hash = self.class.member_names.to_h { |key| [key, public_send(key)] }
       block ? hash.to_h(&block) : hash
     end
 
@@ -242,7 +262,7 @@ module Faraday
       obj = obj.to_hash if obj.respond_to?(:to_hash)
       obj.each do |key, value|
         key = key.to_sym
-        unless self.class::MEMBERS.include?(key)
+        unless self.class.member_names.include?(key)
           raise NoMethodError.new("unknown option #{key.inspect} for #{self.class}", :"#{key}=", receiver: self)
         end
 
@@ -270,7 +290,7 @@ module Faraday
 
     # Coerce a value based on the COERCIONS configuration.
     def coerce(key, value)
-      coercion = self.class::COERCIONS[key]
+      coercion = self.class.coercions[key]
       case coercion
       when Class then coercion.from(value)
       when Proc then coercion.call(value)

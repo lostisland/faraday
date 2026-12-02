@@ -58,6 +58,39 @@ RSpec.describe Faraday::BaseOptions do
     end
   end
 
+  describe '.member_names' do
+    it 'returns the MEMBERS constant of the class itself, not a copy' do
+      expect(simple_options_class.member_names).to equal(simple_options_class::MEMBERS)
+      expect(Faraday::SSLOptions.member_names).to equal(Faraday::SSLOptions::MEMBERS)
+    end
+
+    it 'allocates nothing once read' do
+      simple_options_class.member_names
+      allocated = GC.stat(:total_allocated_objects)
+      1000.times { simple_options_class.member_names }
+      # a few objects come from GC.stat itself, a copy per call would be 1000
+      expect(GC.stat(:total_allocated_objects) - allocated).to be < 10
+    end
+
+    it 'follows the MEMBERS of each class in an inheritance chain' do
+      child = Class.new(simple_options_class) { const_set(:MEMBERS, [:child].freeze) }
+      expect(simple_options_class.member_names).to eq(%i[timeout open_timeout])
+      expect(child.member_names).to eq([:child])
+    end
+
+    it 'inherits MEMBERS from the parent class when the subclass defines none' do
+      child = Class.new(simple_options_class)
+      expect(child.member_names).to equal(simple_options_class::MEMBERS)
+    end
+  end
+
+  describe '.coercions' do
+    it 'returns the COERCIONS constant of the class itself' do
+      expect(parent_options_class.coercions).to equal(parent_options_class::COERCIONS)
+      expect(simple_options_class.coercions).to equal(described_class::COERCIONS)
+    end
+  end
+
   describe '.from' do
     it 'returns a new instance for nil' do
       result = simple_options_class.from(nil)
