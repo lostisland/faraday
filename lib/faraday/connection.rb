@@ -13,7 +13,7 @@ module Faraday
   #   conn.get 'nigiri'
   #   # => #<Faraday::Response>
   #
-  class Connection # rubocop:disable Metrics/ClassLength -- the locals that let Sorbet follow the code
+  class Connection
     # A Set of allowed HTTP verbs.
     METHODS = Set.new %i[get post put delete head patch options trace]
     USER_AGENT = "Faraday v#{VERSION}".freeze
@@ -485,7 +485,7 @@ module Faraday
     #
     # @param value [String, nil]
     #
-    # @return [String] the new path prefix
+    # @return [void]
     #: (String? value) -> void
     def path_prefix=(value)
       url_prefix.path = if value
@@ -590,8 +590,8 @@ module Faraday
     #: (?(String | URI::Generic)? url, ?Utils::ParamsHash? params, ?untyped params_encoder) -> URI::Generic
     def build_exclusive_url(url = nil, params = nil, params_encoder = nil)
       # A duck check, as custom URI parsers return other classes than URI::Generic.
-      blank = url #: untyped
-      url = nil if blank.respond_to?(:empty?) && blank.empty?
+      untyped_url = url #: untyped
+      url = nil if untyped_url.respond_to?(:empty?) && untyped_url.empty?
       base = url_prefix.dup
       # The path of the prefix is nil only after path_prefix = nil.
       base_path = base.path #: as !nil
@@ -613,8 +613,8 @@ module Faraday
 
     # Creates a duplicate of this Faraday::Connection.
     #
-    # @return [Faraday::Connection]
-    #: -> Connection
+    # @return [Faraday::Connection] a connection of the same class as this one
+    #: -> self
     def dup
       self.class.new(build_exclusive_url,
                      headers: headers.dup,
@@ -690,11 +690,10 @@ module Faraday
     # @param adapter [Class, nil] the adapter class to check. Defaults to the
     #                adapter of this Faraday::Connection.
     #
-    # @return [Boolean]
-    #: (?untyped adapter) -> bool
+    # @return [Boolean, nil] +nil+ when the adapter's +supports_parallel?+ is +nil+
+    #: (?untyped adapter) -> bool?
     def support_parallel?(adapter = @builder.adapter&.klass)
-      # The adapter answers a duck-typed call, which Sorbet cannot follow.
-      adapter.respond_to?(:supports_parallel?) && adapter&.supports_parallel? #: as bool
+      adapter.respond_to?(:supports_parallel?) && adapter&.supports_parallel?
     end
   end
 end
