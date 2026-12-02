@@ -58,6 +58,11 @@ Specs under `spec/integration/` exercise the Options classes (`RequestOptions`, 
 - Update README, changelog, or docs/ as needed for significant features or user-facing changes.
 - Document any new middleware or adapter in the docs folder if it is a user-facing extension.
 
+## Agentic Workflows
+- `.github/workflows/*.md` files (`issue-triage.md`, `pr-review.md`) are [GitHub Agentic Workflows](https://github.github.com/gh-aw/). GitHub runs only the compiled `*.lock.yml` next to each one: after changing a `.md` workflow, run `gh aw compile` (the `gh-aw` CLI extension) and commit both files. Never edit a `.lock.yml` by hand.
+- The agent gets read-only permissions and writes to GitHub only through `safe-outputs`. Keep the allowed outputs and their `max` as narrow as the task needs.
+- Most pull requests come from forks, whose `pull_request` runs get no secrets, so PR workflows use a comment command (`/review`) that maintainers trigger.
+
 ## Contribution Workflow
 - Follow branch naming and PR guidelines from CONTRIBUTING.md.
 - All new features and bugfixes must include relevant tests and documentation.
