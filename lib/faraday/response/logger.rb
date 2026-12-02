@@ -1,6 +1,11 @@
 # typed: true
 # frozen_string_literal: true
 
+# This file stays at +typed: true+. +Logger+ reads +@options+, which +Middleware+ sets in its
+# +initialize+ without declaring it (error 6002 in strict mode). A file cannot declare an
+# instance variable of its parent, and reading it through +options+ would change the code (a
+# subclass may override the reader). Raise it once +Middleware+ declares +@options+.
+
 require 'forwardable'
 require 'logger'
 require 'faraday/logging/formatter'
