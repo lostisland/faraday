@@ -11,6 +11,7 @@ module Faraday
     # lifecycle to a given Logger object. By default, this logs to STDOUT. See
     # Faraday::Logging::Formatter to see specifically what is logged.
     class Logger < Middleware
+      # The default options: the formatter class, and the default options of that formatter.
       DEFAULT_OPTIONS = { formatter: Logging::Formatter }.merge(Logging::Formatter::DEFAULT_OPTIONS).freeze #: Hash[Symbol, untyped]
 
       # @param app [#call]

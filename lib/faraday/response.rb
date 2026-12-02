@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'forwardable'
@@ -12,7 +12,7 @@ module Faraday
     #: (?(Env | Hash[String | Symbol, untyped])? env) -> void
     def initialize(env = nil)
       @env = Env.from(env) if env
-      @on_complete_callbacks = []
+      @on_complete_callbacks = [] #: Array[Proc]
     end
 
     #: Env
@@ -81,7 +81,10 @@ module Faraday
     def finish(env)
       raise 'response already finished' if finished?
 
-      @env = env.is_a?(Env) ? env : Env.from(env)
+      # This is where @env is declared. #initialize only sets it when an env is
+      # given, and a bare Response must keep no @env. It is untyped because the
+      # reader is typed as set, like the readers of Request.
+      @env = env.is_a?(Env) ? env : Env.from(env) #: untyped
       callbacks = @on_complete_callbacks
       @on_complete_callbacks = []
       callbacks.each { |callback| callback.call(@env) }

@@ -19,7 +19,9 @@ module Faraday
     #: untyped
     attr_reader :options
 
+    # The default options of a middleware: none. A subclass defines its own.
     DEFAULT_OPTIONS = {}.freeze #: Hash[Symbol, untyped]
+    # Guards the writes of the default options of the middleware classes.
     LOCK = Mutex.new
 
     # @param app [#call, nil] the next application in the stack

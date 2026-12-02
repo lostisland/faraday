@@ -22,6 +22,7 @@ module Faraday
     # It is untyped, because it is the default of the +klass+ parameter of {#adapter}, which is not an Object.
     NO_ARGUMENT = Object.new #: untyped
 
+    # The message of the error raised when the stack is modified after a request was made.
     LOCK_ERR = "can't modify middleware stack after making a request"
     MISSING_ADAPTER_ERROR = "An attempt to run a request with a Faraday::Connection without adapter has been made.\n" \
                             "Please set Faraday.default_adapter or provide one when initializing the connection.\n" \
