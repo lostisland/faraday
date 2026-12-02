@@ -1,10 +1,5 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
-
-# This file stays at +typed: true+. +Test#call+ reads +@app+, which +Adapter+ sets in its
-# +initialize+ without declaring it (error 6002 in strict mode). A file cannot declare an
-# instance variable of its parent. Everything else in the file already passes in strict mode:
-# raise it once +Adapter+ declares +@app+.
 
 require 'json'
 require 'timeout'
