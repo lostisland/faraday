@@ -50,7 +50,7 @@ module Faraday
                    .each(&:capitalize!) # => %w(User Agent)
                    .join('-') # => "User-Agent"
         keymap_mutex.synchronize { map[key] = value }
-      end
+      end #: Hash[untyped, untyped]
       KeyMap[:etag] = 'ETag'
 
       #: (Object key) -> untyped
@@ -70,16 +70,20 @@ module Faraday
 
       alias store []=
 
-      # Sorbet cannot read a signature for a method that forwards its arguments with +...+,
-      # so this one stays untyped.
+      # This stays untyped on purpose. Sorbet cannot read a signature for a method that forwards
+      # its arguments with +...+ (error 3552). The alternative, +fetch(key, *args, &block)+ with
+      # a bare +super+, allocates one more Array per call, and this is a hot path.
       def fetch(key, ...)
         key = KeyMap[key]
         key = @names.fetch(key.downcase, key)
         super
       end
 
-      #: (Object key) -> untyped
-      def delete(key)
+      # The optional block is forwarded to Hash#delete by +super(name)+. It is not named in the
+      # call, because Sorbet rejects an explicit +&block+ there (error 7002: the block is
+      # nilable, and the overloads of Hash#delete take a block).
+      #: (Object key) ?{ (String key) -> untyped } -> untyped
+      def delete(key, &_block)
         key = KeyMap[key]
         name = @names[key.downcase]
         return unless name
@@ -88,10 +92,11 @@ module Faraday
         super(name)
       end
 
-      #: -> Hash[untyped, untyped]
+      #: -> self
       def clear
         @names.clear
         super
+        self
       end
 
       #: -> [untyped, untyped]?

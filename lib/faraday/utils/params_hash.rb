@@ -25,8 +25,9 @@ module Faraday
 
       alias store []=
 
-      # Sorbet cannot read a signature for a method that forwards its arguments with +...+,
-      # so this one stays untyped.
+      # This stays untyped on purpose. Sorbet cannot read a signature for a method that forwards
+      # its arguments with +...+ (error 3552). The alternative, +fetch(key, *args, &block)+ with
+      # a bare +super+, allocates one more Array per call, and this is a hot path.
       def fetch(key, ...)
         key = convert_key(key)
         super
@@ -62,10 +63,11 @@ module Faraday
         super
       end
 
-      # Like Hash#delete, this takes an optional block that is called with the converted key
-      # when it is missing. Sorbet cannot forward an optional block to the overloads of
-      # Hash#delete, so this one stays untyped.
-      def delete(key)
+      # Like Hash#delete, this takes an optional block, which +super+ receives with the converted
+      # key. It is not named in the call, because Sorbet rejects an explicit +&block+ there
+      # (error 7002: the block is nilable, and the overloads of Hash#delete take a block).
+      #: (Object key) ?{ (String key) -> untyped } -> untyped
+      def delete(key, &_block)
         super(convert_key(key))
       end
 
