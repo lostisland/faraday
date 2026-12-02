@@ -106,7 +106,7 @@ When we tried them with Sorbet 0.6.13737, Tapioca 0.17.0, 0.17.8 to 0.17.10, 0.1
 and 0.19.2 and 0.20.0 worked.
 If `tapioca gem` fails like this, update Tapioca and Sorbet together.
 
-### Writing middleware and adapters
+### Writing your own middleware
 
 Sorbet doesn't know the type of the arguments that Faraday passes to your methods, so say it yourself
 with a `sig` (this needs `sorbet-runtime` in your bundle, as for any `sig` in your own code):

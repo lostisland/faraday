@@ -30,6 +30,14 @@ The best starting point is the [Faraday Website][website], with its introduction
 
 Need more details? See the [Faraday API Documentation][apidoc] to see how it works internally, or take a look at [Advanced techniques for calling HTTP APIs in Ruby](https://mattbrictson.com/blog/advanced-http-techniques-in-ruby) blog post from [@mattbrictson](https://github.com/mattbrictson) 🚀
 
+## Type checking
+
+Faraday ships with type signatures for [Sorbet](https://sorbet.org). They are comments in the gem's source,
+so Faraday has no runtime dependency on Sorbet. To get them, make the RBI of Faraday with
+[Tapioca](https://github.com/Shopify/tapioca) 0.17 or later (`bundle exec tapioca gem`).
+The [Type Checking][typechecking] page of the website has the details, the known limits and the policy for
+changes to the signatures.
+
 ## Supported Ruby versions
 
 This library aims to support and is [tested against][actions] the currently officially supported Ruby
@@ -62,6 +70,7 @@ But before you start coding, please read our [Contributing Guide][contributing]
 
 [awesome]: https://github.com/lostisland/awesome-faraday/#adapters
 [website]: https://lostisland.github.io/faraday
+[typechecking]: https://lostisland.github.io/faraday/#/advanced/type-checking
 [contributing]: https://github.com/lostisland/faraday/blob/main/.github/CONTRIBUTING.md
 [apidoc]: https://www.rubydoc.info/github/lostisland/faraday
 [actions]: https://github.com/lostisland/faraday/actions
