@@ -103,9 +103,9 @@ module Faraday
           consumed = (@consumed[request_method] ||= [])
 
           @stubs_mutex.synchronize do
-            found = matches?(stack, env)
-            if found
-              stub, meta = found
+            stub_and_meta = matches?(stack, env)
+            if stub_and_meta
+              stub, meta = stub_and_meta
               removed = stack.delete(stub)
               consumed << removed unless removed.nil?
               return stub, meta
@@ -118,7 +118,7 @@ module Faraday
         #|   String | Regexp | URI::Generic path,
         #|   ?Hash[untyped, untyped]? headers
         #| ) {
-        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> [Integer?, Hash[untyped, untyped]?, untyped]
+        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> Array[untyped]
         #| } -> void
         def get(path, headers = {}, &block)
           new_stub(:get, path, headers, &block)
@@ -128,7 +128,7 @@ module Faraday
         #|   String | Regexp | URI::Generic path,
         #|   ?Hash[untyped, untyped]? headers
         #| ) {
-        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> [Integer?, Hash[untyped, untyped]?, untyped]
+        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> Array[untyped]
         #| } -> void
         def head(path, headers = {}, &block)
           new_stub(:head, path, headers, &block)
@@ -139,7 +139,7 @@ module Faraday
         #|   ?untyped body,
         #|   ?Hash[untyped, untyped]? headers
         #| ) {
-        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> [Integer?, Hash[untyped, untyped]?, untyped]
+        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> Array[untyped]
         #| } -> void
         def post(path, body = nil, headers = {}, &block)
           new_stub(:post, path, headers, body, &block)
@@ -150,7 +150,7 @@ module Faraday
         #|   ?untyped body,
         #|   ?Hash[untyped, untyped]? headers
         #| ) {
-        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> [Integer?, Hash[untyped, untyped]?, untyped]
+        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> Array[untyped]
         #| } -> void
         def put(path, body = nil, headers = {}, &block)
           new_stub(:put, path, headers, body, &block)
@@ -161,7 +161,7 @@ module Faraday
         #|   ?untyped body,
         #|   ?Hash[untyped, untyped]? headers
         #| ) {
-        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> [Integer?, Hash[untyped, untyped]?, untyped]
+        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> Array[untyped]
         #| } -> void
         def patch(path, body = nil, headers = {}, &block)
           new_stub(:patch, path, headers, body, &block)
@@ -171,7 +171,7 @@ module Faraday
         #|   String | Regexp | URI::Generic path,
         #|   ?Hash[untyped, untyped]? headers
         #| ) {
-        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> [Integer?, Hash[untyped, untyped]?, untyped]
+        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> Array[untyped]
         #| } -> void
         def delete(path, headers = {}, &block)
           new_stub(:delete, path, headers, &block)
@@ -181,7 +181,7 @@ module Faraday
         #|   String | Regexp | URI::Generic path,
         #|   ?Hash[untyped, untyped]? headers
         #| ) {
-        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> [Integer?, Hash[untyped, untyped]?, untyped]
+        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> Array[untyped]
         #| } -> void
         def options(path, headers = {}, &block)
           new_stub(:options, path, headers, &block)
@@ -232,7 +232,7 @@ module Faraday
         #|   ?Hash[untyped, untyped]? headers,
         #|   ?untyped body
         #| ) {
-        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> [Integer?, Hash[untyped, untyped]?, untyped]
+        #|   (Faraday::Env env, Hash[Symbol, untyped] meta) -> Array[untyped]
         #| } -> Array[Faraday::Adapter::Test::Stub]
         def new_stub(request_method, path, headers = {}, body = nil, &block)
           normalized_path, host =
@@ -275,7 +275,7 @@ module Faraday
         #: String?
         attr_accessor :query
 
-        #: Faraday::Utils::Headers?
+        #: (Faraday::Utils::Headers | Hash[untyped, untyped])?
         attr_accessor :headers
 
         # A String, Proc, Hash or Array to match the body of the request against.
@@ -294,7 +294,7 @@ module Faraday
         # @param host [String, nil]
         # @param path [String, Regexp, nil]
         # @param query [String, nil]
-        # @param headers [Faraday::Utils::Headers, nil]
+        # @param headers [Faraday::Utils::Headers, Hash, nil]
         # @param body [String, Proc, Hash, Array, nil]
         # @param strict_mode [Boolean, nil]
         # @param block [Proc, nil] the response of the stub
@@ -302,7 +302,7 @@ module Faraday
         #|   ?String? host,
         #|   ?(String | Regexp)? path,
         #|   ?String? query,
-        #|   ?Faraday::Utils::Headers? headers,
+        #|   ?(Faraday::Utils::Headers | Hash[untyped, untyped])? headers,
         #|   ?untyped body,
         #|   ?bool? strict_mode,
         #|   ?Proc? block
@@ -397,9 +397,10 @@ module Faraday
         #: (Faraday::Utils::Headers request_headers) -> bool
         def headers_match?(request_headers)
           # Stubs always sets the headers, and a Stub without headers fails here, as before.
-          expected_headers = headers #: as !nil
           if strict_mode
-            headers_with_user_agent = expected_headers.dup.tap do |hs|
+            # Only Headers has +equivalent?+: a plain Hash fails here too, as before.
+            strict_headers = headers #: as Faraday::Utils::Headers
+            headers_with_user_agent = strict_headers.dup.tap do |hs|
               # NOTE: Set User-Agent in case it's not set when creating Stubs.
               #       Users would not want to set Faraday's User-Agent explicitly.
               hs[:user_agent] ||= Connection::USER_AGENT
@@ -407,8 +408,11 @@ module Faraday
             return headers_with_user_agent.equivalent?(request_headers)
           end
 
+          expected_headers = headers #: as !nil
           expected_headers.keys.all? do |key|
-            request_headers[key] == expected_headers[key]
+            # Read again for each key, as before.
+            current_headers = headers #: as !nil
+            request_headers[key] == current_headers[key]
           end
         end
 
@@ -490,15 +494,14 @@ module Faraday
         end
 
         # Stubs always sets the block, and a stub without a block fails here, as before.
-        stub_block = stub.block #: as !nil
-        block_arity = stub_block.arity
-        params = if block_arity >= 0
-                   [env, meta].take(block_arity)
-                 else
-                   [env, meta]
-                 end
-        # Sorbet cannot splat an array whose size it does not know.
-        args = params #: as untyped
+        block_for_arity = stub.block #: as !nil
+        block_arity = block_for_arity.arity
+        # Untyped: Sorbet cannot splat an array whose size it does not know.
+        block_args = if block_arity >= 0
+                       [env, meta].take(block_arity)
+                     else
+                       [env, meta]
+                     end #: as untyped
 
         timeout = request_timeout(:open, env[:request])
         timeout ||= request_timeout(:read, env[:request])
@@ -506,10 +509,10 @@ module Faraday
         status, headers, body =
           if timeout
             ::Timeout.timeout(timeout, Faraday::TimeoutError) do
-              stub_block.call(*args)
+              stub.block.call(*block_args)
             end
           else
-            stub_block.call(*args)
+            stub.block.call(*block_args)
           end
 
         # We need to explicitly pass `reason_phrase = nil` here to avoid keyword args conflicts.
