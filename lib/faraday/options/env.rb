@@ -42,12 +42,13 @@ module Faraday
     SuccessfulStatuses = (200..299) #: Range[Integer] # rubocop:disable Naming/ConstantName
 
     # A Set of HTTP verbs that typically send a body.
-    MethodsWithBodies = Set.new(Faraday::METHODS_WITH_BODY.map(&:to_sym)) #: Set[Symbol]
+    MethodsWithBodies = Set.new(Faraday::METHODS_WITH_BODY.map(&:to_sym)) #: Set[untyped]
 
-    # The writers of +method+, +url+, +request+ and +ssl+ are not +attr_writer+:
-    # in +typed: strict+ Sorbet needs the instance variable to be declared, and
-    # the readers return a type that the variable cannot have on an Env built
-    # by hand, so the writers declare it +untyped+.
+    # The writers of +method+, +url+, +request+ and +ssl+ are written with +def+
+    # to keep their parameter typed. In +typed: strict+ the instance variable
+    # must be declared, and it is declared +untyped+ because it is +nil+ on an
+    # Env built by hand while the reader is not nilable. An +attr_writer+ would
+    # take that type and accept any value.
 
     # @return [Symbol] HTTP method (+:get+, +:post+). Set by the connection, +nil+
     #   on an Env that was built by hand.
