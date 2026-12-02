@@ -42,7 +42,8 @@ You are affected if your code does one of these with an options object or an `en
 | `value.is_a?(Faraday::Options)`           | `value.is_a?(Faraday::OptionsLike)`                |
 
 `==` now compares identity, so two options objects with the same values are no longer equal.
-`Faraday::Request#==` is the exception, see below.
+This also applies to `Faraday::Request#==`: it compares its attributes with `==`, so two requests are equal only when their
+`options` are the same object (or both `nil`).
 
 #### Deprecated, to be removed in Faraday 3.0
 
@@ -107,31 +108,42 @@ These work as before:
   Hash), `url`, `[]` and `[]=` (which read and write headers), and `to_env`
 * `Marshal.dump` and `Marshal.load`. The dump is identical, so a dump made by an older version still loads
 * `==`, `eql?` and `hash`, which compare the six attributes. `options` is compared with `==` too, which is identity
-  for the options classes, so two requests are equal only if they share the same `options` object
-* `to_h` and `Faraday::Request.members`, which are deprecated like on the options classes (use `req.to_h`
-  and `Faraday::Request::MEMBERS`, or the readers). There is no runtime warning yet
+  for the options classes, so two requests are equal only when their `options` are the same object (or both `nil`).
+  Requests built by a connection each get their own `options`, so they are never equal
+* `to_h`, which returns every attribute, `nil` included. It is the replacement for most of the removed methods below
+
+`Faraday::Request.members` still works, but it is deprecated: use `Faraday::Request::MEMBERS`.
+There is no runtime warning yet.
 
 The other `Struct` methods are gone, because nothing in Faraday, its adapters or its documentation uses them:
 
 | Before                                          | After                                                        |
 |-------------------------------------------------|--------------------------------------------------------------|
 | `req.members`                                   | `Faraday::Request::MEMBERS`                                  |
-| `req.to_a`, `req.values`                        | `req.to_h.values`                                            |
-| `req.each`, `req.each_pair`                     | `req.to_h.each`                                              |
-| `req.values_at(:path, :body)`                   | `[req.path, req.body]`                                       |
-| `req.dig(:options, :timeout)`                   | `req.options&.timeout`                                       |
-| `req.size`, `req.length`, `req.select`, `req.filter` | `req.to_h.size`, `req.to_h.select`, ...                 |
-| `req.deconstruct`, `req.deconstruct_keys`, `case req in { http_method: :get }` | `case req.to_h in { http_method: :get }` |
-| `Faraday::Request.new(http_method: :get)` (Ruby 3.2 and later) | `Faraday::Request.new(:get)`                  |
+| `req.to_a`, `req.values`, `req.deconstruct`     | `req.to_h.values`                                            |
+| `req.each`                                      | `req.to_h.each_value`                                        |
+| `req.each_pair`                                 | `req.to_h.each`                                              |
+| `req.values_at(1, 4)` (it takes indexes)        | `req.to_h.values.values_at(1, 4)`, or `[req.path, req.body]` |
+| `req.dig(:params, 'a')`                         | `req.params['a']`                                            |
+| `req.size`, `req.length`                        | `Faraday::Request::MEMBERS.size`                             |
+| `req.select { ... }`, `req.filter { ... }`      | `req.to_h.values.select { ... }`                             |
+| `req.map { ... }` and the other `Enumerable` methods | `req.to_h.values.map { ... }`                           |
+| `req.deconstruct_keys`, `case req in { http_method: :get }` | `case req.to_h in { http_method: :get }`         |
 | `req.is_a?(Struct)`, `req.is_a?(Enumerable)`    | no replacement                                               |
 
+Two of these fail silently, so look for them:
+
+* `case req in { http_method: :get }` no longer matches. It goes to the `else` branch, or raises `NoMatchingPatternError`.
+* On Ruby 3.2 and later, `Faraday::Request.new(http_method: :get)` used to set the HTTP method. Now the keyword
+  arguments are the first positional argument, so `http_method` is the Hash `{ http_method: :get }`.
+  Use `Faraday::Request.new(:get)`.
+
 `inspect` and `to_s` no longer print `#<struct Faraday::Request ...>`.
-`req.to_h` has every attribute, `nil` included, like before.
 
 #### `Faraday::Adapter::Test::Stub`
 
 You get stubs from `stubs.get`, `stubs.post` and the other `Stubs` methods, and they work as before.
-`Stub.new` takes the same seven positional arguments, and the readers, the writers, `==`, `eql?`, `hash` and `to_s`
+`Stub.new` takes the same positional arguments (`host, path, query, headers, body, strict_mode, block`, all optional), and the readers, the writers, `==`, `eql?`, `hash` and `to_s`
 are kept (`Stubs` relies on the equality: one request consumes all the equal stubs). `to_a`, `to_h`, `members`, `each`,
 `values`, `dig`, `[]` and `[]=` and the other `Struct` methods are gone. Use the readers and writers.
 
@@ -139,21 +151,30 @@ are kept (`Stubs` relies on the equality: one request consumes all the equal stu
 
 `Options.from(nil)`, `Options.from(name: 'custom')`, `Options.from('name' => 'custom')` and `Options.from(options)` work
 as before, and so do the readers (which return `request.faraday` and `ActiveSupport::Notifications` when a value is
-not set) and the writers. Like the other options classes, it now follows the rules of `BaseOptions`
-(see above and [Custom Options Classes](https://lostisland.github.io/faraday/#/customization/custom-options)).
+not set), the writers, `to_hash`, `update` and `merge`. Like the other options classes, it now follows the rules of
+`BaseOptions` (see above and [Custom Options Classes](https://lostisland.github.io/faraday/#/customization/custom-options)).
 These are gone:
 
 | Before                                           | After                                                  |
 |--------------------------------------------------|--------------------------------------------------------|
 | `Options.new('custom', instrumenter)`            | `Options.new(name: 'custom', instrumenter: instrumenter)` |
 | `options[:name]`, `options[:name] = 'custom'`    | `options.name`, `options.name = 'custom'`              |
-| `options.fetch(:name, 'x')`, `options.key?(:name)` | `options.name`                                       |
+| `options.fetch(:name, 'x')`, `options.dig(:name)` | `options.name`                                        |
+| `options.key?(:name)` (always true)              | `Faraday::Request::Instrumentation::Options::MEMBERS.include?(:name)` |
 | `options.values_at(:name, :instrumenter)`        | `[options.name, options.instrumenter]`                 |
-| `options.each`, `options.keys`, `options.dig`    | `options.to_hash.each`, `options.to_hash.keys`         |
+| `options.each`                                   | `options.to_hash.each_value`                           |
+| `options.keys`                                   | `options.to_hash.keys`                                 |
 | `options == other`                               | `options.to_hash == other.to_hash`                     |
 | `options.is_a?(Faraday::Options)`                | `options.is_a?(Faraday::OptionsLike)`                  |
 
-The readers no longer store the default in the options when they return it.
+These behave differently:
+
+* `options.to_h` used to return the members as they were set (`{ name: nil, instrumenter: nil }` for new options).
+  It now returns the defaults, like `to_hash`. So it raises `NameError` when ActiveSupport is not loaded and no
+  instrumenter is set, as `to_hash` and `inspect` already did.
+* `Options.from(false)` and `Options.from([])` returned empty options. They now raise `ArgumentError`, like every
+  `BaseOptions` class. `Options.from(nil)` still returns empty options.
+* The readers no longer store the default in the options when they return it.
 
 ## Faraday 2.0
 
