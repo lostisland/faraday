@@ -10,7 +10,7 @@ Faraday.new(42) # error: 7002 for argument `url`
 Faraday.new { |connection| connection.nope(1) } # error: 7003 Method `nope` does not exist on `Faraday::Connection`
 
 # The adapter is a Symbol or a Class
-Faraday.default_adapter = 'net_http' # error: 7002
+Faraday.default_adapter = 'net_http' # error: 7002 Assigning a value to `adapter`
 
 conn = Faraday.new(url: 'http://httpbingo.org')
 

@@ -40,7 +40,6 @@ Style/Documentation:
   Exclude:
     - 'spec/**/*'
     - 'examples/**/*'
-    - 'typecheck/user_check/**/*'
 Style/OneClassPerFile: # the samples are what users write, e.g. two options classes in one file
   Exclude:
     - 'typecheck/user_check/valid/*'

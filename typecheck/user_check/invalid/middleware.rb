@@ -3,6 +3,7 @@
 
 require 'faraday'
 
+# Reads the status of the response
 class StatusMiddleware < Faraday::Middleware
   extend T::Sig
 

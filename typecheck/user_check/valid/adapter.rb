@@ -5,6 +5,21 @@
 
 require 'faraday'
 
+# The client of the fictional backend
+class FlorpClient
+  def initialize(pool_size:)
+    @pool_size = pool_size
+  end
+
+  attr_accessor :some_fancy_florp_http_property
+
+  Reply = Struct.new(:status, :headers, :body)
+
+  def perform(method, url)
+    Reply.new(200, { 'Content-Type' => 'text/plain' }, "#{method} #{url} (pool of #{@pool_size})")
+  end
+end
+
 module Faraday
   class Adapter
     # An adapter for a fictional backend
@@ -12,15 +27,16 @@ module Faraday
       def call(env)
         super
         connection(env) do |conn|
-          puts conn
+          reply = conn.perform(env.method, env.url.to_s)
+          save_response(env, reply.status, reply.body, reply.headers, 'OK')
         end
-        save_response(env, 200, 'body', { 'Content-Type' => 'text/plain' }, 'OK')
         @app.call(env)
       end
 
       def build_connection(_env)
-        @config_block&.call(Object.new)
-        Object.new
+        client = FlorpClient.new(pool_size: @connection_options[:pool_size] || 10)
+        @config_block&.call(client)
+        client
       end
     end
   end
