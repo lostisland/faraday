@@ -1,7 +1,7 @@
 # Custom Options Classes
 
-Faraday's own options classes (`ConnectionOptions`, `RequestOptions`, `SSLOptions`, `ProxyOptions` and `Env`)
-inherit from `Faraday::BaseOptions`. The legacy `Faraday::Options`, a `Struct`, still exists for code that subclasses it,
+Faraday's own options classes (`ConnectionOptions`, `RequestOptions`, `SSLOptions`, `ProxyOptions`, `Env` and
+`Request::Instrumentation::Options`) inherit from `Faraday::BaseOptions`. The legacy `Faraday::Options`, a `Struct`, still exists for code that subclasses it,
 but new options classes should not use it.
 Two building blocks are available for code that defines its own options classes, such as adapters and middleware:
 

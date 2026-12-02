@@ -12,37 +12,66 @@ module Faraday
   #     req.body = 'abc'
   #   end
   #
-  # @!attribute http_method
-  #   @return [Symbol] the HTTP method of the Request
-  # @!attribute path
-  #   @return [URI, String] the path
-  # @!attribute params
-  #   @return [Hash] query parameters
-  # @!attribute headers
-  #   @return [Faraday::Utils::Headers] headers
-  # @!attribute body
-  #   @return [String] body
-  # @!attribute options
-  #   @return [RequestOptions] options
-  Request = Struct.new(:http_method, :path, :params, :headers, :body, :options) do
+  class Request
     extend MiddlewareRegistry
 
-    alias_method :member_get, :[]
-    private :member_get
-    alias_method :member_set, :[]=
-    private :member_set
+    # The attribute names, in the order of {#initialize}.
+    MEMBERS = %i[http_method path params headers body options].freeze
+
+    # @return [Symbol] the HTTP method of the Request
+    attr_accessor :http_method
+
+    # @return [URI, String] the path
+    attr_accessor :path
+
+    # @return [Hash] query parameters
+    attr_reader :params
+
+    # @return [Faraday::Utils::Headers] headers
+    attr_reader :headers
+
+    # @return [String] body
+    attr_accessor :body
+
+    # @return [RequestOptions] options
+    attr_accessor :options
+
+    # All arguments are optional, like the positional arguments of a Struct.
+    #
+    # @param http_method [Symbol, nil]
+    # @param path [URI, String, nil]
+    # @param params [Hash, nil]
+    # @param headers [Hash, nil]
+    # @param body [String, nil]
+    # @param options [RequestOptions, nil]
+    def initialize(http_method = nil, path = nil, params = nil, headers = nil, body = nil, options = nil) # rubocop:disable Metrics/ParameterLists
+      @http_method = http_method
+      @path = path
+      @params = params
+      @headers = headers
+      @body = body
+      @options = options
+    end
+
+    # The attribute names, like +members+ of the Struct that +Request+ used to be.
+    #
+    # @deprecated Slated for removal in Faraday 3.0, use +MEMBERS+ instead.
+    #   There is no runtime warning yet.
+    # @return [Array<Symbol>] a new Array, so the caller can change it
+    def self.members
+      MEMBERS.dup
+    end
 
     # @param request_method [String]
     # @yield [request] for block customization, if block given
     # @yieldparam request [Request]
     # @return [Request]
-    def self.create(request_method)
+    def self.create(request_method, &block)
       new(request_method).tap do |request|
         yield(request) if block_given?
       end
     end
 
-    remove_method :params=
     # Replace params, preserving the existing hash type.
     #
     # @param hash [Hash] new params
@@ -50,11 +79,10 @@ module Faraday
       if params
         params.replace hash
       else
-        member_set(:params, hash)
+        @params = hash
       end
     end
 
-    remove_method :headers=
     # Replace request headers, preserving the existing hash type.
     #
     # @param hash [Hash] new headers
@@ -62,7 +90,7 @@ module Faraday
       if headers
         headers.replace hash
       else
-        member_set(:headers, hash)
+        @headers = hash
       end
     end
 
@@ -128,6 +156,45 @@ module Faraday
     # @return [Env] the Env for this Request
     def to_env(connection)
       Env.for_request(self, connection.build_exclusive_url(path, params), connection)
+    end
+
+    # Compares every attribute, like the Struct that +Request+ used to be.
+    # +options+ is compared with +==+ too, which is identity for the options
+    # classes.
+    #
+    # @param other [Object]
+    # @return [Boolean] true if +other+ is a Request with equal attributes
+    def ==(other)
+      other.instance_of?(self.class) && attributes == other.attributes
+    end
+
+    # @param other [Object]
+    # @return [Boolean] true if +other+ is a Request with +eql?+ attributes
+    def eql?(other)
+      other.instance_of?(self.class) && attributes.eql?(other.attributes)
+    end
+
+    # @return [Integer] a hash code that matches {#eql?}
+    def hash
+      [self.class, attributes].hash
+    end
+
+    # Every attribute and its value, +nil+ included, like +to_h+ of the Struct
+    # that +Request+ used to be. It is not deprecated: a {Request} has no
+    # +to_hash+ to replace it.
+    #
+    # @yield [key, value] optional, returns the pair to use, like +Hash#to_h+
+    # @return [Hash] a Hash with symbol keys
+    def to_h(&block)
+      hash = MEMBERS.to_h { |key| [key, public_send(key)] }
+      block ? hash.to_h(&block) : hash
+    end
+
+    protected
+
+    # @return [Array] the value of each attribute, in the order of {MEMBERS}
+    def attributes
+      [http_method, path, params, headers, body, options]
     end
   end
 end
