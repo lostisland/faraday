@@ -139,9 +139,10 @@ Answer: **no difference found.** Every one of the 164 checks (71 smoke scripts, 
 | REGRESSION | 2 | 2 |
 | Could not install here | 1 | 1 |
 
-- The two regressions are on `main` already, with identical failing tests on both snapshots:
-  - `ruby-openai` 8.3.0: three `#cancel` specs. A POST without a body no longer sends `Content-Length: 0` (commit `95b33b41`, "Stop setting Content-Length in clear_body"), and the gem's recorded requests match on that header.
-  - `ruby_llm` 2.2.3: two specs fail on the snapshot only (a recorded Deepgram request that no longer matches, and a check that depends on it). Cause not investigated beyond "same on `main`".
+- The two `REGRESSION` verdicts are identical on both snapshots and neither comes from the typing work:
+  - `ruby-openai` 8.3.0: three `#cancel` specs. Since commit `95b33b41` on `main` (PR 1749, after the `v2.16.0.beta1` tag, where the suite still passes) Faraday no longer writes `Content-Length: 0` into `env.request_headers` for a request without a body. The adapters still send the header on the wire; only WebMock stops seeing it, and the gem's VCR matcher compares that header. A test-only fix for the gem is prepared (not yet pushed: it needs a fork).
+  - `ruby_llm` 2.2.3: **not a Faraday regression.** Its suite deletes recordings when specs fail, and the harness runs the snapshot side second in the same checkout. With `git checkout -- spec/fixtures && git clean -fd spec/fixtures` before each side, both sides fail the same 293 tests (same on the `v2.16.0.beta1` tag without the reset: the same two artefact failures).
+- Found while checking PR 1749 against RFC 9110: with the Typhoeus adapter and ethon older than 0.19.0, a PATCH without a body now goes out with no `Content-Length` (2.15.1 sent `Content-Length: 0`). Every other adapter tested, and ethon 0.19.0 or newer, still sends exactly one.
 - `datadog` and `danger` flip between runs: their suites depend on the random test order (`danger` specs call `exit`). With a fixed seed (`SPEC_OPTS="--seed N"`) they give the same result on 2.15.1, `main` and `typecheck`.
 - `oauth2`: its suite cannot install in this container (a Rust build step downloads from GitHub with a client that does not trust the session proxy). Its smoke script passes on both snapshots.
 - How it was run, where it differs from the README: Ruby 3.4.13 built with ruby-build (no mise here; a stand-in `mise` outside the repo points at it; `oauth2` on 4.0.10 instead of 4.0.9); test runs without the container's proxy variables; Redis and the ClickHouse stub started for the suites that need them; `libcurl4-openssl-dev` installed; the llhttp manual copy from the notes done. Nothing in faraday-home was edited or committed.
