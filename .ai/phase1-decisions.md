@@ -126,3 +126,22 @@ Follow-ups outside Phase 1 (nothing done; for you to decide):
 | 7.2 | **Aliases and `def_delegators` are untyped for users**: `Connection#use/#request/#response/#adapter/#app/#host/#port/#scheme/#path_prefix`, `Headers#key?/#update/#store`, `ProxyOptions#host`, `NestedParamsEncoder.escape`; `RackBuilder#use/#insert` (forward with `...`). On the locked versions 545 of 620 exported methods and attributes have a signature (452 of 526 public ones). | Documented as a known limit. There is no comment-only way to sign an alias or a delegator. | The same `rbi/` file as 7.1 could type them (the parameter list must be copied exactly), or explicit `def` wrappers (a runtime change). |
 | 7.3 | **Minimum versions.** With Tapioca 0.17.0 and the oldest Sorbet it allows (0.5.11088), users get about 485 of 545 signatures (483 and 487 in two measurements on different trees): the missing ones are all attribute writers (`timeout=`, `verify=`, `Env#status=`...). No false errors. Separately, old Tapioca versions (0.17.0 to 0.19.0) crash on their own with the newest Sorbet. | The docs say Tapioca 0.17 is the first version that exports the signatures and tell users to use a recent Tapioca. The CI check runs the locked versions only. A static guard fails CI if a signature would be exported as `T::Module[...]` (see 4.5). | A second "minimum versions" CI leg: feasible (about 35 s), but needs a second pinned lockfile, a `bigdecimal` workaround on Ruby 4.0, ignoring the tooling gems' RBIs and looser message matching. I judged it too fragile for now. |
 | 7.4 | Should the docs state a minimum Sorbet version? | No: `T::Class[...]` works with every Sorbet that Tapioca 0.17 allows, and the docs sub-agent got the same errors on Sorbet 0.5.11090, 0.5.11222, 0.5.11504 and 0.6.13737. | |
+
+## 8. Ecosystem check (faraday-home `scripts/ecosystem`, run on 2026-12-04)
+
+Question: did the runtime edits of Phase 1 (section 3, the Struct conversions, the `def` writers) break any dependent gem?
+Answer: **no difference found.** Every one of the 164 checks (71 smoke scripts, 93 test suites, 100 gems) gives the same result on a snapshot of `typecheck` (`9e04215`) as on a snapshot of `main` (`3c16e14`): same verdict, same number of tests run, same failing tests. About 45,000 tests of dependent gems ran against the `typecheck` snapshot.
+
+| Verdict (vs Faraday 2.15.1) | `typecheck` | `main` |
+|---|---|---|
+| OK | 138 | 138 |
+| PRE_EXISTING (fails the same way on 2.15.1) | 23 | 23 |
+| REGRESSION | 2 | 2 |
+| Could not install here | 1 | 1 |
+
+- The two regressions are on `main` already, with identical failing tests on both snapshots:
+  - `ruby-openai` 8.3.0: three `#cancel` specs. A POST without a body no longer sends `Content-Length: 0` (commit `95b33b41`, "Stop setting Content-Length in clear_body"), and the gem's recorded requests match on that header.
+  - `ruby_llm` 2.2.3: two specs fail on the snapshot only (a recorded Deepgram request that no longer matches, and a check that depends on it). Cause not investigated beyond "same on `main`".
+- `datadog` and `danger` flip between runs: their suites depend on the random test order (`danger` specs call `exit`). With a fixed seed (`SPEC_OPTS="--seed N"`) they give the same result on 2.15.1, `main` and `typecheck`.
+- `oauth2`: its suite cannot install in this container (a Rust build step downloads from GitHub with a client that does not trust the session proxy). Its smoke script passes on both snapshots.
+- How it was run, where it differs from the README: Ruby 3.4.13 built with ruby-build (no mise here; a stand-in `mise` outside the repo points at it; `oauth2` on 4.0.10 instead of 4.0.9); test runs without the container's proxy variables; Redis and the ClickHouse stub started for the suites that need them; `libcurl4-openssl-dev` installed; the llhttp manual copy from the notes done. Nothing in faraday-home was edited or committed.
