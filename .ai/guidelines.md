@@ -64,6 +64,11 @@ Specs under `spec/integration/` exercise the Options classes (`RequestOptions`, 
 - The agent gets read-only permissions and writes to GitHub only through `safe-outputs`. Keep the allowed outputs and their `max` as narrow as the task needs.
 - Most pull requests come from forks, whose `pull_request` runs get no secrets, so PR workflows use a comment command (`/review`) that maintainers trigger.
 
+## Faraday 3.0 Planning
+- The plan for Faraday 3.0 is in `docs/v3/`: `README.md` (goals, workstreams, how the maintainers work together), `decisions.md` (every decision and its outcome) and `breaking-changes.md` (every candidate breaking change). Read them before any work on 3.0.
+- Never settle a decision whose status is `Open` or `Proposed`: stop and name its ID. You may add a decision or a candidate breaking change as a new row.
+- A pull request that breaks compatibility updates its row in `breaking-changes.md` and the "Faraday 3.0" section of `UPGRADING.md`.
+
 ## Contribution Workflow
 - Follow branch naming and PR guidelines from CONTRIBUTING.md.
 - All new features and bugfixes must include relevant tests and documentation.
