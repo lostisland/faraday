@@ -15,7 +15,7 @@ module Faraday
   #
   class Connection
     # A Set of allowed HTTP verbs.
-    METHODS = Set.new %i[get post put delete head patch options trace] #: Set[untyped]
+    METHODS = Set.new %i[get post put delete head patch options trace] #: Set[Symbol]
     # The value of the User-Agent header that a connection sends by default.
     USER_AGENT = "Faraday v#{VERSION}".freeze #: String
 

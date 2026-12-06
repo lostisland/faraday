@@ -166,9 +166,12 @@ Some types are looser than the code, or stricter than you may expect.
   `URI::Generic` (`URI::HTTP` and the other classes of the standard library).
   An object of another URI class, such as `Addressable::URI`, is reported by the type check when Sorbet knows its type,
   although Faraday accepts it. Call `to_s` on it to pass the check.
-* **`Response#headers` is `Hash[untyped, untyped]`.** The keys are `String`s.
-  The headers of a finished response are a `Faraday::Utils::Headers`, which also finds a header by its `Symbol`.
-  A response that is not finished has an empty `Hash`.
+* **Headers have `String` keys and `untyped` values.** `Response#headers`, `Request#headers`, `Connection#headers` and the
+  headers of an `Env` are a `Faraday::Utils::Headers`. Its own lookups (`[]`, `[]=`, `fetch`, `key?`, `delete`, `dig`) also
+  take a `Symbol`, as in `response.headers[:content_type]`. The methods it inherits from `Hash` as they are, such as
+  `values_at`, only find the exact `String`, so the type check reports a `Symbol` there.
+* **Constants have no element types.** Tapioca exports a constant such as `Faraday::Connection::METHODS` as a plain `Set`,
+  whatever Faraday's source says, so `METHODS.include?('get')` is not reported.
 * **`Error#response` and `Middleware#options` are `untyped`.** Both can hold more than one kind of object.
 * **The block of a stub in the test adapter returns `Array[untyped]`**: the status, the headers and the body.
 * **Some methods are exported without a signature.** Calls to them are not checked, so they never give a false error.

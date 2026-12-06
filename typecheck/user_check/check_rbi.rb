@@ -14,7 +14,7 @@
 #
 # Add a line to SIGNATURES when you add a kind of signature that the export could lose (a class
 # method, an attribute, a block, an overload, a constructor of `instance`...). The patterns match
-# the `sig { ... }` Tapioca writes, in the RBI notation.
+# the `sig { ... }` Tapioca writes, in the RBI notation. Fixed type members go in TYPE_MEMBERS.
 
 require 'rbi'
 
@@ -40,6 +40,7 @@ SIGNATURES = {
                                   'returns(::Faraday::Response)'],
   '::Faraday::Connection#post' => ['body: T.untyped', 'returns(::Faraday::Response)'],
   '::Faraday::Response#status' => ['returns(T.nilable(::Integer))'],
+  '::Faraday::Response#headers' => ['returns(Faraday::Utils::Headers)'],
   '::Faraday::Response#success?' => ['returns(T::Boolean)'],
   '::Faraday::Request#options' => ['returns(::Faraday::RequestOptions)'],
   '::Faraday::Middleware#call' => ['params(env: ::Faraday::Env)', 'returns(::Faraday::Response)'],
@@ -52,6 +53,13 @@ SIGNATURES = {
                                             'env: ::Faraday::Env, meta: T::Hash[::Symbol, T.untyped]'],
   '::Faraday::Utils::Headers#[]=' => ['params('],
   '::Faraday::Utils::ParamsHash#to_query' => ['returns(::String)']
+}.freeze
+
+# type member (as the RBI index names it) => what the RBI must say about it. A class that fixes the
+# type members of its generic parent (`#: [K = String, V = untyped]`) is not generic for users.
+TYPE_MEMBERS = {
+  '::Faraday::Utils::Headers::K' => 'type_member { { fixed: String } }',
+  '::Faraday::Utils::Headers::V' => 'type_member { { fixed: T.untyped } }'
 }.freeze
 
 # The floor of how many methods have a `sig` in the RBI, so that a total loss of the export
@@ -69,6 +77,12 @@ problems = SIGNATURES.filter_map do |name, parts|
   elsif sigs.none? { |sig| parts.all? { |part| sig.include?(part) } }
     "#{name} should have a signature with #{parts.map { |part| "`#{part}`" }.join(', ')}, it has #{sigs.join(' and ')}"
   end
+end
+problems += TYPE_MEMBERS.filter_map do |name, value|
+  found = index[name].grep(RBI::TypeMember).map(&:value)
+  next if found == [value]
+
+  "#{name} should be `#{value}` in the RBI, it is #{found.empty? ? 'missing' : found.join(' and ')}"
 end
 rbi_lines = File.readlines(rbi_path, chomp: true, encoding: 'UTF-8')
 

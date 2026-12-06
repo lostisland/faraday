@@ -7,6 +7,7 @@ module Faraday
     # when set.
     #
     # Adapted from Rack::Utils::HeaderHash
+    #: [K = String, V = untyped]
     class Headers < ::Hash
       #: (untyped value) -> instance
       def self.from(value)
@@ -235,8 +236,10 @@ module Faraday
   end
 end
 
-# This file stays at +typed: true+. Headers is a subclass of Hash, so +typed: strict+ asks it to
-# re-declare the type members of Hash (error 5036), which would make Headers generic for users.
-# It also has methods that cannot be signed, which strict mode requires (error 7017): +fetch+
-# forwards with +...+ (error 3552), and +delete_if+, +keep_if+, +reject!+ and +select!+ call
-# +super+ without a block, which the signatures of Hash do not allow (error 7002).
+# This file stays at +typed: true+. Headers fixes the key and value types of Hash (+K+ and +V+), so
+# users see String keys and still write +Faraday::Utils::Headers+ without type arguments.
+# +typed: strict+ asks for the third type member too (+Elem+, error 5036), and Tapioca 0.20.0
+# writes a broken RBI for +Elem = [String, untyped]+. Strict mode also requires a signature on
+# every method (error 7017), and some cannot have one: +fetch+ forwards with +...+ (error 3552),
+# and +delete_if+, +keep_if+, +reject!+ and +select!+ call +super+ without a block, which the
+# signatures of Hash do not allow (error 7002).
