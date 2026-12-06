@@ -6,6 +6,7 @@ require 'forwardable'
 module Faraday
   # Response represents an HTTP response from making an HTTP request.
   class Response
+    # Not used by Faraday any more: kept for code that reopens this class and calls +def_delegator+.
     extend Forwardable
     extend MiddlewareRegistry
 
@@ -45,7 +46,12 @@ module Faraday
       end
     end
 
-    def_delegator :headers, :[]
+    # @param key [String, Symbol] the name of a header, in any case
+    # @return [String, nil] the value of the header
+    #: (Object key) -> untyped
+    def [](key)
+      headers[key]
+    end
 
     # Statusless middleware may write response bodies through `Env#body`; keep
     # that representation working while preferring an explicit response body.

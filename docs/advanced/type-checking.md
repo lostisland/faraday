@@ -174,14 +174,13 @@ Some types are looser than the code, or stricter than you may expect.
   whatever Faraday's source says, so `METHODS.include?('get')` is not reported.
 * **`Error#response` and `Middleware#options` are `untyped`.** Both can hold more than one kind of object.
 * **The block of a stub in the test adapter returns `Array[untyped]`**: the status, the headers and the body.
-* **Some methods are exported without a signature.** Calls to them are not checked, so they never give a false error.
-  These are the module functions of `Faraday::Utils` (`Faraday::Utils.parse_query` and the others);
-  the methods that Faraday defines as aliases or delegators (`Connection#use`, `#request`, `#response`, `#adapter`, `#host`,
-  `#port`, `#scheme`, `#path_prefix`, `Response#[]`, `ProxyOptions#host`, `Utils::Headers#key?`, `#update` and `#store`);
-  and the `RackBuilder` methods that pass their arguments on (`use`, `request`, `response`, `insert` and the like).
+* **A few methods are exported without a signature.** Calls to them are not checked, so they never give a false error.
+  These are the `RackBuilder` methods that pass their arguments on (`use`, `request`, `response`, `insert`, `insert_before`,
+  `insert_after` and `swap`; the same methods on a connection, such as `conn.use`, are typed);
+  `fetch`, `delete_if`, `keep_if`, `select!`, `filter!` and `reject!` of `Utils::Headers`, and `fetch` of `Utils::ParamsHash`;
+  and the logger methods of `Logging::Formatter` (`debug`, `info`, `warn`, `error` and `fatal`).
 * **With Tapioca 0.17.0 and the oldest Sorbet it allows, the writers of attributes have no signature.**
-  The writers are methods such as `timeout=`, `verify=` and `Env#status=`.
-  We measured 487 signatures, against 545 with Sorbet 0.6.13737 and Tapioca 0.20.0.
+  The writers are methods such as `timeout=`, `verify=` and `Env#status=`: about 60 methods.
 * **Sorbet's support for RBS comments is experimental.** Faraday uses it in its own source, so a change in how Sorbet reads
   them can need a change in Faraday. It doesn't affect you as a user, because Tapioca makes plain Sorbet signatures from them.
 

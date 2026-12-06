@@ -227,4 +227,30 @@ RSpec.describe Faraday::ProxyOptions do
     expect(proxy.user).to eq('a+b')
     expect(proxy.password).to eq('pw+d+')
   end
+
+  describe 'the parts of the uri' do
+    subject(:proxy) { described_class.from('http://user:pass@example.org:8080/path') }
+
+    it 'reads them from the uri' do
+      expect(proxy.scheme).to eq('http')
+      expect(proxy.host).to eq('example.org')
+      expect(proxy.port).to eq(8080)
+      expect(proxy.path).to eq('/path')
+    end
+
+    it 'writes them to the uri' do
+      proxy.scheme = 'https'
+      proxy.host = 'proxy.example.org'
+      proxy.port = '3128'
+      proxy.path = '/other'
+
+      expect([proxy.scheme, proxy.host, proxy.port, proxy.path]).to eq(['https', 'proxy.example.org', 3128, '/other'])
+      expect(proxy.uri.host).to eq('proxy.example.org')
+    end
+
+    it 'raises NoMethodError without a uri' do
+      expect { described_class.new.host }.to raise_error(NoMethodError)
+      expect { described_class.new.host = 'example.org' }.to raise_error(NoMethodError)
+    end
+  end
 end

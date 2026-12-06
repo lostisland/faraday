@@ -139,9 +139,70 @@ module Faraday
       @headers.replace hash
     end
 
+    # Not used by Faraday any more: kept for code that reopens this class and calls +def_delegator+.
     extend Forwardable
 
-    def_delegators :builder, :use, :request, :response, :adapter, :app
+    # Adds a middleware to the stack, see {RackBuilder#use}.
+    #
+    # @param klass [Class, String, Symbol] the middleware class, its name, or a Symbol registered
+    #   with {Faraday::Middleware.register_middleware}
+    # @param args [Array<Object>] the arguments for +klass.new+, after the app
+    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
+    # @yield the block for +klass.new+, whatever it expects
+    #: ((Class[untyped] | String | Symbol) klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> untyped
+    def use(klass, *args, **kwargs, &block)
+      # Untyped, here and in the next three methods: Sorbet rejects a splat after another
+      # argument (error 7019).
+      stack = builder #: untyped
+      stack.use(klass, *args, **kwargs, &block)
+    end
+
+    # Adds a request middleware to the stack, see {RackBuilder#request}.
+    #
+    # @param key [Symbol] a Symbol registered with {Faraday::Request.register_middleware}
+    # @param args [Array<Object>] the arguments for the middleware class, after the app
+    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for the middleware class
+    # @yield the block for the middleware class, whatever it expects
+    #: (Symbol key, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> untyped
+    def request(key, *args, **kwargs, &block)
+      stack = builder #: untyped
+      stack.request(key, *args, **kwargs, &block)
+    end
+
+    # Adds a response middleware to the stack, see {RackBuilder#response}.
+    #
+    # @param key [Symbol] a Symbol registered with {Faraday::Response.register_middleware}
+    # @param args [Array<Object>] the arguments for the middleware class, after the app
+    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for the middleware class
+    # @yield the block for the middleware class, whatever it expects
+    #: (Symbol key, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> untyped
+    def response(key, *args, **kwargs, &block)
+      stack = builder #: untyped
+      stack.response(key, *args, **kwargs, &block)
+    end
+
+    # Sets the adapter of the stack, or returns it when called without arguments, see
+    # {RackBuilder#adapter}.
+    #
+    # @param klass [Class, String, Symbol, nil] the adapter class, its name, or a Symbol registered
+    #   with {Faraday::Adapter.register_middleware}. Without it, the current adapter is returned.
+    # @param args [Array<Object>] the arguments for +klass.new+, after the app
+    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
+    # @yield the configuration block for +klass.new+, whatever the adapter expects
+    # @return [RackBuilder::Handler, nil] the adapter, if there is one
+    #: (
+    #|   ?(Class[untyped] | String | Symbol)? klass, *untyped args, **untyped kwargs
+    #| ) ?{ (untyped) -> untyped } -> RackBuilder::Handler?
+    def adapter(klass = RackBuilder::NO_ARGUMENT, *args, **kwargs, &block)
+      stack = builder #: untyped
+      stack.adapter(klass, *args, **kwargs, &block)
+    end
+
+    # @return [#call] the app of the stack, see {RackBuilder#app}
+    #: -> untyped
+    def app
+      builder.app
+    end
 
     # Closes the underlying resources and/or connections. In the case of
     # persistent connections, this closes all currently open connections
@@ -440,8 +501,50 @@ module Faraday
       @proxy = new_value ? ProxyOptions.from(new_value) : nil
     end
 
-    def_delegators :url_prefix, :scheme, :scheme=, :host, :host=, :port, :port=
-    def_delegator :url_prefix, :path, :path_prefix
+    # @return [String, nil] the scheme of {#url_prefix}
+    #: -> String?
+    def scheme
+      url_prefix.scheme
+    end
+
+    # @param scheme [String, nil] the new scheme of {#url_prefix}
+    #: (String? scheme) -> void
+    def scheme=(scheme)
+      url_prefix.scheme = scheme
+    end
+
+    # @return [String, nil] the host of {#url_prefix}
+    #: -> String?
+    def host
+      url_prefix.host
+    end
+
+    # @param host [String, nil] the new host of {#url_prefix}
+    #: (String? host) -> void
+    def host=(host)
+      url_prefix.host = host
+    end
+
+    # @return [Integer, nil] the port of {#url_prefix}
+    #: -> Integer?
+    def port
+      url_prefix.port
+    end
+
+    # @param port [Integer, String, nil] the new port of {#url_prefix}
+    #: ((Integer | String)? port) -> void
+    def port=(port)
+      # Sorbet's signature of URI::Generic#port= only takes an Integer, URI also takes a String.
+      uri = url_prefix #: untyped
+      uri.port = port
+    end
+
+    # @return [String] the path of {#url_prefix}
+    #: -> String
+    def path_prefix
+      # nil only for an opaque URI (mailto:), which a connection never has.
+      url_prefix.path #: as !nil
+    end
 
     # Parses the given URL with URI and stores the individual
     # components in this connection. These components serve as defaults for

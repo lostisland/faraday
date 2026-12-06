@@ -52,6 +52,11 @@ SIGNATURES = {
   '::Faraday::Adapter::Test::Stubs#get' => ['path: T.any(::Regexp, ::String, ::URI::Generic)',
                                             'env: ::Faraday::Env, meta: T::Hash[::Symbol, T.untyped]'],
   '::Faraday::Utils::Headers#[]=' => ['params('],
+  '::Faraday::Utils::Headers#key?' => ['params(key: ::Object)', 'returns(T::Boolean)'],
+  '::Faraday::Utils#escape' => ['params(str: ::Object)', 'returns(::String)'],
+  '::Faraday::Connection#use' => ['klass: T.any(::String, ::Symbol, T::Class[T.untyped])'],
+  '::Faraday::Connection#host' => ['returns(T.nilable(::String))'],
+  '::Faraday::Response#[]' => ['params(key: ::Object)'],
   '::Faraday::Utils::ParamsHash#to_query' => ['returns(::String)']
 }.freeze
 
@@ -64,7 +69,7 @@ TYPE_MEMBERS = {
 
 # The floor of how many methods have a `sig` in the RBI, so that a total loss of the export
 # fails even if SIGNATURES is out of date. Raise it when signatures are added.
-MIN_SIGNATURES = 500
+MIN_SIGNATURES = 540
 
 index = RBI::Index.index(RBI::Parser.parse_file(rbi_path))
 methods = index.keys.flat_map { |name| index[name] }.grep(RBI::Method)

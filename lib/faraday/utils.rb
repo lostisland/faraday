@@ -9,7 +9,10 @@ module Faraday
   # Utils contains various static helper methods.
   # @requires_ancestor: Kernel
   module Utils
-    module_function
+    # The methods are instance methods of the module, and the module extends itself, so that
+    # +Faraday::Utils.escape+ and the others carry their signature to users: Tapioca exports the
+    # copies that +module_function+ makes without one.
+    extend self # rubocop:disable Style/ModuleFunction
 
     # @param params [nil, Array, #to_hash] parameters to be encoded
     # @return [String, nil] the query string, nil if +params+ is nil
