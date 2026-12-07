@@ -22,6 +22,7 @@ module Faraday
   # other Hash values, and {#merge} and {#merge!} replace them instead of
   # merging them. The writers and {#[]=} keep the assigned value as it is.
   class Env < BaseOptions
+    # Not used by Faraday any more: kept for code that reopens this class and calls +def_delegator+.
     extend Forwardable
 
     MEMBERS = %i[
@@ -157,7 +158,11 @@ module Faraday
     #: untyped
     attr_accessor :response_body
 
-    def_delegators :request, :params_encoder
+    # @return [#encode, #decode, nil] the params encoder of the request options
+    #: -> untyped
+    def params_encoder
+      request.params_encoder
+    end
 
     # Builds a new Env from a Hash or from another Env.
     #

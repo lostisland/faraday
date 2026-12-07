@@ -6,9 +6,20 @@ module Faraday
   # the parameter multiple times.
   module FlatParamsEncoder
     class << self
+      # Not used by Faraday any more: kept for code that reopens this module and calls +def_delegator+.
       extend Forwardable
 
-      def_delegators :'Faraday::Utils', :escape, :unescape
+      # @return [String] +str+ escaped by {Faraday::Utils.escape}
+      #: (Object str) -> String
+      def escape(str)
+        Faraday::Utils.escape(str)
+      end
+
+      # @return [String] +str+ unescaped by {Faraday::Utils.unescape}
+      #: (Object str) -> String
+      def unescape(str)
+        Faraday::Utils.unescape(str)
+      end
     end
 
     # Encode converts the given param into a URI querystring. Keys and values

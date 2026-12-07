@@ -136,8 +136,23 @@ RSpec.describe Faraday::ProxyOptions do
       expect(options.uri.to_s).to eq('https://proxy.example.org:9090/other')
     end
 
-    it 'raises without a uri' do
-      expect { described_class.new.host }.to raise_error(NoMethodError)
+    it 'writes a port given as a String' do
+      options.port = '3128'
+      expect(options.port).to eq(3128)
+    end
+
+    it 'reads nil without a uri, like #user and #password' do
+      options = described_class.from('')
+
+      expect([options.uri, options.scheme, options.host, options.port, options.path]).to all(be_nil)
+      expect([options.user, options.password]).to all(be_nil)
+    end
+
+    it 'cannot write without a uri' do
+      options = described_class.from('')
+
+      expect { options.host = 'example.org' }.to raise_error(NoMethodError)
+      expect { options.port = 8080 }.to raise_error(NoMethodError)
     end
   end
 

@@ -69,7 +69,11 @@ module Faraday
         super
       end
 
-      alias store []=
+      # Like +[]=+, with its return value (+self[key] = val+ would return +val+).
+      #: (Object key, untyped val) -> untyped
+      def store(key, val)
+        self.[]=(key, val)
+      end
 
       # This stays untyped on purpose. Sorbet cannot read a signature for a method that forwards
       # its arguments with +...+ (error 3552). The alternative, +fetch(key, *args, &block)+ with
@@ -138,9 +142,20 @@ module Faraday
         @names.include? KeyMap[key].downcase
       end
 
-      alias has_key? include?
-      alias member? include?
-      alias key? include?
+      #: (Object key) -> bool
+      def has_key?(key) # rubocop:disable Naming/PredicatePrefix
+        include?(key)
+      end
+
+      #: (Object key) -> bool
+      def member?(key)
+        include?(key)
+      end
+
+      #: (Object key) -> bool
+      def key?(key)
+        include?(key)
+      end
 
       # Compares header names case-insensitively, as HTTP does, and header
       # values exactly. Plain Hash keys, including symbols such as
@@ -161,7 +176,10 @@ module Faraday
         self
       end
 
-      alias update merge!
+      #: (untyped other) -> self
+      def update(other)
+        merge!(other)
+      end
 
       #: (untyped other) -> self
       def merge(other)

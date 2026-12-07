@@ -13,6 +13,7 @@ module Faraday
   #   ProxyOptions.new(uri: 'http://proxy.example.org', user: 'user')
   class ProxyOptions < BaseOptions
     include StructCompat
+    # Not used by Faraday any more: kept for code that reopens this class and calls +def_delegator+.
     extend Forwardable
 
     MEMBERS = %i[uri user password].freeze
@@ -36,8 +37,66 @@ module Faraday
     #: String?
     attr_writer :password
 
-    def_delegators :uri, :scheme, :scheme=, :host, :host=, :port, :port=,
-                   :path, :path=
+    # The readers below return a part of the {#uri}, and +nil+ when there is no uri (a
+    # ProxyOptions built from an empty String or without a +:uri+), like {#user} and {#password}.
+    # The writers need a uri to write to: without one they raise NoMethodError.
+
+    # @return [String, nil] the scheme of the {#uri}, +nil+ when it has none or there is no uri
+    #: -> String?
+    def scheme
+      uri&.scheme
+    end
+
+    # @param scheme [String, nil] the new scheme of the {#uri}
+    # @raise [NoMethodError] when there is no uri
+    #: (String? scheme) -> void
+    def scheme=(scheme)
+      proxy_uri = uri #: as !nil
+      proxy_uri.scheme = scheme
+    end
+
+    # @return [String, nil] the host of the {#uri}, +nil+ when it has none or there is no uri
+    #: -> String?
+    def host
+      uri&.host
+    end
+
+    # @param host [String, nil] the new host of the {#uri}
+    # @raise [NoMethodError] when there is no uri
+    #: (String? host) -> void
+    def host=(host)
+      proxy_uri = uri #: as !nil
+      proxy_uri.host = host
+    end
+
+    # @return [Integer, nil] the port of the {#uri}, +nil+ when it has none or there is no uri
+    #: -> Integer?
+    def port
+      uri&.port
+    end
+
+    # @param port [Integer, String, nil] the new port of the {#uri}
+    # @raise [NoMethodError] when there is no uri
+    #: ((Integer | String)? port) -> void
+    def port=(port)
+      # Untyped: Sorbet's signature of URI::Generic#port= only takes an Integer, URI also takes a String.
+      proxy_uri = uri #: untyped
+      proxy_uri.port = port
+    end
+
+    # @return [String, nil] the path of the {#uri}, +nil+ when it has none or there is no uri
+    #: -> String?
+    def path
+      uri&.path
+    end
+
+    # @param path [String, nil] the new path of the {#uri}
+    # @raise [NoMethodError] when there is no uri
+    #: (String? path) -> void
+    def path=(path)
+      proxy_uri = uri #: as !nil
+      proxy_uri.path = path
+    end
 
     class << self
       # Create new instance from a URL, URI, hash or existing instance.
