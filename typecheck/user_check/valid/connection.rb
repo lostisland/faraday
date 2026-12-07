@@ -60,6 +60,12 @@ puts 'ok' if status && status >= 200 && status < 300
 puts posted.success?
 puts posted.reason_phrase.inspect
 puts posted.headers['Content-Type']
+# Headers are found by Symbol and in any case, and their names are Strings
+puts posted.headers[:content_type]
+puts posted.headers.fetch(:content_type, 'text/plain')
+puts posted.headers.key?(:content_type)
+posted.headers.each_key { |name| puts name.downcase }
+puts posted.headers.to_h.keys.map(&:downcase)
 puts posted.body.to_s.length
 puts posted.url&.host
 puts posted.env.url.host

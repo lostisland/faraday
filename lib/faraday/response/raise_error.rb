@@ -22,7 +22,7 @@ module Faraday
         409 => Faraday::ConflictError,
         422 => Faraday::UnprocessableContentError,
         429 => Faraday::TooManyRequestsError
-      }.freeze #: Hash[untyped, untyped]
+      }.freeze #: Hash[Integer, Class[Faraday::ClientError]]
       # rubocop:enable Naming/ConstantName
 
       # The default options of the middleware.
@@ -43,7 +43,7 @@ module Faraday
 
         case env[:status]
         when *ClientErrorStatusesWithCustomExceptions.keys
-          raise ClientErrorStatusesWithCustomExceptions[env[:status]], response_values(env)
+          raise ClientErrorStatusesWithCustomExceptions.fetch(env[:status]), response_values(env)
         when 407
           # mimic the behavior that we get with proxy requests with HTTPS
           msg = %(407 "Proxy Authentication Required")

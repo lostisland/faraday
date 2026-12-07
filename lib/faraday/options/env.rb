@@ -39,12 +39,12 @@ module Faraday
     # The names are public API, so they keep the CamelCase of the legacy Struct.
     ContentLength = 'Content-Length' # rubocop:disable Naming/ConstantName
     # Statuses of responses that never have a body.
-    StatusesWithoutBody = Set.new([204, 304]) #: Set[untyped]
+    StatusesWithoutBody = Set.new([204, 304]) #: Set[Integer]
     # Statuses that {#success?} takes as a success.
     SuccessfulStatuses = (200..299) #: Range[Integer] # rubocop:disable Naming/ConstantName
 
     # A Set of HTTP verbs that typically send a body.
-    MethodsWithBodies = Set.new(Faraday::METHODS_WITH_BODY.map(&:to_sym)) #: Set[untyped]
+    MethodsWithBodies = Set.new(Faraday::METHODS_WITH_BODY.map(&:to_sym)) #: Set[Symbol]
 
     # The writers of +method+, +url+, +request+ and +ssl+ are written with +def+
     # to keep their parameter typed. In +typed: strict+ the instance variable
@@ -284,10 +284,11 @@ module Faraday
     end
 
     # @return [Boolean] true if the status isn't in the set of
-    #   {StatusesWithoutBody}.
+    #   {StatusesWithoutBody}, or if there is no status yet.
     #: -> bool
     def parse_body?
-      !StatusesWithoutBody.include?(status)
+      status = self.status
+      status.nil? || !StatusesWithoutBody.include?(status)
     end
 
     # @return [Boolean] true if there is a parallel_manager
