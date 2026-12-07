@@ -39,6 +39,11 @@ $ bundle exec rake
 
 # Check code style
 $ bundle exec rubocop
+
+# Check the API docs (see "API Documentation" below)
+$ bundle exec yard-junk --path lib
+$ bundle exec yard doc --fail-on-warning
+$ bundle exec ruby yard/check.rb
 ```
 
 
@@ -112,6 +117,8 @@ Every file in `lib/` starts with a `# typed:` sigil, and signatures are comments
 A signature is a promise to the users of Faraday: describe what the code accepts and returns, and be wider when in doubt.
 The rules for choosing types, for `typed: strict` and for casts are in [`.ai/guidelines.md`](../.ai/guidelines.md),
 under "Type Checking". Read them before you write a signature.
+
+The API docs show the signature in a "Signature" section of the method, see [API Documentation](#api-documentation).
 
 A pull request that makes a signature stricter, even though the code already behaved that way, should say so in its
 description, so that it can be listed in the release notes. Faraday follows SemVer for what the code does at runtime,
@@ -233,6 +240,33 @@ We encourage adapters that:
 1. have features not present in included adapters.
 
 
+### API Documentation
+
+The API docs on [rubydoc.info][apidoc] are made by [YARD](https://yardoc.org) from the comments in `lib/`.
+Document every public method with a description and YARD tags (`@param`, `@return`, `@yield`, `@example`...),
+and keep the tags next to the type signature: YARD shows the descriptions of the tags, and the signature is
+the type that Sorbet checks.
+
+YARD doesn't understand the RBS comments (`#:` and `#|`) by itself.
+`.yardopts` loads [`yard/rbs_comments.rb`](../yard/rbs_comments.rb), which takes the signature out of the
+description and shows it in a "Signature" section, with links to the Faraday classes it names.
+Nothing else is needed when you write a signature.
+
+```bash
+# Build the docs in doc/, then open doc/index.html
+$ bundle exec yard doc
+
+# The checks of the CI workflow: tags that YARD can't read, warnings
+# (e.g. a link to an unknown method), and the signatures in the docs
+$ bundle exec yard-junk --path lib
+$ bundle exec yard doc --fail-on-warning
+$ bundle exec ruby yard/check.rb
+```
+
+`yard/check.rb` fails when a signature shows up in a description, or a method with a signature has no
+"Signature" section.
+
+
 ### Changes to the Faraday Docs
 
 The Faraday Docs are included in the Faraday repository, under the `/docs` folder and deployed to [GitHub Pages][website].
@@ -241,6 +275,7 @@ You can find more information in the [Faraday Docs README][docs], including how 
 
 
 [semver]:               https://semver.org/
+[apidoc]:               https://www.rubydoc.info/github/lostisland/faraday
 [changelog]:            https://github.com/lostisland/faraday/releases
 [typechecking]:         https://lostisland.github.io/faraday/#/advanced/type-checking
 [semver-signatures]:    https://lostisland.github.io/faraday/#/advanced/type-checking?id=semver-and-signatures
