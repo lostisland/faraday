@@ -82,8 +82,8 @@ module Faraday
       NestedParamsEncoder.decode(query)
     end
 
-    # @return [#encode, #decode] the encoder used when a request does not set its own
-    #: -> untyped
+    # @return [Faraday::ParamsEncoder] the encoder used when a request does not set its own
+    #: -> (ParamsEncoder & Object)
     def default_params_encoder
       @default_params_encoder ||= NestedParamsEncoder #: untyped
     end
@@ -96,6 +96,7 @@ module Faraday
     end
 
     class << self
+      # Any object with +encode+ and +decode+: it does not have to be a {ParamsEncoder}.
       # @return [#encode, #decode]
       #: untyped
       attr_writer :default_params_encoder

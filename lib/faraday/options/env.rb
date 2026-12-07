@@ -158,8 +158,8 @@ module Faraday
     #: untyped
     attr_accessor :response_body
 
-    # @return [#encode, #decode, nil] the params encoder of the request options
-    #: -> untyped
+    # @return [Faraday::ParamsEncoder, nil] the params encoder of the request options
+    #: -> (ParamsEncoder & Object)?
     def params_encoder
       request.params_encoder
     end

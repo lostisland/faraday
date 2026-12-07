@@ -12,6 +12,27 @@ RSpec.describe Faraday::RequestOptions do
     )
   end
 
+  describe 'params_encoder' do
+    let(:encoder) { Object.new }
+
+    it 'accepts any object, through the writer and the other ways to set a member' do
+      options.params_encoder = encoder
+      expect(options.params_encoder).to be(encoder)
+      expect(described_class.new(params_encoder: encoder).params_encoder).to be(encoder)
+      expect(described_class.from(params_encoder: encoder)[:params_encoder]).to be(encoder)
+      expect(options.merge(params_encoder: Faraday::FlatParamsEncoder).params_encoder).to eq(Faraday::FlatParamsEncoder)
+      expect(options.deep_dup.params_encoder).to be(encoder)
+      expect(options.to_hash).to eq(params_encoder: encoder)
+    end
+
+    it 'is nil until it is set, and can be set back to nil' do
+      expect(options.params_encoder).to be_nil
+      options.params_encoder = encoder
+      options.params_encoder = nil
+      expect(options.params_encoder).to be_nil
+    end
+  end
+
   describe 'proxy' do
     let(:proxy_url) { 'http://user:pass@proxy.example.org' }
 

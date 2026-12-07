@@ -382,7 +382,9 @@ module Faraday
         #: (Faraday::Env env) -> bool
         def params_match?(env)
           request_params = env[:params]
-          params = env.params_encoder.decode(query) || {}
+          # Not nil: {Test#call} sets the default encoder before it looks for a stub.
+          encoder = env.params_encoder #: as !nil
+          params = encoder.decode(query) || {}
 
           if strict_mode
             return Set.new(params) == Set.new(request_params)
@@ -485,8 +487,8 @@ module Faraday
       def call(env)
         super
 
-        env.request.params_encoder ||= Faraday::Utils.default_params_encoder
-        env[:params] = env.params_encoder.decode(env[:url].query) || {}
+        encoder = (env.request.params_encoder ||= Faraday::Utils.default_params_encoder)
+        env[:params] = encoder.decode(env[:url].query) || {}
         stub, meta = stubs.match(env)
 
         unless stub

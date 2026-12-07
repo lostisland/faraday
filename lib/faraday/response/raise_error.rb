@@ -98,8 +98,8 @@ module Faraday
       # @return [Object] what the params encoder returns, +nil+ if the URL has no query
       #: (Faraday::Env env) -> untyped
       def query_params(env)
-        env.request.params_encoder ||= Faraday::Utils.default_params_encoder
-        env.params_encoder.decode(env.url.query)
+        encoder = (env.request.params_encoder ||= Faraday::Utils.default_params_encoder)
+        encoder.decode(env.url.query)
       end
     end
   end

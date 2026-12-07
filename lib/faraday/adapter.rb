@@ -6,6 +6,7 @@ module Faraday
   # responsible for fulfilling a Faraday request.
   class Adapter
     extend MiddlewareRegistry
+    include App
 
     CONTENT_LENGTH = 'Content-Length'
 
