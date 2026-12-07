@@ -4,13 +4,10 @@
 # fails unless Tapioca exported signatures for Faraday. Without them `srb tc` would pass on
 # the valid samples whatever they do, because every call would be untyped.
 #
-# It also fails when the RBI has something that must not be in it:
-# * `T::Module[`. `Module[untyped]` in a signature is exported like that, and Sorbet before
-#   0.6.12698 does not understand it: Tapioca then drops the whole signature without a word.
-#   Write `Module`, and keep the file at `# typed: true` if strict mode asks for the other form.
-# * A note about the `typed:` sigil of a file. Tapioca copies the comments before a class as its
-#   documentation, even after a blank line. The note on why a file is not `# typed: strict` goes
-#   at the end of the file, where nothing is attached to it.
+# It also fails when the RBI has something that must not be in it: a note about the `typed:` sigil
+# of a file. Tapioca copies the comments before a class as its documentation, even after a blank
+# line. The note on why a file is not `# typed: strict` goes at the end of the file, where nothing
+# is attached to it.
 #
 # Add a line to SIGNATURES when you add a kind of signature that the export could lose (a class
 # method, an attribute, a block, an overload, a constructor of `instance`...). The patterns match
@@ -54,22 +51,34 @@ SIGNATURES = {
   '::Faraday::Utils::Headers#[]=' => ['params('],
   '::Faraday::Utils::Headers#key?' => ['params(key: ::Object)', 'returns(T::Boolean)'],
   '::Faraday::Utils#escape' => ['params(str: ::Object)', 'returns(::String)'],
-  '::Faraday::Connection#use' => ['klass: T.any(::String, ::Symbol, T::Class[T.untyped])'],
+  '::Faraday::Connection#use' => ['klass: T.any(::Symbol, T::Module[T.untyped])'],
+  '::Faraday::Connection#app' => ['returns(T.all(::Faraday::App, ::Object))'],
+  '::Faraday::Middleware#app' => ['returns(T.all(::Faraday::App, ::Object))'],
+  '::Faraday::App#call' => ['params(env: ::Faraday::Env)', 'returns(::Faraday::Response)'],
+  '::Faraday::ParamsEncoder#decode' => ['returns(T.nilable(T::Hash[::String, T.untyped]))'],
+  '::Faraday::RequestOptions#params_encoder' => ['returns(T.nilable(T.all(::Faraday::ParamsEncoder, ::Object)))'],
+  '::Faraday::RequestOptions#params_encoder=' => ['params(value: T.untyped)'],
+  '::Faraday::MiddlewareRegistry#registered_middleware' => ['T::Module[T.untyped]'],
   '::Faraday::Connection#host' => ['returns(T.nilable(::String))'],
   '::Faraday::Response#[]' => ['params(key: ::Object)'],
-  '::Faraday::Utils::ParamsHash#to_query' => ['returns(::String)']
+  '::Faraday::Utils::ParamsHash#to_query' => ['returns(::String)'],
+  # From rbi/faraday.rbi, see check_fallback_rbi.rb
+  '::Faraday::RackBuilder#use' => ['klass: T.any(T::Module[T.untyped], ::Symbol)'],
+  '::Faraday::Utils::Headers#select!' => ['returns(T.nilable(T.self_type))']
 }.freeze
 
 # type member (as the RBI index names it) => what the RBI must say about it. A class that fixes the
 # type members of its generic parent (`#: [K = String, V = untyped]`) is not generic for users.
 TYPE_MEMBERS = {
   '::Faraday::Utils::Headers::K' => 'type_member { { fixed: String } }',
-  '::Faraday::Utils::Headers::V' => 'type_member { { fixed: T.untyped } }'
+  '::Faraday::Utils::Headers::V' => 'type_member { { fixed: T.untyped } }',
+  '::Faraday::Utils::ParamsHash::K' => 'type_member { { fixed: String } }',
+  '::Faraday::Utils::ParamsHash::V' => 'type_member { { fixed: T.untyped } }'
 }.freeze
 
 # The floor of how many methods have a `sig` in the RBI, so that a total loss of the export
 # fails even if SIGNATURES is out of date. Raise it when signatures are added.
-MIN_SIGNATURES = 540
+MIN_SIGNATURES = 600
 
 index = RBI::Index.index(RBI::Parser.parse_file(rbi_path))
 methods = index.keys.flat_map { |name| index[name] }.grep(RBI::Method)
@@ -90,11 +99,6 @@ problems += TYPE_MEMBERS.filter_map do |name, value|
   "#{name} should be `#{value}` in the RBI, it is #{found.empty? ? 'missing' : found.join(' and ')}"
 end
 rbi_lines = File.readlines(rbi_path, chomp: true, encoding: 'UTF-8')
-
-# `T::Module[` comes from `Module[untyped]` in a signature.
-if rbi_lines.any? { |line| line.include?('T::Module[') }
-  problems << 'The RBI has `T::Module[`: write `Module` in the signature, not `Module[untyped]`'
-end
 
 # Tapioca itself drops the comment lines that have a sigil, so this only fails if a version stops doing so.
 # (The first line of the RBI is its own sigil.)

@@ -14,10 +14,20 @@ module Faraday
     # A falsy proxy means no proxy, like the legacy +[]=+ did.
     COERCIONS = { proxy: ->(value) { value ? ProxyOptions.from(value) : nil } }.freeze #: Hash[Symbol, untyped]
 
-    # @return [Object] the params encoder used to serialize the request params
-    #   (a class or module with +encode+ and +decode+)
-    #: untyped
-    attr_accessor :params_encoder
+    # @return [Faraday::ParamsEncoder, nil] the params encoder used to serialize
+    #   the request params (a class or module with +encode+ and +decode+)
+    #: (ParamsEncoder & Object)?
+    attr_reader :params_encoder
+
+    # The writer is a method, so that it can accept more than the reader
+    # returns: any object with +encode+ and +decode+ is a params encoder, it
+    # does not have to be a {ParamsEncoder}.
+    #
+    # @param value [#encode, #decode, nil]
+    #: (untyped value) -> void
+    def params_encoder=(value) # rubocop:disable Style/TrivialAccessors
+      @params_encoder = value #: untyped
+    end
 
     # @return [ProxyOptions, nil] proxy options for this request. {.from},
     #   {#update} and {#merge} coerce the value to {ProxyOptions} (+nil+ if it

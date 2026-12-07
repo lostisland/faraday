@@ -250,6 +250,7 @@ module Faraday
     @array_indices = false
     @param_depth_limit = 100
 
+    extend ParamsEncoder
     extend EncodeMethods
     extend DecodeMethods
   end

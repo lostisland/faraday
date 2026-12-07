@@ -27,7 +27,7 @@ Gem::Specification.new do |spec|
 
   # Includes `examples` and the adapter specs (`spec/external_adapters`, `spec/support`)
   # so that external adapter gems can run Faraday's shared adapter examples
-  spec.files = Dir['CHANGELOG.md', '{examples,lib,spec/external_adapters,spec/support}/**/*',
+  spec.files = Dir['CHANGELOG.md', '{examples,lib,rbi,spec/external_adapters,spec/support}/**/*',
                    'LICENSE.md', 'Rakefile', 'README.md']
   spec.require_paths = %w[lib spec/external_adapters]
   spec.metadata = {

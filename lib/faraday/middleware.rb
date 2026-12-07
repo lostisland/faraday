@@ -7,10 +7,15 @@ module Faraday
   # Middleware is the basic base class of any Faraday middleware.
   class Middleware
     extend MiddlewareRegistry
+    include App
 
-    # The next application in the stack: anything that responds to +call+ with an
-    # {Env} and returns a {Response}, so it is untyped.
-    #: untyped
+    # The next application in the stack: it takes an {Env} and returns a {Response}.
+    #
+    # The signature says {App}, so that +app.call(env)+ is checked. At runtime it is
+    # whatever the middleware was built with, which only has to respond to +call+.
+    #
+    # @return [Faraday::App]
+    #: App & Object
     attr_reader :app
 
     # The options of this middleware: its +DEFAULT_OPTIONS+ merged with the options it was built with,
@@ -100,8 +105,10 @@ module Faraday
     # Closes the next application, or warns when it cannot be closed.
     #: -> void
     def close
-      if app.respond_to?(:close)
-        app.close
+      # Untyped: +close+ is not part of {App}.
+      next_app = app #: untyped
+      if next_app.respond_to?(:close)
+        next_app.close
       else
         warn "#{app} does not implement #close!"
       end

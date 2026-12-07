@@ -144,12 +144,12 @@ module Faraday
 
     # Adds a middleware to the stack, see {RackBuilder#use}.
     #
-    # @param klass [Class, String, Symbol] the middleware class, its name, or a Symbol registered
+    # @param klass [Module, Symbol] the middleware class, or a Symbol registered
     #   with {Faraday::Middleware.register_middleware}
     # @param args [Array<Object>] the arguments for +klass.new+, after the app
     # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
     # @yield the block for +klass.new+, whatever it expects
-    #: ((Class[untyped] | String | Symbol) klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> untyped
+    #: ((Module[untyped] | Symbol) klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> untyped
     def use(klass, *args, **kwargs, &block)
       # Untyped, here and in the next three methods: Sorbet rejects a splat after another
       # argument (error 7019).
@@ -184,22 +184,22 @@ module Faraday
     # Sets the adapter of the stack, or returns it when called without arguments, see
     # {RackBuilder#adapter}.
     #
-    # @param klass [Class, String, Symbol, nil] the adapter class, its name, or a Symbol registered
+    # @param klass [Module, String, Symbol, nil] the adapter class, its name, or a Symbol registered
     #   with {Faraday::Adapter.register_middleware}. Without it, the current adapter is returned.
     # @param args [Array<Object>] the arguments for +klass.new+, after the app
     # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
     # @yield the configuration block for +klass.new+, whatever the adapter expects
     # @return [RackBuilder::Handler, nil] the adapter, if there is one
     #: (
-    #|   ?(Class[untyped] | String | Symbol)? klass, *untyped args, **untyped kwargs
+    #|   ?(Module[untyped] | String | Symbol)? klass, *untyped args, **untyped kwargs
     #| ) ?{ (untyped) -> untyped } -> RackBuilder::Handler?
     def adapter(klass = RackBuilder::NO_ARGUMENT, *args, **kwargs, &block)
       stack = builder #: untyped
       stack.adapter(klass, *args, **kwargs, &block)
     end
 
-    # @return [#call] the app of the stack, see {RackBuilder#app}
-    #: -> untyped
+    # @return [Faraday::App] the app of the stack, see {RackBuilder#app}
+    #: -> (App & Object)
     def app
       builder.app
     end
@@ -211,7 +211,9 @@ module Faraday
     # @return [void]
     #: -> void
     def close
-      app.close
+      # Untyped: +close+ is not part of {App}, the adapter and the middleware have it.
+      stack = app #: untyped
+      stack.close
     end
 
     # Makes a GET HTTP request without a body.

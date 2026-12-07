@@ -5,6 +5,8 @@ module Faraday
   # FlatParamsEncoder manages URI params as a flat hash. Any Array values repeat
   # the parameter multiple times.
   module FlatParamsEncoder
+    extend ParamsEncoder
+
     class << self
       # Not used by Faraday any more: kept for code that reopens this module and calls +def_delegator+.
       extend Forwardable
