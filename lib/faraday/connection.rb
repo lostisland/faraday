@@ -501,7 +501,8 @@ module Faraday
       @proxy = new_value ? ProxyOptions.from(new_value) : nil
     end
 
-    # @return [String, nil] the scheme of {#url_prefix}
+    # @return [String, nil] the scheme of {#url_prefix}, which is always a URI: +nil+ when
+    #   that URI has no scheme (a relative URL has none)
     #: -> String?
     def scheme
       url_prefix.scheme
@@ -513,7 +514,8 @@ module Faraday
       url_prefix.scheme = scheme
     end
 
-    # @return [String, nil] the host of {#url_prefix}
+    # @return [String, nil] the host of {#url_prefix}, which is always a URI: +nil+ when
+    #   that URI has no host (+Faraday.new+ without a URL has none)
     #: -> String?
     def host
       url_prefix.host
@@ -525,7 +527,8 @@ module Faraday
       url_prefix.host = host
     end
 
-    # @return [Integer, nil] the port of {#url_prefix}
+    # @return [Integer, nil] the port of {#url_prefix}, which is always a URI: +nil+ when
+    #   that URI has no port (a relative URL has none)
     #: -> Integer?
     def port
       url_prefix.port

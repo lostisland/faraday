@@ -37,45 +37,46 @@ module Faraday
     #: String?
     attr_writer :password
 
-    # The methods below read and write a part of the {#uri}. Without a uri they raise
-    # NoMethodError: that is what the +as !nil+ casts stand for.
+    # The readers below return a part of the {#uri}, and +nil+ when there is no uri (a
+    # ProxyOptions built from an empty String or without a +:uri+), like {#user} and {#password}.
+    # The writers need a uri to write to: without one they raise NoMethodError.
 
-    # @return [String, nil] the scheme of the {#uri}
+    # @return [String, nil] the scheme of the {#uri}, +nil+ when it has none or there is no uri
     #: -> String?
     def scheme
-      proxy_uri = uri #: as !nil
-      proxy_uri.scheme
+      uri&.scheme
     end
 
     # @param scheme [String, nil] the new scheme of the {#uri}
+    # @raise [NoMethodError] when there is no uri
     #: (String? scheme) -> void
     def scheme=(scheme)
       proxy_uri = uri #: as !nil
       proxy_uri.scheme = scheme
     end
 
-    # @return [String, nil] the host of the {#uri}
+    # @return [String, nil] the host of the {#uri}, +nil+ when it has none or there is no uri
     #: -> String?
     def host
-      proxy_uri = uri #: as !nil
-      proxy_uri.host
+      uri&.host
     end
 
     # @param host [String, nil] the new host of the {#uri}
+    # @raise [NoMethodError] when there is no uri
     #: (String? host) -> void
     def host=(host)
       proxy_uri = uri #: as !nil
       proxy_uri.host = host
     end
 
-    # @return [Integer, nil] the port of the {#uri}
+    # @return [Integer, nil] the port of the {#uri}, +nil+ when it has none or there is no uri
     #: -> Integer?
     def port
-      proxy_uri = uri #: as !nil
-      proxy_uri.port
+      uri&.port
     end
 
     # @param port [Integer, String, nil] the new port of the {#uri}
+    # @raise [NoMethodError] when there is no uri
     #: ((Integer | String)? port) -> void
     def port=(port)
       # Untyped: Sorbet's signature of URI::Generic#port= only takes an Integer, URI also takes a String.
@@ -83,14 +84,14 @@ module Faraday
       proxy_uri.port = port
     end
 
-    # @return [String, nil] the path of the {#uri}
+    # @return [String, nil] the path of the {#uri}, +nil+ when it has none or there is no uri
     #: -> String?
     def path
-      proxy_uri = uri #: as !nil
-      proxy_uri.path
+      uri&.path
     end
 
     # @param path [String, nil] the new path of the {#uri}
+    # @raise [NoMethodError] when there is no uri
     #: (String? path) -> void
     def path=(path)
       proxy_uri = uri #: as !nil
