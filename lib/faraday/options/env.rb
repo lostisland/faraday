@@ -39,10 +39,8 @@ module Faraday
 
     # The names are public API, so they keep the CamelCase of the legacy Struct.
     ContentLength = 'Content-Length' # rubocop:disable Naming/ConstantName
-    # Statuses of responses that never have a body. The element type is nilable
-    # only so that +include?+ accepts the status of a response that is not
-    # finished: the Set never holds +nil+.
-    StatusesWithoutBody = Set.new([204, 304]) #: Set[Integer?]
+    # Statuses of responses that never have a body.
+    StatusesWithoutBody = Set.new([204, 304]) #: Set[Integer]
     # Statuses that {#success?} takes as a success.
     SuccessfulStatuses = (200..299) #: Range[Integer] # rubocop:disable Naming/ConstantName
 
@@ -291,10 +289,11 @@ module Faraday
     end
 
     # @return [Boolean] true if the status isn't in the set of
-    #   {StatusesWithoutBody}.
+    #   {StatusesWithoutBody}, or if there is no status yet.
     #: -> bool
     def parse_body?
-      !StatusesWithoutBody.include?(status)
+      status = self.status
+      status.nil? || !StatusesWithoutBody.include?(status)
     end
 
     # @return [Boolean] true if there is a parallel_manager
