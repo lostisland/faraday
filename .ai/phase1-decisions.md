@@ -8,8 +8,8 @@ Entries marked **(you)** are decisions you made; all others are mine and are ope
 This file lives only on the session branch `claude/elegant-maxwell-2sl0a3`. It is not part of
 `typecheck` and is not meant to be merged.
 
-Status column: `merged` = in `typecheck`. Sections 1 to 8 describe what is merged; `typecheck` is at `9e04215` and `main` was never touched (`4a2cd3e`).
-Section 9 is the review round of 2026-12-06: your changes to these decisions, the two pull requests that apply them, and what I recommend next. Rows that the review changed say so in their Status column.
+Status column: `merged` = in `typecheck`. Sections 1 to 8 describe what was merged before the review; with the review rounds of section 9 merged too, `typecheck` is at `097a74e`. This work never pushed to `main`.
+Section 9 is the review rounds of 2026-12-06 and 2026-12-07: your changes to these decisions, and the three pull requests that apply them (#1781, #1782, #1784, all merged). Rows that the review changed say so in their Status column.
 
 ## What was merged into `typecheck`
 
@@ -154,12 +154,12 @@ Answer: **no difference found.** Every one of the 164 checks (71 smoke scripts, 
 
 You reviewed sections 2 and 7. This section records what changed, what was found while applying it, and what I recommend next. Everything was tested before it was written down; "user side" means through the RBI that Tapioca 0.20.0 makes from the built gem.
 
-### Applied (open pull requests against `typecheck`)
+### Applied (pull requests against `typecheck`, all merged)
 
 | # | Change | Result | Cost | Status |
 |---|---|---|---|---|
 | 9.1 | **(you)** Headers get `String` keys: `#: [K = String, V = untyped]` on `Utils::Headers`, and `Response#headers` returns `Utils::Headers`. `Env::MethodsWithBodies` and `Connection::METHODS` are `Set[Symbol]`, `Env::StatusesWithoutBody` is `Set[Integer]` **(you, 2026-12-07: not `Set[Integer?]`, which I had first pushed so that `Env#parse_body?` needed no edit)**, the exceptions Hash of `RaiseError` is `Hash[Integer, Class[Faraday::ClientError]]`. | User side: `each_key`, `keys`, `to_h` give Strings; a lookup by Symbol still passes; `headers.values_at(:content_type)` is reported (it returns `[nil]`). | An unfinished response returns an empty `Utils::Headers` instead of `{}` (4 objects instead of 1). `RaiseError` reads the Hash with `fetch`. `Env#parse_body?` checks the status for `nil` before `include?` (same result). `Elem` is not fixed, because Tapioca 0.20.0 writes an RBI that does not parse for a tuple with `untyped`. | merged (#1781, `eb8ccdb`, by you on 2026-12-07, approved by olleolleolle) |
-| 9.2 | **(you)** `Faraday::Utils` uses `extend self`; the delegators and aliases are methods with a signature (`Connection`, `ProxyOptions`, `Env#params_encoder`, `Response#[]`, the encoders, `Headers`, `ParamsHash`, `Options`). | User side: 583 signatures, up from 545. 20 public methods are left without one (9.5). | An includer of `Faraday::Utils` gets public helpers. `conn.use`, `request`, `response`, `adapter` allocate one or two more objects per call while a connection is built (127 to 133 in the benchmark case with a middleware block; you can avoid it by keeping `...` and signing them in the `rbi/` file). Aliases cost one more call (about 20 ns). | #1782, open; `typecheck` with #1781 is merged in |
+| 9.2 | **(you)** `Faraday::Utils` uses `extend self`; the delegators and aliases are methods with a signature (`Connection`, `ProxyOptions`, `Env#params_encoder`, `Response#[]`, the encoders, `Headers`, `ParamsHash`, `Options`). | User side: 583 signatures, up from 545. 20 public methods are left without one (9.5). | An includer of `Faraday::Utils` gets public helpers. `conn.use`, `request`, `response`, `adapter` allocate one or two more objects per call while a connection is built (127 to 133 in the benchmark case with a middleware block; you can avoid it by keeping `...` and signing them in the `rbi/` file). Aliases cost one more call (about 20 ns). | #1782, merged (`b9abe73`) |
 
 ### Found while applying
 
@@ -181,7 +181,9 @@ You reviewed sections 2 and 7. This section records what changed, what was found
 
 ### Review round of 2026-12-07
 
-Your three points on [#1782](https://github.com/lostisland/faraday/pull/1782), then the four recommendations, built in [#1784](https://github.com/lostisland/faraday/pull/1784) (open, against `typecheck`, stacked on #1782).
+Your three points on [#1782](https://github.com/lostisland/faraday/pull/1782), then the four recommendations, built in [#1784](https://github.com/lostisland/faraday/pull/1784).
+
+**(you, 2026-12-07: "Merge both please")** Both are merged into `typecheck`, squashed: #1782 as `b9abe73`, then #1784 as `097a74e` after `typecheck` was merged into its branch and CI was green on the result (20 jobs).
 
 | # | Decision | Why | Cost / open question |
 |---|---|---|---|
@@ -197,5 +199,5 @@ Your three points on [#1782](https://github.com/lostisland/faraday/pull/1782), t
 | 9.20 | Tapioca 0.20 is also written in `typecheck/Gemfile` (`>= 0.20`). The false error of 9.7 is bisected: Sorbet 0.6.12698 to 0.6.12732 report it, 0.6.12743 does not. It is in the known limits. | So that the lockfile cannot go below the documented minimum. | None. |
 | 9.21 | A valid sample is run once with Ruby before it is committed (added to the guidelines). | The valid samples are only type-checked. Two of mine described code that fails: `stack.use :instrumentation` (not registered on `Faraday::Middleware`), and a `sig { params(app: Faraday::App) }` that `sorbet-runtime` rejects when the next app is a duck type. The second became a warning in the docs. | None. |
 
-Result of #1784 on the user side: 605 signatures (583 after #1782), 13 valid samples, 74 expected errors, allocations unchanged, 1203 unit examples.
+Result on `typecheck` (`097a74e`), on the user side: 605 signatures (583 after #1782), 13 valid samples, 74 expected errors, allocations unchanged, 1203 unit examples.
 
