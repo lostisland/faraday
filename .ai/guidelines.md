@@ -51,12 +51,18 @@ Specs under `spec/integration/` exercise the Options classes (`RequestOptions`, 
 ## Performance Checks
 - `bench/cases.rb` lists the hot paths (building a connection, a request through the test adapter, options copies, query encoding). Add a case when you add or change a hot path. Cases must use only the public API of the last release, because `bench:compare` runs them on the base version too.
 - `bundle exec rake bench:allocations` fails when a case allocates more objects per call than `bench/allocations.yml` says. CI runs it on the Ruby version recorded in that file. When an increase is intended, run `bundle exec rake bench:allocations:update` and commit the new baseline, so the review shows the cost.
+- Building a connection with a URL reads the proxy environment variables, so the counts are only comparable with them unset. In a sandbox that sets them (such as Claude Code cloud sessions), run `env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy -u NO_PROXY -u no_proxy bundle exec rake bench:allocations`.
 - `bundle exec rake 'bench:compare[ref]'` times this checkout against a git ref in alternate rounds. Timings are noisy, so it only warns (the Benchmark workflow runs it on pull requests). Never assert on timings in specs.
 
 ## Documentation
 - All new public APIs must be documented with YARD-style comments.
 - Update README, changelog, or docs/ as needed for significant features or user-facing changes.
 - Document any new middleware or adapter in the docs folder if it is a user-facing extension.
+
+## Agentic Workflows
+- `.github/workflows/*.md` files (`issue-triage.md`, `pr-review.md`) are [GitHub Agentic Workflows](https://github.github.com/gh-aw/). GitHub runs only the compiled `*.lock.yml` next to each one: after changing a `.md` workflow, run `gh aw compile` (the `gh-aw` CLI extension) and commit both files. Never edit a `.lock.yml` by hand.
+- The agent gets read-only permissions and writes to GitHub only through `safe-outputs`. Keep the allowed outputs and their `max` as narrow as the task needs.
+- Most pull requests come from forks, whose `pull_request` runs get no secrets, so PR workflows use a comment command (`/review`) that maintainers trigger.
 
 ## Contribution Workflow
 - Follow branch naming and PR guidelines from CONTRIBUTING.md.
