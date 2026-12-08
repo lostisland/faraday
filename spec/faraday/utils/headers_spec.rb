@@ -51,6 +51,46 @@ RSpec.describe Faraday::Utils::Headers do
     end
   end
 
+  describe 'looking up several headers at once' do
+    subject(:headers) { described_class.new('Content-Type' => 'application/json', 'X-Id' => '1', 'X-Nil' => nil) }
+
+    it '#values_at ignores case and accepts symbols' do
+      expect(headers.values_at('content-type', :x_id, 'x-missing')).to eq(['application/json', '1', nil])
+    end
+
+    it '#fetch_values ignores case and accepts symbols' do
+      expect(headers.fetch_values('content-type', :x_id, 'X-NIL')).to eq(['application/json', '1', nil])
+    end
+
+    it '#fetch_values raises for a header that is not set' do
+      expect { headers.fetch_values('content-type', :x_missing) }
+        .to raise_error(KeyError) { |error| expect(error.key).to eq('X-Missing') }
+    end
+
+    it '#fetch_values calls the block for a header that is not set' do
+      expect(headers.fetch_values('content-type', :x_missing) { |key| key }).to eq(['application/json', 'X-Missing'])
+    end
+
+    it '#slice ignores case, accepts symbols and keeps the stored names' do
+      expect(headers.slice('content-type', :x_id, 'x-missing'))
+        .to eq('Content-Type' => 'application/json', 'X-Id' => '1')
+    end
+
+    it '#except ignores case and accepts symbols' do
+      expect(headers.except('content-type', :x_id, 'x-missing')).to eq('X-Nil' => nil)
+    end
+
+    it '#assoc ignores case, accepts symbols and returns the stored name' do
+      expect(headers.assoc('content-type')).to eq(['Content-Type', 'application/json'])
+      expect(headers.assoc(:x_id)).to eq(%w[X-Id 1])
+      expect(headers.assoc('x-missing')).to be_nil
+    end
+
+    it 'does not modify the headers' do
+      expect { headers.except('content-type') }.not_to(change { headers.to_hash })
+    end
+  end
+
   describe 'Hash mutators keeping the name index in sync' do
     subject(:headers) { described_class.new('X-Keep' => '1', 'X-Drop' => '2', 'X-Nil' => nil) }
 

@@ -63,8 +63,7 @@ module Faraday
       alias store []=
 
       def fetch(key, ...)
-        key = KeyMap[key]
-        key = @names.fetch(key.downcase, key)
+        key = stored_key(key)
         super
       end
 
@@ -100,9 +99,28 @@ module Faraday
       end
 
       def dig(key, *rest)
-        key = KeyMap[key]
-        key = @names.fetch(key.downcase, key)
+        key = stored_key(key)
         super
+      end
+
+      def values_at(*keys)
+        super(*keys.map { |key| stored_key(key) })
+      end
+
+      def fetch_values(*keys, &block)
+        super(*keys.map { |key| stored_key(key) }, &block)
+      end
+
+      def slice(*keys)
+        super(*keys.map { |key| stored_key(key) })
+      end
+
+      def except(*keys)
+        super(*keys.map { |key| stored_key(key) })
+      end
+
+      def assoc(key)
+        super(stored_key(key))
       end
 
       def include?(key)
@@ -169,6 +187,13 @@ module Faraday
       attr_reader :names
 
       private
+
+      # Returns the name the header is stored under, ignoring case, or the
+      # normalized key if there is no such header.
+      def stored_key(key)
+        key = KeyMap[key]
+        @names.fetch(key.downcase, key)
+      end
 
       # Runs the block, then rebuilds the name index even if the block raised
       # or exited early, as the underlying Hash may already be partially mutated.
