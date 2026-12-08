@@ -201,3 +201,42 @@ Your three points on [#1782](https://github.com/lostisland/faraday/pull/1782), t
 
 Result on `typecheck` (`097a74e`), on the user side: 605 signatures (583 after #1782), 13 valid samples, 74 expected errors, allocations unchanged, 1203 unit examples.
 
+
+## 10. `typecheck` as the 2.17 candidate (run on 2026-12-08)
+
+Question: is `typecheck` (`097a74e`, with #1781, #1782 and #1784) safe to release as 2.17 for the top 100 dependent gems?
+Answer: **nothing found that comes from the typing work.** One known difference from 2.15.1 remains, and it comes from `main` (PR 1749).
+
+Snapshot of `origin/typecheck` `097a74e` with the version set to 2.17.0, compared with Faraday 2.15.1 (the latest release), same harness and container set-up as section 8.
+
+| Verdict (vs 2.15.1) | Checks |
+|---|---|
+| OK | 138 |
+| PRE_EXISTING (same failing tests on 2.15.1) | 23 |
+| REGRESSION | 1 (`ruby-openai`) |
+| FIXED_ON_BETA | 1 (`danger`, random order, see below) |
+| Could not install here | 1 (`oauth2` suite) |
+
+- 164 checks: 71 smoke scripts (603 checks, 70 OK, `inspec-core` fails the same on 2.15.1) and 93 test suites, about 45,000 tests on each side.
+- Every `PRE_EXISTING` check fails the same tests on both sides (no test fails only on the candidate, same number of tests run).
+- `ruby-openai` 8.3.0: the same three `#cancel` specs as in section 8 (`batches_spec.rb:97`, `runs_spec.rb:132`, `vector_store_file_batches_spec.rb:87`). Cause: PR 1749 on `main`, not the typing work. It only affects what WebMock sees, and the fix is in the gem's tests. **This ships with 2.17**, with the Typhoeus/ethon note of section 8.
+- Three results differ from the `typecheck` run of section 8. None comes from Faraday:
+  - `diplomat`: 90 failures on **both** sides. WebMock 4.4.0 was released between the runs and rejects `to_return(OpenStruct.new(...))`, which the gem's specs use. With WebMock locked to 4.1.0 (the version of the earlier run): 281 examples, 0 failures on 2.15.1 and on the candidate.
+  - `danger` (`FIXED_ON_BETA`) and `datadog` (OK on both sides now): random test order, as in section 8. With the same seed both sides give the same result (`danger` seed 22472: 1271 examples, the same 4 failures; seed 10388: both stop at 1029 examples; `datadog`: 240 examples, 0 failures with two seeds).
+  - `ruby_llm`: `PRE_EXISTING` now (293 failures on both sides), because the harness restores the recordings first.
+- `oauth2`: same install failure as section 8; its smoke script passes.
+- `main` is 3 commits ahead of the merge base (`97a8926`: workflow versions and the WebMock requirement in the `Gemfile`). None touches `lib/`, so the merge of `typecheck` into `main` has the code that was tested.
+
+### Sorbet in the dependent gems
+
+- Of the 100 gems, only **dependabot-core** runs Sorbet in CI and has a Tapioca RBI for Faraday. `datadog`, `httpx`, `oauth2` and `faraday-logging-color_formatter` have RBS files checked with Steep; they do not read Faraday's signatures. No dependent gem ships RBI files.
+- dependabot-core `v0.405.0` (its own lockfile: Sorbet 0.6.13449, Tapioca 0.19.2; Ruby 4.0.10 here instead of 4.0.5), its two CI steps `tapioca gem --verify` and `srb tc`:
+
+| Faraday | Tapioca | `tapioca gem` | `srb tc` | Faraday methods with a signature |
+|---|---|---|---|---|
+| 2.14.3 (their lockfile) | 0.19.2 | up to date | No errors | 0 |
+| 2.17.0 candidate (the built gem) | 0.19.2 | regenerates `faraday@2.17.0.rbi`, no errors | No errors | 548 |
+| 2.17.0 candidate (the built gem) | 0.20.0 (their `~> 0.19` allows it) | regenerates, no errors | No errors | 605 |
+
+- A probe file in their tree shows the signatures are live: `conn.get('/x')` is a `Faraday::Response`, `response.status` is `T.nilable(Integer)`, and `conn.get(1)` is reported (7002). Their rbi-central annotation file for Faraday (`sorbet/rbi/annotations/faraday.rbi`) does not conflict.
+- New fact: Tapioca 0.19.2 (below the documented minimum of 0.20) gives the attribute **writers** no signature (`attr_accessor` with a comment signature: reader signed, writer not). Less is checked, nothing is wrong. `rbi/faraday.rbi` and `T::Module[...]` are accepted by their Sorbet.
