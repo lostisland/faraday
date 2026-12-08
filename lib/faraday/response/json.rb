@@ -6,7 +6,7 @@ module Faraday
   class Response
     # Parse response bodies as JSON.
     class Json < Middleware
-      def initialize(app = nil, parser_options: nil, content_type: /\bjson$/, preserve_raw: false)
+      def initialize(app = nil, parser_options: nil, content_type: /\bjson$/i, preserve_raw: false)
         super(app)
         @parser_options = parser_options&.dup
         @content_types = Array(content_type)
@@ -44,13 +44,18 @@ module Faraday
       def process_response_type?(env)
         type = response_type(env)
         @content_types.empty? || @content_types.any? do |pattern|
-          pattern.is_a?(Regexp) ? type.match?(pattern) : type == pattern
+          pattern.is_a?(Regexp) ? type.match?(pattern) : (type.valid_encoding? && type.casecmp?(pattern))
         end
       end
 
       def response_type(env)
         type = env[:response_headers][CONTENT_TYPE].to_s
         type = type.split(';', 2).first if type.index(';')
+        # Only strip real OWS: leave blank or malformed values as they are.
+        if type.valid_encoding? && (type.start_with?(' ', "\t") || type.end_with?(' ', "\t"))
+          stripped = type.strip
+          type = stripped unless stripped.empty?
+        end
         type
       end
 
