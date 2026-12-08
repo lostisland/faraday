@@ -45,7 +45,8 @@ $ bundle exec rubocop
 ### Performance Checks
 
 The [CI workflow](workflows/ci.yml) counts the objects that each hot path in `bench/cases.rb` allocates
-per call. It fails if a count is above the baseline in `bench/allocations.yml`:
+per call. It fails if a count is 10 or more above the baseline in `bench/allocations.yml`. A few extra
+allocations are fine when they keep the code simple:
 
 ```bash
 # Check the allocation counts (on the Ruby version recorded in bench/allocations.yml)
