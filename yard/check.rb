@@ -13,6 +13,7 @@ YARD::CLI::Yardoc.run('--no-output', '--no-save', '--no-stats', '--quiet')
 unless defined?(YardRbsComments)
   abort 'yard/check.rb: .yardopts does not load yard/rbs_comments.rb (`--load yard/rbs_comments.rb`)'
 end
+abort 'yard/check.rb: the rbs gem is missing, so the tags of the docs get no types' unless defined?(RBS::Parser)
 
 sources = Hash.new { |cache, file| cache[file] = File.readlines(file) }
 problems = []
@@ -47,3 +48,16 @@ end
 abort 'yard/check.rb: no type signature in the docs. Is yard/rbs_comments.rb broken?' if signatures.zero?
 abort(problems.join("\n")) unless problems.empty?
 puts "yard/check.rb: #{signatures} documented objects show their type signature"
+
+# A tag that repeats a type of the signature, by the place of its comment: the reader and the
+# writer of an attr_accessor share one.
+repeated = YardRbsComments::TypeTags.duplicates.uniq.map do |entry|
+  path, tag, name = entry.split
+  object = YARD::Registry.at(path)
+  ["#{object.file}:#{object.docstring.line_range&.first}", tag, name].compact.join(' ')
+end.uniq
+unless repeated.empty?
+  # Reported only, until lib/ has been cleaned up with yard/remove_repeated_types.rb.
+  puts "yard/check.rb: #{repeated.size} tags repeat a type of their signature, " \
+       'run `bundle exec ruby yard/remove_repeated_types.rb`'
+end

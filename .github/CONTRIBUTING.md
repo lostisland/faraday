@@ -103,8 +103,7 @@ are declared in `sorbet/rbi/shims/`.
 A signature is a `#:` comment on the line above the `def`, below its YARD comment. A long one continues with `#|`:
 
 ```ruby
-# @yield [Faraday::Request] for further request customizations
-# @return [Faraday::Response]
+# @yield for further request customizations
 #: (
 #|   ?(String | URI::Generic)? url,
 #|   ?Hash[String | Symbol, untyped]? params,
@@ -127,7 +126,8 @@ start every constant with `::`, and write no comments in it: Tapioca copies them
 `typecheck/user_check/run` fails when a signature of that file does not reach users, and when a public method has
 no signature at all.
 
-The API docs show the signature in a "Signature" section of the method, see [API Documentation](#api-documentation).
+The API docs show the signature in a "Signature" section of the method, and give its types to the YARD tags,
+which therefore have none of their own, see [API Documentation](#api-documentation).
 
 A pull request that makes a signature stricter, even though the code already behaved that way, should say so in its
 description, so that it can be listed in the release notes. Faraday follows SemVer for what the code does at runtime,
@@ -256,14 +256,31 @@ We encourage adapters that:
 ### API Documentation
 
 The API docs on [rubydoc.info][apidoc] are made by [YARD](https://yardoc.org) from the comments in `lib/`.
-Document every public method with a description and YARD tags (`@param`, `@return`, `@yield`, `@example`...),
-and keep the tags next to the type signature: YARD shows the descriptions of the tags, and the signature is
-the type that Sorbet checks.
+Document every public method with a description and YARD tags (`@param`, `@return`, `@yield`, `@example`,
+`@raise`...). Write each type once, in the type signature: the tags only describe.
+
+```ruby
+# Makes a GET HTTP request without a body.
+#
+# @param url the base URL of the request, or a path relative to the URL of the connection
+# @param params the query parameters, unencoded
+# @example
+#   conn.get '/items', { page: 1 }
+# @yield for further request customizations
+#: (?(String | URI::Generic)? url, ?Hash[String | Symbol, untyped]? params) ?{ (Request) -> void } -> Response
+def get(url = nil, params = nil, &block)
+```
 
 YARD doesn't understand the RBS comments (`#:` and `#|`) by itself.
 `.yardopts` loads [`yard/rbs_comments.rb`](../yard/rbs_comments.rb), which takes the signature out of the
-description and shows it in a "Signature" section, with links to the Faraday classes it names.
-Nothing else is needed when you write a signature.
+description, shows it in a "Signature" section, and gives the tags its types: the docs above list `url` as
+`(String, URI::Generic, nil)`, `@yield` as `(Request)` and add `@return (Response)`. A parameter or a return
+value without a tag is listed too, so leave out a tag that would have nothing to say.
+
+A tag keeps a type of its own only where the signature accepts any object (`untyped` or `Object`), to say what
+kind of object works, such as `@param params [Hash, #to_hash]`. Sorbet's RBS comments have no interfaces,
+so the signature can't say it. A method without a comment signature (see `rbi/faraday.rbi` above) keeps its
+YARD types.
 
 ```bash
 # Build the docs in doc/, then open doc/index.html
@@ -276,8 +293,15 @@ $ bundle exec yard doc --fail-on-warning
 $ bundle exec ruby yard/check.rb
 ```
 
-`yard/check.rb` fails when a signature shows up in a description, or a method with a signature has no
-"Signature" section.
+`yard/check.rb` fails when a signature shows up in a description, when a method with a signature has no
+"Signature" section, and when a tag repeats a type of the signature. To remove the repeated types:
+
+```bash
+$ bundle exec ruby yard/remove_repeated_types.rb
+```
+
+YARD reads a bracket after the first word of a description as a type list: `@return certificate (Excon only)` is
+invalid, and `yard doc --fail-on-warning` reports it. Rephrase the description.
 
 
 ### Changes to the Faraday Docs

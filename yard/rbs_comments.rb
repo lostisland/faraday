@@ -3,14 +3,26 @@
 # YARD reads `.yardopts` more than once, and runs `--load` each time.
 return if defined?(YardRbsComments)
 
+begin
+  require 'rbs'
+rescue LoadError
+  # Without the rbs gem, the docs show the signatures, but the tags don't get their types.
+end
+require_relative 'rbs_comments/yard_types'
+require_relative 'rbs_comments/type_tags'
+
 # Renders the RBS comments of lib/ (the type signatures that Sorbet reads) in the YARD docs.
-# `.yardopts` loads this file with `--load`, so `yard doc`, `yard server` and `yard-junk` use it.
+# `.yardopts` loads this file with `--load`, so `yard doc` and `yard-junk` use it.
 #
 # YARD reads a `#:` signature, and its `#|` continuation lines, as part of the docstring: without
 # this file every annotated method shows a stray `: (String url) -> Response` paragraph. Here the
 # signature leaves the description and becomes an `@rbs_signature` tag, which
 # `yard/templates/default/tags` renders as a "Signature" section, with links to the documented
 # types. Sorbet's `@requires_ancestor:` annotation is removed too.
+#
+# The types of the signature also go to the `@param`, `@yield`, `@yieldparam`, `@yieldreturn`
+# and `@return` tags (see TypeTags), so a doc comment gives the descriptions only:
+# `@param url The base URL.`, without `[String, nil]`.
 module YardRbsComments
   # A `#: Type` line, once YARD has removed the `#`.
   SIGNATURE = /\A:(?:\s|\z)/
@@ -71,4 +83,9 @@ end
 YARD::Tags::Library.define_tag('Signature', :rbs_signature)
 YARD::Tags::Library.visible_tags.place(:rbs_signature).before(:example)
 YARD::DocstringParser.prepend(YardRbsComments::DocstringParser)
+YARD::DocstringParser.after_parse do |parser|
+  signatures = parser.tags.select { |tag| tag.tag_name == 'rbs_signature' }
+  # Several `#:` lines would be overloads, which Sorbet doesn't allow in `.rb` files.
+  YardRbsComments::TypeTags.new(parser, signatures.first.text).apply if signatures.size == 1 && defined?(RBS::Parser)
+end
 YARD::Templates::Engine.register_template_path(File.expand_path('templates', __dir__))
