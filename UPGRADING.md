@@ -5,7 +5,7 @@
 `ConnectionOptions`, `RequestOptions`, `SSLOptions`, `ProxyOptions` and `Env` now inherit from `Faraday::BaseOptions`.
 Before, they inherited from `Faraday::Options`, which is a `Struct`.
 The adapters and middleware listed in [awesome-faraday](https://github.com/lostisland/awesome-faraday) work unchanged.
-Code that uses these classes like a `Struct` can break, so test your application with `2.16.0.beta1` first.
+Code that uses these classes like a `Struct` can break, so test your application before you upgrade.
 
 #### Am I affected?
 
@@ -78,6 +78,22 @@ There is no runtime warning yet.
 
 Subclasses of `Faraday::Options` work as before. To write a new options class, or to move an existing one off
 `Struct`, see [Custom Options Classes](https://lostisland.github.io/faraday/#/customization/custom-options).
+
+### Bodyless requests no longer get `Content-Length: 0`
+
+When a POST, PUT or PATCH request has no body, Faraday still sets the body to an empty String,
+but it no longer adds `Content-Length: 0` to `env.request_headers`.
+The adapter now decides how to frame the request, which avoids sending two length headers
+with adapters that add their own, such as Async::HTTP.
+The adapters still send `Content-Length: 0` on the wire.
+
+You are affected if:
+
+* your tests stub or record requests with WebMock or VCR and compare the `Content-Length` header of a bodyless request.
+  WebMock no longer sees the header, so remove it from the stub or the request matcher.
+* you use the Typhoeus adapter with `ethon` older than 0.19.0. A PATCH without a body is then sent with no
+  `Content-Length`. Upgrade `ethon` to 0.19.0 or later.
+* your middleware reads `env.request_headers['Content-Length']` for such a request. It is now `nil`.
 
 ## Faraday 2.0
 
