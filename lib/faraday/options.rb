@@ -134,7 +134,11 @@ module Faraday
       keys.include?(key)
     end
 
-    alias has_key? key?
+    # Public
+    #: (untyped key) -> bool
+    def has_key?(key) # rubocop:disable Naming/PredicatePrefix
+      key?(key)
+    end
 
     # Public
     #: ?{ (untyped value) -> void } -> untyped
@@ -150,7 +154,11 @@ module Faraday
       values.include?(value)
     end
 
-    alias has_value? value?
+    # Public
+    #: (untyped value) -> bool
+    def has_value?(value) # rubocop:disable Naming/PredicatePrefix
+      value?(value)
+    end
 
     # Public
     # @override

@@ -82,9 +82,8 @@ module Faraday
       # Builds the middleware or the adapter.
       #
       # @param app [#call, nil] the next application in the stack
-      # @return [#call] the new middleware or adapter, which is untyped because it only has to
-      #   respond to +call+
-      #: (?untyped app) -> untyped
+      # @return [Faraday::App] the new middleware or adapter
+      #: (?untyped app) -> (App & Object)
       def build(app = nil)
         klass.new(app, *@args, **@kwargs, &@block)
       end
@@ -135,9 +134,10 @@ module Faraday
     end
 
     # The methods that take +...+ (+use+, +request+, +response+, +insert+, +insert_before+,
-    # +insert_after+ and +swap+) have no signature, because Sorbet does not support a
-    # signature for argument forwarding. They forward their arguments to +klass.new+, see
-    # {Handler#initialize}: a class or a registered Symbol, then its arguments and block.
+    # +insert_after+ and +swap+) have no comment signature, because Sorbet does not support
+    # one for argument forwarding. Users get their signatures from rbi/faraday.rbi. They
+    # forward their arguments to +klass.new+, see {Handler#initialize}: a class or a
+    # registered Symbol, then its arguments and block.
 
     # Adds a middleware at the end of the stack, before the adapter. The arguments after
     # +klass+, and the block, are passed to +klass.new+ after the app.
@@ -261,7 +261,9 @@ module Faraday
     # to the middleware stack.
     #
     # Returns an object that responds to `call` and returns a Response.
-    #: -> untyped
+    #
+    # @return [Faraday::App]
+    #: -> (App & Object)
     def app
       @app ||= begin
         lock!
@@ -270,8 +272,8 @@ module Faraday
       end
     end
 
-    # @return [#call] the application, which is untyped because it only has to respond to +call+
-    #: -> untyped
+    # @return [Faraday::App] the application
+    #: -> (App & Object)
     def to_app
       # last added handler is the deepest and thus closest to the inner app
       # adapter is always the last one
@@ -351,7 +353,8 @@ module Faraday
 
     # Looks the class up in +mod+ and calls +use+ with it. +mod+ is Faraday::Middleware, Request or
     # Response, which extend {MiddlewareRegistry}, so it is untyped (Sorbet only knows +Module+).
-    # It has no signature, like the other methods that forward +...+.
+    # It has no signature, like the other methods that forward +...+ (it is private, so it is
+    # not in rbi/faraday.rbi either).
     def use_symbol(mod, key, ...)
       untyped_self.__send__(:use, mod.lookup_middleware(key), ...)
     end
@@ -367,6 +370,7 @@ module Faraday
 end
 
 # This file stays at +typed: true+. +use+, +request+, +response+, +insert+, +insert_after+, +swap+
-# and +use_symbol+ forward their arguments with +...+, which Sorbet cannot sign (errors 5003 and 3552), so
-# +typed: strict+ reports them as methods without a signature (error 7017). Rewriting them with
-# +*args, **kwargs, &block+ would allocate more on each call.
+# and +use_symbol+ forward their arguments with +...+, which cannot have a comment signature
+# (errors 5003 and 3552), so +typed: strict+ reports them as methods without a signature
+# (error 7017). Rewriting them with +*args, **kwargs, &block+ would allocate more on each call.
+# The public ones are signed in rbi/faraday.rbi.

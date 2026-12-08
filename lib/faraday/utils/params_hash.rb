@@ -4,6 +4,7 @@
 module Faraday
   module Utils
     # A hash with stringified keys.
+    #: [K = String, V = untyped]
     class ParamsHash < Hash
       # Builds a ParamsHash like Hash.[], converting the keys to strings.
       #
@@ -23,11 +24,15 @@ module Faraday
         super(convert_key(key), value)
       end
 
-      alias store []=
+      #: (Object key, untyped value) -> untyped
+      def store(key, value)
+        self.[]=(key, value)
+      end
 
-      # This stays untyped on purpose. Sorbet cannot read a signature for a method that forwards
-      # its arguments with +...+ (error 3552). The alternative, +fetch(key, *args, &block)+ with
-      # a bare +super+, allocates one more Array per call, and this is a hot path.
+      # No comment signature: Sorbet cannot read one for a method that forwards its arguments
+      # with +...+ (error 3552). The alternative, +fetch(key, *args, &block)+ with a bare +super+,
+      # allocates one more Array per call, and this is a hot path. Users get the signature of
+      # rbi/faraday.rbi.
       def fetch(key, ...)
         key = convert_key(key)
         super
@@ -76,9 +81,20 @@ module Faraday
         super(convert_key(key))
       end
 
-      alias has_key? include?
-      alias member? include?
-      alias key? include?
+      #: (Object key) -> bool
+      def has_key?(key) # rubocop:disable Naming/PredicatePrefix
+        include?(key)
+      end
+
+      #: (Object key) -> bool
+      def member?(key)
+        include?(key)
+      end
+
+      #: (Object key) -> bool
+      def key?(key)
+        include?(key)
+      end
 
       #: (untyped params) -> self
       def update(params)
@@ -87,7 +103,11 @@ module Faraday
         end
         self
       end
-      alias merge! update
+
+      #: (untyped params) -> self
+      def merge!(params)
+        update(params)
+      end
 
       #: (untyped params) -> self
       def merge(params)
@@ -122,7 +142,9 @@ module Faraday
   end
 end
 
-# This file stays at +typed: true+. ParamsHash is a subclass of Hash, so +typed: strict+ asks it to
-# re-declare the type members of Hash (error 5036), which would make ParamsHash generic for users.
-# Its +fetch+ also forwards with +...+, so it cannot be signed (error 3552), and strict mode
-# requires a signature on every method (error 7017).
+# This file stays at +typed: true+. ParamsHash fixes the key and value types of Hash (+K+ and +V+),
+# so users see String keys and still write +Faraday::Utils::ParamsHash+ without type arguments.
+# +typed: strict+ asks for the third type member too (+Elem+, error 5036), and Tapioca 0.20.0
+# writes a broken RBI for +Elem = [String, untyped]+. Its +fetch+ also forwards with +...+, so it
+# cannot have a comment signature (error 3552), and strict mode requires one on every method
+# (error 7017).

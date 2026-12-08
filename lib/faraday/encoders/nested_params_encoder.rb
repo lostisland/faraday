@@ -229,9 +229,20 @@ module Faraday
       #: Integer?
       attr_accessor :param_depth_limit
 
+      # Not used by Faraday any more: kept for code that reopens this module and calls +def_delegator+.
       extend Forwardable
 
-      def_delegators :'Faraday::Utils', :escape, :unescape
+      # @return [String] +str+ escaped by {Faraday::Utils.escape}
+      #: (Object str) -> String
+      def escape(str)
+        Faraday::Utils.escape(str)
+      end
+
+      # @return [String] +str+ unescaped by {Faraday::Utils.unescape}
+      #: (Object str) -> String
+      def unescape(str)
+        Faraday::Utils.unescape(str)
+      end
     end
 
     # Useful default for OAuth and caching.
@@ -239,6 +250,7 @@ module Faraday
     @array_indices = false
     @param_depth_limit = 100
 
+    extend ParamsEncoder
     extend EncodeMethods
     extend DecodeMethods
   end

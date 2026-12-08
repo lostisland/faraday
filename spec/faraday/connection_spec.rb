@@ -1008,4 +1008,60 @@ RSpec.describe Faraday::Connection do
       end
     end
   end
+
+  describe 'the methods passed on to the builder and the URL' do
+    let(:middleware) do
+      Class.new(Faraday::Middleware) do
+        attr_reader :args, :kwargs, :block
+
+        def initialize(app, *args, **kwargs, &block)
+          super(app)
+          @args = args
+          @kwargs = kwargs
+          @block = block
+        end
+      end
+    end
+
+    it 'passes the arguments, the keyword arguments and the block of #use to the middleware' do
+      block = proc {}
+      conn = described_class.new do |f|
+        f.use middleware, :a, { 'b' => 1 }, c: 2, &block
+        f.adapter :test
+      end
+      built = conn.builder.handlers.first.build(nil)
+
+      expect(built.args).to eq([:a, { 'b' => 1 }])
+      expect(built.kwargs).to eq(c: 2)
+      expect(built.block).to equal(block)
+    end
+
+    it 'looks up the Symbol given to #request and #response' do
+      conn = described_class.new do |f|
+        f.request :json
+        f.response :json, parser_options: { symbolize_names: true }
+        f.adapter :test
+      end
+
+      expect(conn.builder.handlers).to eq([Faraday::Request::Json, Faraday::Response::Json])
+    end
+
+    it 'sets the adapter with #adapter and returns it without an argument' do
+      conn = described_class.new { |f| f.adapter :test }
+
+      expect(conn.adapter).to eq(Faraday::Adapter::Test)
+      expect(conn.adapter(nil)).to eq(Faraday::Adapter::Test)
+      expect(conn.app).to respond_to(:call)
+    end
+
+    it 'reads and writes the parts of the url prefix' do
+      conn = described_class.new('http://example.com:8080/api')
+      conn.scheme = 'https'
+      conn.host = 'example.org'
+      conn.port = '8443'
+
+      expect([conn.scheme, conn.host, conn.port, conn.path_prefix]).to eq(['https', 'example.org', 8443, '/api'])
+      expect(conn.url_prefix.to_s).to eq('https://example.org:8443/api')
+    end
+  end
 end

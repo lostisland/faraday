@@ -9,7 +9,8 @@
 #    are used, never the checkout;
 # 2. makes a new app that depends on that gem, plus sorbet and tapioca;
 # 3. runs Tapioca there (`tapioca configure` and `tapioca gem`, like `tapioca init` without the
-#    annotations pulled from GitHub) and checks that the RBI of Faraday has signatures;
+#    annotations pulled from GitHub) and checks that the RBI of Faraday has signatures, that the
+#    hand-written ones of rbi/faraday.rbi are in it, and that no public method is left without one;
 # 4. runs a plain `srb tc` on the samples: no flag for RBS comments, users must not need one.
 #    - valid/*.rb are documented usage and must have no error;
 #    - invalid/*.rb are wrong usage. Each `# error: <code> [message]` comment names an error that
@@ -75,6 +76,7 @@ class UserCheck
     step('Install the app') { install_app }
     step('Run Tapioca') { run_tapioca }
     step('Check the RBI of Faraday') { check_rbi }
+    step('Check the hand-written signatures (rbi/faraday.rbi)') { check_fallback_rbi }
     step('Type-check the samples') { check_samples }
   end
 
@@ -85,6 +87,7 @@ class UserCheck
     files = package.spec.files
     fixtures = files.grep(%r{\A(typecheck|sorbet)/})
     raise CheckFailed, "The gem packages files that are not part of it: #{fixtures.join(', ')}" unless fixtures.empty?
+    raise CheckFailed, 'The gem does not package rbi/faraday.rbi' unless files.include?('rbi/faraday.rbi')
 
     @version = package.spec.version.to_s
     @summary << "gem: faraday-#{@version}.gem, #{files.size} files, none from typecheck/ or sorbet/"
@@ -110,7 +113,7 @@ class UserCheck
       gem 'faraday', path: '#{source}'
       gem 'sorbet-runtime'
       gem 'sorbet', require: false
-      gem 'tapioca', require: false
+      gem 'tapioca', '>= 0.20', require: false
     GEMFILE
   end
 
@@ -143,10 +146,18 @@ class UserCheck
   end
 
   def check_rbi
-    rbi = File.join(@app, 'sorbet', 'rbi', 'gems', "faraday@#{@version}.rbi")
     raise CheckFailed, "Tapioca did not make #{File.basename(rbi)}" unless File.exist?(rbi)
 
     @summary << bundle('exec', 'ruby', File.join(SAMPLES, 'check_rbi.rb'), rbi, @source).strip
+  end
+
+  # The gem ships rbi/faraday.rbi, which Tapioca merges into the RBI it generates.
+  def check_fallback_rbi
+    @summary << bundle('exec', 'ruby', File.join(SAMPLES, 'check_fallback_rbi.rb'), rbi, @source).strip
+  end
+
+  def rbi
+    File.join(@app, 'sorbet', 'rbi', 'gems', "faraday@#{@version}.rbi")
   end
 
   # 4. Plain `srb tc`: sorbet/config is the one Tapioca wrote.

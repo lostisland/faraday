@@ -60,6 +60,16 @@ RSpec.describe Faraday::Utils::Headers do
       expect(headers['x-keep']).to eq('1')
     end
 
+    it '#store returns what #[]= returns' do
+      expect(headers.store(:x_list, %w[a b])).to eq('a, b')
+      expect(headers.method(:[]=).call(:x_list, %w[a b])).to eq('a, b')
+    end
+
+    it '#update merges like #merge! and returns the headers' do
+      expect(headers.update(x_new: 'v')).to equal(headers)
+      expect(headers['X-New']).to eq('v')
+    end
+
     it '#store behaves like #[]=' do
       headers.store(:x_new, 'v')
 

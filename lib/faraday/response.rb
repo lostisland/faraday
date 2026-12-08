@@ -6,6 +6,7 @@ require 'forwardable'
 module Faraday
   # Response represents an HTTP response from making an HTTP request.
   class Response
+    # Not used by Faraday any more: kept for code that reopens this class and calls +def_delegator+.
     extend Forwardable
     extend MiddlewareRegistry
 
@@ -28,24 +29,29 @@ module Faraday
       finished? ? env.reason_phrase : nil
     end
 
-    # The keys are Strings. A finished response returns a {Utils::Headers},
-    # which also finds a header by Symbol or in another case
-    # (+headers[:content_type]+), so the key type is left open.
+    # The keys are Strings. {Utils::Headers} also finds a header by Symbol or
+    # in another case (+headers[:content_type]+).
     #
-    # @return [Hash] the response headers, empty until the response is
-    #   finished (+nil+ only on a finished Response whose Env was built by
-    #   hand, as the adapters always set them)
-    #: -> Hash[untyped, untyped]
+    # @return [Utils::Headers] the response headers, empty until the response
+    #   is finished (+nil+ only on a finished Response whose Env was built by
+    #   hand, as the adapters always set them; such an Env can also hold a
+    #   plain Hash)
+    #: -> Utils::Headers
     def headers
       if finished?
         # nil only on an Env built by hand, which no adapter does.
         env.response_headers #: as !nil
       else
-        {}
+        Utils::Headers.new
       end
     end
 
-    def_delegator :headers, :[]
+    # @param key [String, Symbol] the name of a header, in any case
+    # @return [String, nil] the value of the header
+    #: (Object key) -> untyped
+    def [](key)
+      headers[key]
+    end
 
     # Statusless middleware may write response bodies through `Env#body`; keep
     # that representation working while preferring an explicit response body.

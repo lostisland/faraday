@@ -4,7 +4,7 @@ allocations:
   Faraday.new: 55
   Faraday.new(url): 111
   Faraday.new(url:, headers:, request:, ssl:): 121
-  Faraday.new with middleware block: 127
+  Faraday.new with middleware block: 133
   conn.get: 76
   conn.post with JSON middleware: 85
   RequestOptions#merge: 3

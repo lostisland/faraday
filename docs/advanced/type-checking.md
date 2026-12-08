@@ -6,6 +6,7 @@ They work with [Sorbet](https://sorbet.org), a type checker for Ruby.
 Faraday doesn't ship `.rbs` files for RBS or Steep yet, see [RBS and Steep](/advanced/type-checking?id=rbs-and-steep).
 
 The signatures are comments in Faraday's source code, like `#: (String) -> Integer` above a method.
+A few methods can't have such a comment, and their signatures are in a file of the gem, `rbi/faraday.rbi`.
 That means:
 
 * Faraday has no runtime dependency on Sorbet, and it does not load `sorbet-runtime`.
@@ -16,13 +17,12 @@ That means:
 
 Sorbet doesn't read the comments in a gem by itself. [Tapioca](https://github.com/Shopify/tapioca) does.
 It makes an RBI file for each gem: a file of type definitions that Sorbet reads, and that you commit to your project.
-When Tapioca makes the RBI of Faraday, it turns the comments into signatures.
+When Tapioca makes the RBI of Faraday, it turns the comments into signatures, and adds those of `rbi/faraday.rbi`.
 
-Tapioca 0.17 is the first version that exports Faraday's signatures.
-With an older Tapioca, the RBI has the method definitions but no signatures:
+You need Tapioca 0.20 or later. It brings a Sorbet that understands every type in Faraday's signatures
+(0.6.12698 or later).
+With an older Tapioca some signatures are missing from the RBI, and before Tapioca 0.17 all of them are:
 Sorbet knows which methods exist, but it can't check the arguments or the return values.
-Old Tapioca releases don't run with current Sorbet releases, and this has nothing to do with Faraday,
-so keep Tapioca and Sorbet up to date together.
 Tapioca also has its own minimum Ruby version, higher than Faraday's, see [its README](https://github.com/Shopify/tapioca#readme).
 This only matters for the project that makes the RBI.
 
@@ -106,6 +106,8 @@ see [SemVer and signatures](/advanced/type-checking?id=semver-and-signatures).
 
 ## Writing your own middleware
 
+`app`, the next application in the stack, is a `Faraday::App`: `app.call(env)` takes a `Faraday::Env` and returns a
+`Faraday::Response`, and the type check knows it.
 Sorbet doesn't know the type of the arguments that Faraday passes to your methods, so say it yourself with a `sig`.
 Faraday's signatures need no `sorbet-runtime`, but a `sig` block runs in your own code:
 add `gem 'sorbet-runtime'` to your Gemfile (outside the `development` group, because the middleware also loads in production).
@@ -131,13 +133,65 @@ class RequestIdMiddleware < Faraday::Middleware
     puts 'failed' if status && status >= 400
   end
 end
+
+class TimingMiddleware < Faraday::Middleware
+  extend T::Sig
+
+  sig { params(env: Faraday::Env).returns(Faraday::Response) }
+  def call(env)
+    started = Time.now
+    response = app.call(env)
+    puts "#{response.status} in #{Time.now - started}s"
+    response
+  end
+end
 ```
+
+### Faraday::App and Faraday::ParamsEncoder
+
+`Faraday::App` is the type of an element of the stack: a module with one method, `call`.
+`Faraday::Middleware` and `Faraday::Adapter` include it, so your middleware is one already.
+`Faraday::ParamsEncoder` is the type of a params encoder: a module with `encode` and `decode`,
+which `Faraday::NestedParamsEncoder` and `Faraday::FlatParamsEncoder` extend.
+
+Faraday uses these two modules only as the type of what it **returns**: `Middleware#app`, `Connection#app`,
+`RackBuilder#app`, `RequestOptions#params_encoder`, `Faraday::Utils.default_params_encoder`.
+What it **accepts** is not checked against them: a stack still takes any object that responds to `call`,
+and a params encoder is any object with `encode` and `decode`. So nothing changes for a middleware,
+an adapter or an encoder that knows nothing about types, in your project or in a gem.
+
+A class of your own that doesn't inherit from `Faraday::Middleware` can include the module to say what it is:
+
+```ruby
+class CountingApp
+  include Faraday::App
+
+  def initialize(app)
+    @app = app
+  end
+
+  def call(env)
+    @app.call(env)
+  end
+end
+
+module CommaEncoder
+  extend Faraday::ParamsEncoder
+
+  def self.encode(params) = params.map { |key, value| "#{key}=#{Array(value).join(',')}" }.join('&')
+  def self.decode(query) = query.to_s.split('&').to_h { |pair| pair.split('=', 2) }
+end
+```
+
+!> Don't use `Faraday::App` as the type of a parameter in a `sig` of your own, such as the `app` of `initialize`.
+A `sig` is checked when the code runs, and the next app of a stack can be a lambda or an object of a gem
+that doesn't include the module. Leave that parameter `T.untyped`.
 
 ## What is typed
 
 The public API has signatures: `Faraday`, `Connection`, `Request`, `Response`, `Env`, the options classes,
 `Middleware`, `Adapter`, the built-in middleware, the test adapter and the errors.
-Some methods are exported without a signature, see [Known limits](/advanced/type-checking?id=known-limits).
+Every public method has a signature. Some are wider than the code, see [Known limits](/advanced/type-checking?id=known-limits).
 
 The signatures describe what Faraday accepts and returns now. When in doubt, they are wider rather than stricter.
 
@@ -158,27 +212,40 @@ where the signature says otherwise. This happens in tests, mostly.
 Some types are looser than the code, or stricter than you may expect.
 `untyped` is the type that Sorbet doesn't check: a value of that type accepts any call.
 
-* **Duck types are `untyped`.** The signatures can't describe "anything that responds to `#call`". That is why the `app` of a
-  middleware, a logger, an instrumenter, a `params_encoder` and anything that only needs `#to_hash` are `untyped`.
+* **Duck types are `untyped` where Faraday accepts them.** The signatures can't describe "anything that responds to `#call`".
+  That is why a logger, an instrumenter and anything that only needs `#to_hash` are `untyped`, and so are an app and a
+  params encoder that you pass to Faraday.
+* **An app and a params encoder that Faraday returns have one type each**, `Faraday::App` and `Faraday::ParamsEncoder`,
+  see [above](/advanced/type-checking?id=faradayapp-and-faradayparamsencoder). The type check reports a call to another
+  method on them, such as `app.close` or `Faraday::Utils.default_params_encoder.sort_params = false`, although it works when
+  the object has that method. Call it on the object itself (`Faraday::NestedParamsEncoder.sort_params = false`), or go
+  through `T.unsafe`. Sorbet also doesn't check that a class that includes one of the two modules has the methods.
+* **The params encoder of a request is nilable.** `RequestOptions#params_encoder` and `Env#params_encoder` are `nil` until
+  someone sets one: Faraday then uses `Faraday::Utils.default_params_encoder`.
 * **`Connection#options` is `untyped`.** The method sends an `OPTIONS` request when you give it a URL, and returns the connection
   options when you don't. Sorbet can't describe both, so `conn.options.timeout = 'five'` is not reported.
 * **URLs are `String` or `URI::Generic`.** A URL parameter such as the first argument of `conn.get` takes a `String` or a
   `URI::Generic` (`URI::HTTP` and the other classes of the standard library).
   An object of another URI class, such as `Addressable::URI`, is reported by the type check when Sorbet knows its type,
   although Faraday accepts it. Call `to_s` on it to pass the check.
-* **`Response#headers` is `Hash[untyped, untyped]`.** The keys are `String`s.
-  The headers of a finished response are a `Faraday::Utils::Headers`, which also finds a header by its `Symbol`.
-  A response that is not finished has an empty `Hash`.
+* **Headers have `String` keys and `untyped` values.** `Response#headers`, `Request#headers`, `Connection#headers` and the
+  headers of an `Env` are a `Faraday::Utils::Headers`. Its own lookups (`[]`, `[]=`, `fetch`, `key?`, `delete`, `dig`) also
+  take a `Symbol`, as in `response.headers[:content_type]`. The methods it inherits from `Hash` as they are, such as
+  `values_at`, only find the exact `String`, so the type check reports a `Symbol` there.
+* **Params have `String` keys and `untyped` values too.** `Connection#params` and `Request#params` are a
+  `Faraday::Utils::ParamsHash`, which turns every key into a `String`. All its lookups take any key, as in `params[:page]`.
+* **Constants have no element types.** Tapioca exports a constant such as `Faraday::Connection::METHODS` as a plain `Set`,
+  whatever Faraday's source says, so `METHODS.include?('get')` is not reported.
 * **`Error#response` and `Middleware#options` are `untyped`.** Both can hold more than one kind of object.
 * **The block of a stub in the test adapter returns `Array[untyped]`**: the status, the headers and the body.
-* **Some methods are exported without a signature.** Calls to them are not checked, so they never give a false error.
-  These are the module functions of `Faraday::Utils` (`Faraday::Utils.parse_query` and the others);
-  the methods that Faraday defines as aliases or delegators (`Connection#use`, `#request`, `#response`, `#adapter`, `#host`,
-  `#port`, `#scheme`, `#path_prefix`, `Response#[]`, `ProxyOptions#host`, `Utils::Headers#key?`, `#update` and `#store`);
-  and the `RackBuilder` methods that pass their arguments on (`use`, `request`, `response`, `insert` and the like).
-* **With Tapioca 0.17.0 and the oldest Sorbet it allows, the writers of attributes have no signature.**
-  The writers are methods such as `timeout=`, `verify=` and `Env#status=`.
-  We measured 487 signatures, against 545 with Sorbet 0.6.13737 and Tapioca 0.20.0.
+* **The methods that pass their arguments on check the first argument only.** `use`, `request`, `insert`, `insert_before`,
+  `insert_after` and `swap` of `RackBuilder`, and `use`, `request`, `response` and `adapter` of a connection, check the
+  middleware class, its key or the position. What comes after it goes to the middleware, and is `untyped`.
+  `RackBuilder#response` and the logger methods of `Logging::Formatter` (`debug`, `info`, `warn`, `error` and `fatal`)
+  check nothing.
+* **Sorbet 0.6.12698 to 0.6.12732 report one false error.** These are the oldest versions that Tapioca 0.20 allows.
+  They report "Not enough arguments" on a call that passes a Hash without braces after `&.`, such as
+  `req.options.proxy&.update(uri: 'http://proxy.example.com')`. Sorbet 0.6.12743 and later don't.
 * **Sorbet's support for RBS comments is experimental.** Faraday uses it in its own source, so a change in how Sorbet reads
   them can need a change in Faraday. It doesn't affect you as a user, because Tapioca makes plain Sorbet signatures from them.
 

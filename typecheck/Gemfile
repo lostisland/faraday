@@ -17,4 +17,5 @@ gem 'json'
 gem 'logger'
 
 gem 'sorbet', require: false
-gem 'tapioca', require: false
+# 0.20 is the minimum that users need, see docs/advanced/type-checking.md
+gem 'tapioca', '>= 0.20', require: false

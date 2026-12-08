@@ -7,6 +7,7 @@ module Faraday
     # when set.
     #
     # Adapted from Rack::Utils::HeaderHash
+    #: [K = String, V = untyped]
     class Headers < ::Hash
       #: (untyped value) -> instance
       def self.from(value)
@@ -68,11 +69,16 @@ module Faraday
         super
       end
 
-      alias store []=
+      # Like +[]=+, with its return value (+self[key] = val+ would return +val+).
+      #: (Object key, untyped val) -> untyped
+      def store(key, val)
+        self.[]=(key, val)
+      end
 
-      # This stays untyped on purpose. Sorbet cannot read a signature for a method that forwards
-      # its arguments with +...+ (error 3552). The alternative, +fetch(key, *args, &block)+ with
-      # a bare +super+, allocates one more Array per call, and this is a hot path.
+      # No comment signature: Sorbet cannot read one for a method that forwards its arguments
+      # with +...+ (error 3552). The alternative, +fetch(key, *args, &block)+ with a bare +super+,
+      # allocates one more Array per call, and this is a hot path. Users get the signature of
+      # rbi/faraday.rbi.
       def fetch(key, ...)
         key = KeyMap[key]
         key = @names.fetch(key.downcase, key)
@@ -111,8 +117,8 @@ module Faraday
       # Without a block these return an enumerator that calls back into the
       # method once iterated, so the index only needs rebuilding in that call.
       #
-      # Sorbet's signatures of these Hash methods require a block, so it cannot follow
-      # the call to +super+ without one. They stay untyped.
+      # No comment signature: Sorbet's signatures of these Hash methods require a block, so it
+      # cannot follow the call to +super+ without one. Users get the signatures of rbi/faraday.rbi.
       def delete_if(&block) = block_given? ? rebuilding_names { super } : super
       def keep_if(&block) = block_given? ? rebuilding_names { super } : super
       def reject!(&block) = block_given? ? rebuilding_names { super } : super
@@ -137,9 +143,20 @@ module Faraday
         @names.include? KeyMap[key].downcase
       end
 
-      alias has_key? include?
-      alias member? include?
-      alias key? include?
+      #: (Object key) -> bool
+      def has_key?(key) # rubocop:disable Naming/PredicatePrefix
+        include?(key)
+      end
+
+      #: (Object key) -> bool
+      def member?(key)
+        include?(key)
+      end
+
+      #: (Object key) -> bool
+      def key?(key)
+        include?(key)
+      end
 
       # Compares header names case-insensitively, as HTTP does, and header
       # values exactly. Plain Hash keys, including symbols such as
@@ -160,7 +177,10 @@ module Faraday
         self
       end
 
-      alias update merge!
+      #: (untyped other) -> self
+      def update(other)
+        merge!(other)
+      end
 
       #: (untyped other) -> self
       def merge(other)
@@ -235,8 +255,10 @@ module Faraday
   end
 end
 
-# This file stays at +typed: true+. Headers is a subclass of Hash, so +typed: strict+ asks it to
-# re-declare the type members of Hash (error 5036), which would make Headers generic for users.
-# It also has methods that cannot be signed, which strict mode requires (error 7017): +fetch+
-# forwards with +...+ (error 3552), and +delete_if+, +keep_if+, +reject!+ and +select!+ call
-# +super+ without a block, which the signatures of Hash do not allow (error 7002).
+# This file stays at +typed: true+. Headers fixes the key and value types of Hash (+K+ and +V+), so
+# users see String keys and still write +Faraday::Utils::Headers+ without type arguments.
+# +typed: strict+ asks for the third type member too (+Elem+, error 5036), and Tapioca 0.20.0
+# writes a broken RBI for +Elem = [String, untyped]+. Strict mode also requires a comment signature
+# on every method (error 7017), and some cannot have one: +fetch+ forwards with +...+ (error 3552),
+# and +delete_if+, +keep_if+, +reject!+ and +select!+ call +super+ without a block, which the
+# signatures of Hash do not allow (error 7002). Those are signed in rbi/faraday.rbi.

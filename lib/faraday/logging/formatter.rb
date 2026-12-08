@@ -27,6 +27,8 @@ module Faraday
         @filter = [] #: Array[[String | Regexp, untyped]]
       end
 
+      # Forwardable makes these methods, so they cannot have a comment signature: users get
+      # the signatures of rbi/faraday.rbi.
       def_delegators :@logger, :debug, :info, :warn, :error, :fatal
 
       # @param env [Faraday::Env]

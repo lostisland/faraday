@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'monitor'
@@ -16,9 +16,9 @@ module Faraday
     # one, which {#lookup_middleware} resolves on first use.
     #
     # @return [Hash{Symbol => Module, Symbol, String, Proc}]
-    #: -> Hash[Symbol, (Module | Symbol | String | Proc)]
+    #: -> Hash[Symbol, (Module[untyped] | Symbol | String | Proc)]
     def registered_middleware
-      @registered_middleware ||= {} #: Hash[Symbol, (Module | Symbol | String | Proc)]?
+      @registered_middleware ||= {} #: Hash[Symbol, (Module[untyped] | Symbol | String | Proc)]?
     end
 
     # Register middleware class(es) on the current module.
@@ -48,7 +48,7 @@ module Faraday
     #
     # @param key [Symbol] key for the registered middleware.
     # @return [Module, Symbol, String, Proc, nil] what was registered under +key+, if anything
-    #: (Symbol key) -> (Module | Symbol | String | Proc)?
+    #: (Symbol key) -> (Module[untyped] | Symbol | String | Proc)?
     def unregister_middleware(key)
       registered_middleware.delete(key)
     end
@@ -108,9 +108,3 @@ module Faraday
     end
   end
 end
-
-# This file stays at +typed: true+. In +typed: strict+ Sorbet wants +Module[untyped]+ in the
-# signatures of +registered_middleware+ and +unregister_middleware+ (error 5046). Tapioca exports
-# that to users as +T::Module[T.untyped]+, which only Sorbet 0.6.12698 and later understand: with
-# an older setup that Tapioca 0.17 allows, users would get these two methods without a signature.
-# Everything else strict mode asks for is already declared below.

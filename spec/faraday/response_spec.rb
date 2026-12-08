@@ -15,7 +15,20 @@ RSpec.describe Faraday::Response do
   it { expect(subject.body).to eq('yikes') }
   it { expect(subject.url).to eq(URI('https://lostisland.github.io/faraday')) }
   it { expect(subject.headers['Content-Type']).to eq('text/plain') }
+  it { expect(subject.headers[:content_type]).to eq('text/plain') }
   it { expect(subject['content-type']).to eq('text/plain') }
+
+  describe '#headers' do
+    it { expect(subject.headers).to be_a(Faraday::Utils::Headers) }
+
+    context 'when response is not finished' do
+      subject { Faraday::Response.new.headers }
+
+      it { is_expected.to be_a(Faraday::Utils::Headers) }
+      it { is_expected.to be_empty }
+      it { is_expected.not_to be_frozen }
+    end
+  end
 
   describe '#body' do
     context 'when a nil-status response has distinct request and response bodies' do
