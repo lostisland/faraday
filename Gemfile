@@ -20,6 +20,7 @@ end
 
 group :development, :lint do
   gem 'racc', '~> 1.7' # for RuboCop, on Ruby 3.3
+  gem 'rbs', require: false, platforms: :mri # yard/rbs_comments.rb reads the type signatures with it
   gem 'rubocop'
   gem 'rubocop-packaging'
   gem 'rubocop-performance'

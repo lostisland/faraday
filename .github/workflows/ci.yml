@@ -37,6 +37,14 @@ jobs:
       - name: Yard-Junk
         run: bundle exec yard-junk --path lib
 
+      # The API docs (rubydoc.info) are built with YARD. yard/rbs_comments.rb renders the type
+      # signatures (`#:` comments) in them, see "API Documentation" in .github/CONTRIBUTING.md.
+      - name: API docs build without warnings
+        run: bundle exec yard doc --fail-on-warning --no-save
+
+      - name: Type signatures render in the API docs
+        run: bundle exec ruby yard/check.rb
+
   typecheck:
     runs-on: ubuntu-latest
     name: typecheck

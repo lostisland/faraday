@@ -159,7 +159,8 @@ module Faraday
     # Adds a request middleware at the end of the stack, before the adapter. The arguments
     # after +key+, and the block, are passed to the middleware class after the app.
     #
-    # @param key [Symbol] a Symbol registered with {Faraday::Request.register_middleware}
+    # @param key [Symbol] a Symbol registered with
+    #   {Faraday::MiddlewareRegistry#register_middleware Faraday::Request.register_middleware}
     def request(key, ...)
       untyped_self.__send__(:use_symbol, Faraday::Request, key, ...)
     end

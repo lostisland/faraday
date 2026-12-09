@@ -8,6 +8,7 @@
 --readme README.md
 --tag override:"Overrides"
 --hide-tag override
+--load yard/rbs_comments.rb
 
 lib/**/*.rb
 -
