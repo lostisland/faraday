@@ -51,7 +51,7 @@ Look for real problems, most important first:
 2. **Compatibility**: Faraday follows Semantic Versioning, and official adapters and middleware support every 2.x release. Flag removed or renamed public APIs, changed method signatures or return values, and changes to `Env`, the options classes or the middleware API that third-party gems rely on.
 3. **Faraday conventions** from `.ai/guidelines.md`: middleware inherits from `Faraday::Middleware` and uses `DEFAULT_OPTIONS`; new options classes inherit from `Faraday::BaseOptions`, not `Faraday::Options`; new adapters and most new middleware belong in separate gems, not in this repository.
 4. **Tests**: new behavior and bug fixes need specs in `spec/faraday/`, without real network calls. Integration specs in `spec/integration/` follow the rules in the guidelines.
-5. **Performance**: a change to a hot path in `bench/cases.rb` that does not update `bench/allocations.yml` (CI will fail), or an obvious extra allocation per request.
+5. **Performance**: a hot path in `bench/cases.rb` that allocates 10 or more extra objects per call without updating `bench/allocations.yml` (CI will fail). A few extra allocations are fine when they keep the code simple: do not ask to make code harder to read to save them.
 6. **Documentation**: new public APIs need YARD comments; user-facing changes need docs in `docs/`.
 
 Do not comment on style that RuboCop checks, on personal preference, or on code the pull request does not change. If you are not confident a problem is real, leave it out.

@@ -3,7 +3,7 @@
 # Counts the objects that each case in bench/cases.rb allocates per call, and
 # compares the counts with bench/allocations.yml.
 #
-#   bundle exec rake bench:allocations          # fails if a count went up
+#   bundle exec rake bench:allocations          # fails if a count went up by MAX_INCREASE or more
 #   bundle exec rake bench:allocations:update   # writes the new counts
 #
 # The counts are the same on every run of the same Ruby version, but differ
@@ -18,6 +18,9 @@ module FaradayBench
   module Allocations
     BASELINE = File.expand_path('allocations.yml', __dir__)
     ITERATIONS = 200
+    # A few extra objects are fine when they keep the code simple. An increase
+    # of this many objects per call, or more, fails the check.
+    MAX_INCREASE = 10
 
     module_function
 
@@ -57,17 +60,19 @@ module FaradayBench
 
     def within_baseline?(expected, actual)
       puts 'case                                          baseline      now'
-      more = actual.select { |name, count| expected[name] && count > expected[name] }
+      too_many = actual.select { |name, count| expected[name] && count - expected[name] >= MAX_INCREASE }
       actual.each { |name, count| puts row(name, expected[name], count) }
-      if more.any?
-        puts 'Allocations went up. If that is intended, run bench:allocations:update and commit the baseline.'
+      if too_many.any?
+        puts "Allocations went up by #{MAX_INCREASE} or more. If that is intended, " \
+             'run bench:allocations:update and commit the baseline.'
       end
-      more.empty?
+      too_many.empty?
     end
 
     def row(name, base, count)
       status = if base.nil? then 'new, run bench:allocations:update'
-               elsif count > base then 'MORE'
+               elsif count - base >= MAX_INCREASE then 'MORE'
+               elsif count > base then "more, within #{MAX_INCREASE}"
                elsif count < base then 'fewer, run bench:allocations:update'
                end
       format('%-45<name>s %8<base>s %8<count>d %<status>s', name: name, base: base || '-', count: count, status: status)

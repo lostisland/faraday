@@ -48,7 +48,7 @@ module Faraday
       #: (Faraday::Env env) -> bool?
       def process_request?(env)
         type = request_type(env)
-        env.body && (type.empty? || (type == self.class.mime_type))
+        env.body && (type.empty? || (type.valid_encoding? && type.casecmp?(self.class.mime_type)))
       end
 
       # @param env [Faraday::Env]
@@ -58,6 +58,11 @@ module Faraday
       def request_type(env)
         type = env.request_headers[CONTENT_TYPE].to_s
         type = type.split(';', 2).first if type.index(';')
+        # Only strip real OWS: leave blank or malformed values as they are.
+        if type.valid_encoding? && (type.start_with?(' ', "\t") || type.end_with?(' ', "\t"))
+          stripped = type.strip
+          type = stripped unless stripped.empty?
+        end
         type
       end
     end

@@ -14,7 +14,7 @@ module Faraday
     # Doesn't try to encode bodies that already are in string form.
     class Json < Middleware
       MIME_TYPE = 'application/json'
-      MIME_TYPE_REGEX = %r{^application/(vnd\..+\+)?json$}
+      MIME_TYPE_REGEX = %r{^application/(vnd\..+\+)?json$}i
 
       #: (Faraday::Env env) -> void
       def on_request(env)
@@ -70,6 +70,11 @@ module Faraday
       def request_type(env)
         type = env[:request_headers][CONTENT_TYPE].to_s
         type = type.split(';', 2).first if type.index(';')
+        # Only strip real OWS: leave blank or malformed values as they are.
+        if type.valid_encoding? && (type.start_with?(' ', "\t") || type.end_with?(' ', "\t"))
+          stripped = type.strip
+          type = stripped unless stripped.empty?
+        end
         type
       end
     end
