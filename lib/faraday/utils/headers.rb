@@ -80,8 +80,7 @@ module Faraday
       # allocates one more Array per call, and this is a hot path. Users get the signature of
       # rbi/faraday.rbi.
       def fetch(key, ...)
-        key = KeyMap[key]
-        key = @names.fetch(key.downcase, key)
+        key = stored_key(key)
         super
       end
 
@@ -133,8 +132,37 @@ module Faraday
 
       #: (Object key, *untyped rest) -> untyped
       def dig(key, *rest)
-        key = KeyMap[key]
-        key = @names.fetch(key.downcase, key)
+        key = stored_key(key)
+        super
+      end
+
+      #: (*Object keys) -> Array[untyped]
+      def values_at(*keys)
+        keys = keys.map { |key| stored_key(key) }
+        super
+      end
+
+      #: (*Object keys) ?{ (String key) -> untyped } -> Array[untyped]
+      def fetch_values(*keys, &block)
+        keys = keys.map { |key| stored_key(key) }
+        super
+      end
+
+      #: (*Object keys) -> Hash[String, untyped]
+      def slice(*keys)
+        keys = keys.map { |key| stored_key(key) }
+        super
+      end
+
+      #: (*Object keys) -> Hash[String, untyped]
+      def except(*keys)
+        keys = keys.map { |key| stored_key(key) }
+        super
+      end
+
+      #: (Object key) -> Array[untyped]?
+      def assoc(key)
+        key = stored_key(key)
         super
       end
 
@@ -224,6 +252,14 @@ module Faraday
       attr_reader :names
 
       private
+
+      # Returns the name the header is stored under, ignoring case, or the
+      # normalized key if there is no such header.
+      #: (Object key) -> String
+      def stored_key(key)
+        key = KeyMap[key]
+        @names.fetch(key.downcase, key)
+      end
 
       # Runs the block, then rebuilds the name index even if the block raised
       # or exited early, as the underlying Hash may already be partially mutated.

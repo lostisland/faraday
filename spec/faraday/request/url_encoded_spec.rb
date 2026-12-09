@@ -43,6 +43,18 @@ RSpec.describe Faraday::Request::UrlEncoded do
     expect(response.body).to eq('a=123')
   end
 
+  it 'works with uppercase content type' do
+    response = conn.post('/echo', { 'a' => 123 }, 'content-type' => 'Application/X-WWW-Form-Urlencoded; charset=utf-8')
+    expect(response.headers['Content-Type']).to eq('Application/X-WWW-Form-Urlencoded; charset=utf-8')
+    expect(response.body).to eq('a=123')
+  end
+
+  it 'works with whitespace before content type parameters' do
+    response = conn.post('/echo', { 'a' => 123 }, 'content-type' => 'application/x-www-form-urlencoded ; charset=utf-8')
+    expect(response.headers['Content-Type']).to eq('application/x-www-form-urlencoded ; charset=utf-8')
+    expect(response.body).to eq('a=123')
+  end
+
   it 'works with nested params' do
     response = conn.post('/echo', user: { name: 'Mislav', web: 'mislav.net' })
     expect(response.headers['Content-Type']).to eq('application/x-www-form-urlencoded')
@@ -66,6 +78,17 @@ RSpec.describe Faraday::Request::UrlEncoded do
       expect(response.body).to eq('str=e%C3%A9+c%C3%A7+a%C3%A3+a%C3%A2')
     end
     expect(err.empty?).to be_truthy
+  end
+
+  it 'leaves the body alone with a whitespace-only content type' do
+    response = conn.post('/echo', 'a' => 123) { |req| req.headers['content-type'] = ' ' }
+    expect(response.headers['Content-Type']).to eq(' ')
+    expect(response.body).to eq('a' => 123)
+  end
+
+  it 'does not raise with a malformed content type' do
+    type = (+"\xff").force_encoding('UTF-8')
+    expect { conn.post('/echo', 'a' => 123, &->(req) { req.headers['content-type'] = type }) }.not_to raise_error
   end
 
   it 'works with nested keys' do
