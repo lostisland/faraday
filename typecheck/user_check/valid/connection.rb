@@ -64,6 +64,8 @@ puts posted.headers['Content-Type']
 puts posted.headers[:content_type]
 puts posted.headers.fetch(:content_type, 'text/plain')
 puts posted.headers.key?(:content_type)
+puts posted.headers.values_at(:content_type, 'accept').inspect
+puts posted.headers.except(:content_type).keys.inspect
 posted.headers.each_key { |name| puts name.downcase }
 puts posted.headers.to_h.keys.map(&:downcase)
 puts posted.body.to_s.length
