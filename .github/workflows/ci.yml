@@ -9,6 +9,8 @@ on:
 env:
   GIT_COMMIT_SHA: ${{ github.sha }}
   GIT_BRANCH: ${{ github.ref }}
+  # Sorbet and Tapioca for local development (Gemfile). The typecheck job uses typecheck/Gemfile.
+  BUNDLE_WITHOUT: typecheck
 
 permissions:
   contents: read # to fetch code (actions/checkout)
@@ -18,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       BUNDLE_WITH: lint
-      BUNDLE_WITHOUT: development:test
+      BUNDLE_WITHOUT: development:test:typecheck
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,6 +70,9 @@ jobs:
 
       - name: Sorbet
         run: bundle exec srb tc
+
+      - name: Sorbet reads only lib/ and sorbet/rbi/
+        run: bundle exec ruby typecheck/check_inputs.rb
 
       - name: RBIs of the dependencies are up to date
         run: bundle exec tapioca gem --verify

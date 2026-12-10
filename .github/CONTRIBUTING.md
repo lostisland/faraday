@@ -76,7 +76,8 @@ so Faraday has no runtime dependency on Sorbet. Users get the signatures through
 see [Type Checking][typechecking] on the website.
 
 Sorbet is in the main Gemfile, so `bundle exec srb tc` works after a plain `bundle install`, and so does
-the Sorbet extension of your editor (it runs `bundle exec srb tc --lsp`). Your Sorbet may be newer than the one CI uses.
+the Sorbet extension of your editor (it runs `bundle exec srb tc --lsp`, and needs Ruby 3.3 or later for Tapioca
+to be in the bundle). Your Sorbet may be newer than the one CI uses.
 
 Tapioca needs Ruby 3.3 or later, so the full set of tools has its own Gemfile, `typecheck/Gemfile`, whose lockfile
 pins the versions CI uses. The [CI workflow](workflows/ci.yml) runs these checks on Ruby 4.0:
@@ -87,6 +88,9 @@ $ BUNDLE_GEMFILE=typecheck/Gemfile bundle install
 
 # Type-check lib/
 $ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec srb tc
+
+# Check that sorbet/config ignores every folder but lib/ and sorbet/rbi/ (new folders need an --ignore)
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec ruby typecheck/check_inputs.rb
 
 # After a change to the runtime dependencies (in faraday.gemspec, and in typecheck/Gemfile too),
 # regenerate their RBIs in sorbet/rbi/gems/
