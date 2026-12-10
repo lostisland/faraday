@@ -75,8 +75,11 @@ Faraday is type-checked with [Sorbet](https://sorbet.org). Type signatures are
 so Faraday has no runtime dependency on Sorbet. Users get the signatures through Tapioca (0.20 or later),
 see [Type Checking][typechecking] on the website.
 
-The tools need Ruby 3.3 or later, so they have their own Gemfile, `typecheck/Gemfile`. The [CI workflow](workflows/ci.yml)
-runs these checks on Ruby 4.0:
+Sorbet is in the main Gemfile, so `bundle exec srb tc` works after a plain `bundle install`, and so does
+the Sorbet extension of your editor (it runs `bundle exec srb tc --lsp`). Your Sorbet may be newer than the one CI uses.
+
+Tapioca needs Ruby 3.3 or later, so the full set of tools has its own Gemfile, `typecheck/Gemfile`, whose lockfile
+pins the versions CI uses. The [CI workflow](workflows/ci.yml) runs these checks on Ruby 4.0:
 
 ```bash
 # Install the tools

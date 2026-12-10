@@ -2,6 +2,9 @@
 lib
 --dir
 sorbet/rbi
+# With a Gemfile.lock here, srb also loads the rbi/ folders of the bundled gems, which includes
+# Faraday itself (gemspec). rbi/faraday.rbi is for users, Sorbet checks lib/ instead.
+--ignore=faraday.rbi
 --parser=prism
 --enable-experimental-rbs-comments
 --enable-experimental-requires-ancestor
