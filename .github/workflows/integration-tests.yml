@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read # to fetch code (actions/checkout)
 
+env:
+  # Sorbet and Tapioca are for local development (Gemfile), see ci.yml.
+  BUNDLE_WITHOUT: typecheck
+
 jobs:
   integration:
     runs-on: ubuntu-latest

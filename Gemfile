@@ -29,8 +29,8 @@ group :development, :lint do
 end
 
 # Lets `bundle exec srb tc` and editors' Sorbet LSP run with this bundle. CI runs Sorbet with
-# typecheck/Gemfile instead, which pins the versions.
-group :development, :typecheck do
+# typecheck/Gemfile instead, which pins the versions, so CI installs without this group.
+group :typecheck do
   gem 'sorbet', require: false, platforms: :mri
   # Tapioca needs Ruby >= 3.3. Without it in the bundle, srb also loads the rbi/ folders of the
   # bundled gems, and the Sorbet LSP refuses to start with more than one input directory.
