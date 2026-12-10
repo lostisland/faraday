@@ -1,3 +1,4 @@
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -12,57 +13,113 @@ module Faraday
   #     req.body = 'abc'
   #   end
   #
-  # @!attribute http_method
-  #   @return [Symbol] the HTTP method of the Request
-  # @!attribute path
-  #   @return [URI, String] the path
-  # @!attribute params
-  #   @return [Hash] query parameters
-  # @!attribute headers
-  #   @return [Faraday::Utils::Headers] headers
-  # @!attribute body
-  #   @return [String] body
-  # @!attribute options
-  #   @return [RequestOptions] options
-  Request = Struct.new(:http_method, :path, :params, :headers, :body, :options) do
+  class Request
     extend MiddlewareRegistry
 
-    alias_method :member_get, :[]
-    private :member_get
-    alias_method :member_set, :[]=
-    private :member_set
+    # The attribute names, in the order of {#initialize}.
+    MEMBERS = %i[http_method path params headers body options].freeze
 
-    # @param request_method [String]
+    # @return [Symbol] the HTTP method of the Request (+nil+ on a Request built
+    #   by hand with +Request.new+, {Request.create} always sets it)
+    #: Symbol
+    attr_accessor :http_method
+
+    # @return [URI, String, nil] the path, +nil+ until {#url} sets it
+    #: (String | URI::Generic)?
+    attr_accessor :path
+
+    # @return [Faraday::Utils::ParamsHash] query parameters
+    #: Utils::ParamsHash
+    attr_reader :params
+
+    # @return [Faraday::Utils::Headers] headers
+    #: Utils::Headers
+    attr_reader :headers
+
+    # @return [Object, nil] body, usually a String. Request middleware (such as
+    #   +:json+ or +:url_encoded+) turns a Hash or an Array into one.
+    #: untyped
+    attr_accessor :body
+
+    # @return [RequestOptions] options
+    #: RequestOptions
+    attr_accessor :options
+
+    # All arguments are optional, like the positional arguments of a Struct.
+    #
+    # @param http_method [Symbol, nil]
+    # @param path [URI, String, nil]
+    # @param params [Hash, nil]
+    # @param headers [Hash, nil]
+    # @param body [Object, nil]
+    # @param options [RequestOptions, nil]
+    #: (
+    #|   ?Symbol? http_method,
+    #|   ?(String | URI::Generic)? path,
+    #|   ?Hash[String | Symbol, untyped]? params,
+    #|   ?Hash[String | Symbol, untyped]? headers,
+    #|   ?untyped body,
+    #|   ?RequestOptions? options
+    #| ) -> void
+    def initialize(http_method = nil, path = nil, params = nil, headers = nil, body = nil, options = nil) # rubocop:disable Metrics/ParameterLists
+      # Like a Struct, a bare Request.new leaves the attributes nil, but a Request
+      # is only usable once Request.create and Connection#build_request have set
+      # them, so the readers of http_method, params, headers and options are typed
+      # as set. The instance variables are untyped to allow that.
+      @http_method = http_method #: untyped
+      @path = path
+      @params = params #: untyped
+      @headers = headers #: untyped
+      @body = body
+      @options = options #: untyped
+    end
+
+    # The attribute names, like +members+ of the Struct that +Request+ used to be.
+    #
+    # @deprecated Slated for removal in Faraday 3.0, use +MEMBERS+ instead.
+    #   There is no runtime warning yet.
+    # @return [Array<Symbol>] a new Array, so the caller can change it
+    #: -> Array[Symbol]
+    def self.members
+      MEMBERS.dup
+    end
+
+    # @param request_method [Symbol]
     # @yield [request] for block customization, if block given
     # @yieldparam request [Request]
     # @return [Request]
-    def self.create(request_method)
+    #: (Symbol request_method) ?{ (instance) -> void } -> instance
+    def self.create(request_method, &block)
       new(request_method).tap do |request|
         yield(request) if block_given?
       end
     end
 
-    remove_method :params=
     # Replace params, preserving the existing hash type.
     #
     # @param hash [Hash] new params
+    # @return [void]
+    #: (Hash[String | Symbol, untyped] hash) -> void
     def params=(hash)
-      if params
+      current = params #: Utils::ParamsHash?
+      if current
         params.replace hash
       else
-        member_set(:params, hash)
+        @params = hash
       end
     end
 
-    remove_method :headers=
     # Replace request headers, preserving the existing hash type.
     #
     # @param hash [Hash] new headers
+    # @return [void]
+    #: (Hash[String | Symbol, untyped] hash) -> void
     def headers=(hash)
-      if headers
+      current = headers #: Utils::Headers?
+      if current
         headers.replace hash
       else
-        member_set(:headers, hash)
+        @headers = hash
       end
     end
 
@@ -71,30 +128,37 @@ module Faraday
     # @param path [URI, String]
     # @param params [Hash, nil]
     # @return [void]
+    #: ((String | URI::Generic) path, ?Hash[String | Symbol, untyped]? params) -> void
     def url(path, params = nil)
-      if path.respond_to? :query
-        if (query = path.query)
-          path = path.dup
-          path.query = nil
+      # A duck check on purpose (a custom URI parser returns other classes than
+      # URI::Generic), which Sorbet cannot narrow on, so the path is untyped here.
+      location = path #: untyped
+      if location.respond_to? :query
+        if (query = location.query)
+          location = location.dup
+          location.query = nil
         end
       else
-        anchor_index = path.index('#')
-        path = path.slice(0, anchor_index) unless anchor_index.nil?
-        path, query = path.split('?', 2)
+        anchor_index = location.index('#')
+        location = location.slice(0, anchor_index) unless anchor_index.nil?
+        location, query = location.split('?', 2)
       end
-      self.path = path
+      self.path = location
       self.params.merge_query query, options.params_encoder
       self.params.update(params) if params
     end
 
-    # @param key [Object] key to look up in headers
-    # @return [Object] value of the given header name
+    # @param key [String, Symbol] key to look up in headers
+    # @return [Object, nil] value of the given header name
+    #: (String | Symbol key) -> untyped
     def [](key)
       headers[key]
     end
 
-    # @param key [Object] key of header to write
+    # @param key [String, Symbol] key of header to write
     # @param value [Object] value of header
+    # @return [void]
+    #: (String | Symbol key, untyped value) -> void
     def []=(key, value)
       headers[key] = value
     end
@@ -102,6 +166,7 @@ module Faraday
     # Marshal serialization support.
     #
     # @return [Hash] the hash ready to be serialized in Marshal.
+    #: -> Hash[Symbol, untyped]
     def marshal_dump
       {
         http_method: http_method,
@@ -116,6 +181,8 @@ module Faraday
     # Marshal serialization support.
     # Restores the instance variables according to the +serialised+.
     # @param serialised [Hash] the serialised object.
+    # @return [void]
+    #: (Hash[Symbol, untyped] serialised) -> void
     def marshal_load(serialised)
       self.http_method = serialised[:http_method]
       self.body = serialised[:body]
@@ -125,9 +192,55 @@ module Faraday
       self.options = serialised[:options]
     end
 
+    # @param connection [Connection]
     # @return [Env] the Env for this Request
+    #: (Connection connection) -> Env
     def to_env(connection)
       Env.for_request(self, connection.build_exclusive_url(path, params), connection)
+    end
+
+    # Compares every attribute, like the Struct that +Request+ used to be.
+    # +options+ is compared with +==+ too, which is identity for the options
+    # classes.
+    #
+    # @param other [Object]
+    # @return [Boolean] true if +other+ is a Request with equal attributes
+    #: (Object other) -> bool
+    def ==(other)
+      other.instance_of?(self.class) && attributes == other.attributes
+    end
+
+    # @param other [Object]
+    # @return [Boolean] true if +other+ is a Request with +eql?+ attributes
+    #: (Object other) -> bool
+    def eql?(other)
+      other.instance_of?(self.class) && attributes.eql?(other.attributes)
+    end
+
+    # @return [Integer] a hash code that matches {#eql?}
+    #: -> Integer
+    def hash
+      [self.class, attributes].hash
+    end
+
+    # Every attribute and its value, +nil+ included, like +to_h+ of the Struct
+    # that +Request+ used to be. It is not deprecated: a {Request} has no
+    # +to_hash+ to replace it.
+    #
+    # @yield [key, value] optional, returns the pair to use, like +Hash#to_h+
+    # @return [Hash] a Hash with symbol keys
+    #: ?{ (Symbol, untyped) -> [untyped, untyped] } -> Hash[untyped, untyped]
+    def to_h(&block)
+      hash = MEMBERS.to_h { |key| [key, public_send(key)] }
+      block ? hash.to_h(&block) : hash
+    end
+
+    protected
+
+    # @return [Array] the value of each attribute, in the order of {MEMBERS}
+    #: -> Array[untyped]
+    def attributes
+      [http_method, path, params, headers, body, options]
     end
   end
 end

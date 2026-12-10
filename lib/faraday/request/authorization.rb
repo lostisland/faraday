@@ -1,3 +1,4 @@
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -13,6 +14,7 @@ module Faraday
       #   Otherwise, a single value is expected that will be appended after the type.
       #   This value can be a proc or an object responding to `.call`, in which case
       #   it will be invoked on each request.
+      #: (untyped app, String | Symbol type, *untyped params) -> void
       def initialize(app, type, *params)
         @type = type
         @params = params
@@ -20,10 +22,15 @@ module Faraday
       end
 
       # @param env [Faraday::Env]
+      #: (Faraday::Env env) -> void
       def on_request(env)
         return if env.request_headers[KEY]
 
-        env.request_headers[KEY] = header_from(@type, env, *@params)
+        # Sorbet rejects a splat after other arguments (7019), even of an untyped value, so the
+        # call goes through an untyped receiver. This keeps the signature of the private
+        # +header_from(type, env, *params)+, which a subclass may override.
+        receiver = self #: as untyped
+        env.request_headers[KEY] = receiver.__send__(:header_from, @type, env, *@params)
       end
 
       private
@@ -32,9 +39,12 @@ module Faraday
       # @param env [Faraday::Env]
       # @param params [Array]
       # @return [String] a header value
+      #: (String | Symbol type, Faraday::Env env, *untyped params) -> String
       def header_from(type, env, *params)
-        if type.to_s.casecmp('basic').zero? && params.size == 2
-          Utils.basic_header_from(*params)
+        # +casecmp+ returns +nil+ for incompatible encodings, and +nil.zero?+ raises, as before.
+        cmp = type.to_s.casecmp('basic') #: as !nil
+        if cmp.zero? && params.size == 2
+          Utils.basic_header_from(params[0], params[1])
         elsif params.size != 1
           raise ArgumentError, "Unexpected params received (got #{params.size} instead of 1)"
         else

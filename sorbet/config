@@ -1,0 +1,14 @@
+# One input directory, as the Sorbet LSP requires. Sorbet checks lib/ with the RBIs of sorbet/rbi/.
+--dir=.
+--ignore=/bench/
+--ignore=/examples/
+# rbi/faraday.rbi is for users: Tapioca merges it into the RBI it makes for the gem.
+--ignore=/rbi/
+--ignore=/sorbet/tapioca/
+--ignore=/spec/
+--ignore=/typecheck/
+--ignore=/vendor/
+--ignore=/yard/
+--parser=prism
+--enable-experimental-rbs-comments
+--enable-experimental-requires-ancestor

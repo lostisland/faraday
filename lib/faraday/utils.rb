@@ -1,3 +1,4 @@
+# typed: strict
 # frozen_string_literal: true
 
 require 'uri'
@@ -6,22 +7,34 @@ require 'faraday/utils/params_hash'
 
 module Faraday
   # Utils contains various static helper methods.
+  # @requires_ancestor: Kernel
   module Utils
-    module_function
+    # The methods are instance methods of the module, and the module extends itself, so that
+    # +Faraday::Utils.escape+ and the others carry their signature to users: Tapioca exports the
+    # copies that +module_function+ makes without one.
+    extend self # rubocop:disable Style/ModuleFunction
 
+    # @param params [nil, Array, #to_hash] parameters to be encoded
+    # @return [String, nil] the query string, nil if +params+ is nil
+    #: (untyped params) -> String?
     def build_query(params)
       FlatParamsEncoder.encode(params)
     end
 
+    # @param params [nil, Array, #to_hash] parameters to be encoded
+    # @return [String, nil] the query string, nil if +params+ is nil
+    #: (untyped params) -> String?
     def build_nested_query(params)
       NestedParamsEncoder.encode(params)
     end
 
+    #: -> String
     def default_space_encoding
-      @default_space_encoding ||= '+'
+      @default_space_encoding ||= '+' #: String?
     end
 
     class << self
+      #: String?
       attr_writer :default_space_encoding
     end
 
@@ -30,9 +43,10 @@ module Faraday
     # CGI.escape works on raw bytes: it matches ESCAPE_RE only where no multibyte character
     # hides an ASCII byte (Shift_JIS 'ア' is "\x83A"), unlike ESCAPE_RE it doesn't raise on
     # invalid bytes, and it returns String subclasses (SafeBuffer) as is when nothing is escaped.
-    CGI_ESCAPE_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII, Encoding::BINARY].freeze
+    CGI_ESCAPE_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII, Encoding::BINARY].freeze #: Array[Encoding]
     private_constant :CGI_ESCAPE_ENCODINGS
 
+    #: (Object str) -> String
     def escape(str)
       str = str.to_s
       if str.instance_of?(String) && CGI_ESCAPE_ENCODINGS.include?(str.encoding) && str.valid_encoding?
@@ -45,6 +59,7 @@ module Faraday
       end
     end
 
+    #: (Object str) -> String
     def unescape(str)
       CGI.unescape str.to_s
     end
@@ -52,18 +67,28 @@ module Faraday
     DEFAULT_SEP = /[&;] */n
 
     # Adapted from Rack
+    #
+    # @param query [String, nil] the query string to parse
+    # @return [Hash, nil] the parsed params, nil if +query+ is nil
+    #: (String? query) -> Hash[String, untyped]?
     def parse_query(query)
       FlatParamsEncoder.decode(query)
     end
 
+    # @param query [String, nil] the query string to parse
+    # @return [Hash, nil] the parsed params, nil if +query+ is nil
+    #: (String? query) -> Hash[String, untyped]?
     def parse_nested_query(query)
       NestedParamsEncoder.decode(query)
     end
 
+    # @return [Faraday::ParamsEncoder] the encoder used when a request does not set its own
+    #: -> (ParamsEncoder & Object)
     def default_params_encoder
-      @default_params_encoder ||= NestedParamsEncoder
+      @default_params_encoder ||= NestedParamsEncoder #: untyped
     end
 
+    #: (Object login, Object pass) -> String
     def basic_header_from(login, pass)
       value = ["#{login}:#{pass}"].pack('m') # Base64 encoding
       value.delete!("\n")
@@ -71,6 +96,9 @@ module Faraday
     end
 
     class << self
+      # Any object with +encode+ and +decode+: it does not have to be a {ParamsEncoder}.
+      # @return [#encode, #decode]
+      #: untyped
       attr_writer :default_params_encoder
     end
 
@@ -79,6 +107,7 @@ module Faraday
     # url - A String or URI.
     #
     # Returns a parsed URI.
+    #: (untyped url) -> untyped
     def URI(url) # rubocop:disable Naming/MethodName
       if url.respond_to?(:host)
         url
@@ -89,10 +118,12 @@ module Faraday
       end
     end
 
+    #: -> untyped
     def default_uri_parser
-      @default_uri_parser ||= Kernel.method(:URI)
+      @default_uri_parser ||= Kernel.method(:URI) #: untyped
     end
 
+    #: (untyped parser) -> void
     def default_uri_parser=(parser)
       @default_uri_parser = if parser.respond_to?(:call) || parser.nil?
                               parser
@@ -103,6 +134,7 @@ module Faraday
 
     # Receives a String or URI and returns just
     # the path with the query string sorted.
+    #: (untyped url) -> String
     def normalize_path(url)
       url = URI(url)
       (url.path.start_with?('/') ? url.path : "/#{url.path}") +
@@ -117,6 +149,7 @@ module Faraday
     # @param target [Hash, Options, BaseOptions] the object to update
     # @param hash [Hash] the values to merge in
     # @return [Hash, Options, BaseOptions] +target+
+    #: (untyped target, untyped hash) -> untyped
     def deep_merge!(target, hash)
       return target.merge!(hash) if target.is_a?(BaseOptions)
 
@@ -135,6 +168,7 @@ module Faraday
     #
     # @param value [Object] the value to duplicate
     # @return [Object] a deep copy of the value
+    #: (untyped value) -> untyped
     def deep_dup(value)
       case value
       when Hash
@@ -152,10 +186,12 @@ module Faraday
     #
     # A {BaseOptions} +source+ is deeply duplicated, so the result shares no
     # nested objects with it. Other sources are duplicated shallowly.
+    #: (untyped source, untyped hash) -> untyped
     def deep_merge(source, hash)
       source.is_a?(BaseOptions) ? source.merge(hash) : deep_merge!(source.dup, hash)
     end
 
+    #: (String query) -> String
     def sort_query_params(query)
       query.split('&').sort.join('&')
     end

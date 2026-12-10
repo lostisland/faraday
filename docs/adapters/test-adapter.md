@@ -84,7 +84,7 @@ conn.get('/ikura', { nori: 'true' }, { 'X-Soy-Sauce' => '5ml' } )
 ```
 
 If there are other parameters or headers included, the Faraday Test adapter
-will raise `Faraday::Test::Stubs::NotFound`. It also raises the error
+will raise `Faraday::Adapter::Test::Stubs::NotFound`. It also raises the error
 if the specified parameters (`nori`) or headers (`X-Soy-Sauce`) are omitted.
 Header names are compared case-insensitively, so `'x-soy-sauce'` matches too,
 but header values must match exactly.

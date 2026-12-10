@@ -1,3 +1,4 @@
+# typed: true
 # frozen_string_literal: true
 
 module Faraday
@@ -6,28 +7,34 @@ module Faraday
     # when set.
     #
     # Adapted from Rack::Utils::HeaderHash
+    #: [K = String, V = untyped]
     class Headers < ::Hash
+      #: (untyped value) -> instance
       def self.from(value)
         new(value)
       end
 
+      #: -> instance
       def self.allocate
         new_self = super
         new_self.initialize_names
         new_self
       end
 
+      #: (?untyped hash) -> void
       def initialize(hash = nil)
         super()
         @names = {}
         update(hash || {})
       end
 
+      #: -> void
       def initialize_names
         @names = {}
       end
 
       # on dup/clone, we need to duplicate @names hash
+      #: (Headers other) -> void
       def initialize_copy(other)
         super
         @names = other.names.dup
@@ -44,14 +51,16 @@ module Faraday
                    .each(&:capitalize!) # => %w(User Agent)
                    .join('-') # => "User-Agent"
         keymap_mutex.synchronize { map[key] = value }
-      end
+      end #: Hash[untyped, untyped]
       KeyMap[:etag] = 'ETag'
 
+      #: (Object key) -> untyped
       def [](key)
         key = KeyMap[key]
         super || super(@names[key.downcase])
       end
 
+      #: (Object key, untyped val) -> untyped
       def []=(key, val)
         key = KeyMap[key]
         key = (@names[key.downcase] ||= key)
@@ -60,76 +69,122 @@ module Faraday
         super
       end
 
-      alias store []=
+      # Like +[]=+, with its return value (+self[key] = val+ would return +val+).
+      #: (Object key, untyped val) -> untyped
+      def store(key, val)
+        self.[]=(key, val)
+      end
 
+      # No comment signature: Sorbet cannot read one for a method that forwards its arguments
+      # with +...+ (error 3552). The alternative, +fetch(key, *args, &block)+ with a bare +super+,
+      # allocates one more Array per call, and this is a hot path. Users get the signature of
+      # rbi/faraday.rbi.
       def fetch(key, ...)
         key = stored_key(key)
         super
       end
 
-      def delete(key)
+      # The optional block is forwarded to Hash#delete by +super(name)+. It is not named in the
+      # call, because Sorbet rejects an explicit +&block+ there (error 7002: the block is
+      # nilable, and the overloads of Hash#delete take a block).
+      #: (Object key) ?{ (String key) -> untyped } -> untyped
+      def delete(key, &_block)
         key = KeyMap[key]
-        key = @names[key.downcase]
-        return unless key
+        name = @names[key.downcase]
+        return unless name
 
-        @names.delete key.downcase
-        super
+        @names.delete name.downcase
+        super(name)
       end
 
+      #: -> self
       def clear
         @names.clear
         super
+        self
       end
 
+      #: -> [untyped, untyped]?
       def shift = rebuilding_names { super }
+
+      #: -> self?
       def compact! = rebuilding_names { super }
+
+      #: -> self
       def rehash = rebuilding_names { super }
 
       # Without a block these return an enumerator that calls back into the
       # method once iterated, so the index only needs rebuilding in that call.
-      def delete_if = block_given? ? rebuilding_names { super } : super
-      def keep_if = block_given? ? rebuilding_names { super } : super
-      def reject! = block_given? ? rebuilding_names { super } : super
-      def select! = block_given? ? rebuilding_names { super } : super
+      #
+      # No comment signature: Sorbet's signatures of these Hash methods require a block, so it
+      # cannot follow the call to +super+ without one. Users get the signatures of rbi/faraday.rbi.
+      def delete_if(&block) = block_given? ? rebuilding_names { super } : super
+      def keep_if(&block) = block_given? ? rebuilding_names { super } : super
+      def reject!(&block) = block_given? ? rebuilding_names { super } : super
+      def select!(&block) = block_given? ? rebuilding_names { super } : super
       alias filter! select!
 
       # A mapping hash is a valid alternative to a block.
+      #: (*untyped args) ?{ (untyped key) -> untyped } -> untyped
       def transform_keys!(*args, &block)
         args.empty? && !block ? super : rebuilding_names { super }
       end
 
+      #: (Object key, *untyped rest) -> untyped
       def dig(key, *rest)
         key = stored_key(key)
         super
       end
 
+      #: (*Object keys) -> Array[untyped]
       def values_at(*keys)
-        super(*keys.map { |key| stored_key(key) })
+        keys = keys.map { |key| stored_key(key) }
+        super
       end
 
+      #: (*Object keys) ?{ (String key) -> untyped } -> Array[untyped]
       def fetch_values(*keys, &block)
-        super(*keys.map { |key| stored_key(key) }, &block)
+        keys = keys.map { |key| stored_key(key) }
+        super
       end
 
+      #: (*Object keys) -> Hash[String, untyped]
       def slice(*keys)
-        super(*keys.map { |key| stored_key(key) })
+        keys = keys.map { |key| stored_key(key) }
+        super
       end
 
+      #: (*Object keys) -> Hash[String, untyped]
       def except(*keys)
-        super(*keys.map { |key| stored_key(key) })
+        keys = keys.map { |key| stored_key(key) }
+        super
       end
 
+      #: (Object key) -> Array[untyped]?
       def assoc(key)
-        super(stored_key(key))
+        key = stored_key(key)
+        super
       end
 
+      #: (Object key) -> bool
       def include?(key)
         @names.include? KeyMap[key].downcase
       end
 
-      alias has_key? include?
-      alias member? include?
-      alias key? include?
+      #: (Object key) -> bool
+      def has_key?(key) # rubocop:disable Naming/PredicatePrefix
+        include?(key)
+      end
+
+      #: (Object key) -> bool
+      def member?(key)
+        include?(key)
+      end
+
+      #: (Object key) -> bool
+      def key?(key)
+        include?(key)
+      end
 
       # Compares header names case-insensitively, as HTTP does, and header
       # values exactly. Plain Hash keys, including symbols such as
@@ -138,23 +193,30 @@ module Faraday
       # @param other [Hash] the headers to compare with
       # @return [Boolean] true if both hold the same header names, ignoring
       #   case, with equal values
+      #: (untyped other) -> bool
       def equivalent?(other)
         other = self.class.from(other) unless other.is_a?(Headers)
         size == other.size && all? { |key, value| other.include?(key) && other[key] == value }
       end
 
+      #: (untyped other) -> self
       def merge!(other)
         other.each { |k, v| self[k] = v }
         self
       end
 
-      alias update merge!
+      #: (untyped other) -> self
+      def update(other)
+        merge!(other)
+      end
 
+      #: (untyped other) -> self
       def merge(other)
         hash = dup
         hash.merge! other
       end
 
+      #: (untyped other) -> self
       def replace(other)
         clear
         @names.clear
@@ -162,10 +224,12 @@ module Faraday
         self
       end
 
+      #: -> Hash[untyped, untyped]
       def to_hash
         {}.update(self)
       end
 
+      #: (String? header_string) -> void
       def parse(header_string)
         return unless header_string && !header_string.empty?
 
@@ -184,12 +248,14 @@ module Faraday
 
       protected
 
+      #: Hash[String, untyped]
       attr_reader :names
 
       private
 
       # Returns the name the header is stored under, ignoring case, or the
       # normalized key if there is no such header.
+      #: (Object key) -> String
       def stored_key(key)
         key = KeyMap[key]
         @names.fetch(key.downcase, key)
@@ -197,17 +263,22 @@ module Faraday
 
       # Runs the block, then rebuilds the name index even if the block raised
       # or exited early, as the underlying Hash may already be partially mutated.
-      def rebuilding_names
+      #
+      # @yield the mutation of the Hash
+      #: () { () -> untyped } -> untyped
+      def rebuilding_names(&block)
         yield
       ensure
         rebuild_names
       end
 
+      #: -> void
       def rebuild_names
         @names = each_key.to_h { |key| [KeyMap[key].downcase, key] }
       end
 
       # Join multiple values with a comma.
+      #: (untyped key, String? value) -> void
       def add_parsed(key, value)
         if key?(key)
           self[key] = self[key].to_s
@@ -219,3 +290,11 @@ module Faraday
     end
   end
 end
+
+# This file stays at +typed: true+. Headers fixes the key and value types of Hash (+K+ and +V+), so
+# users see String keys and still write +Faraday::Utils::Headers+ without type arguments.
+# +typed: strict+ asks for the third type member too (+Elem+, error 5036), and Tapioca 0.20.0
+# writes a broken RBI for +Elem = [String, untyped]+. Strict mode also requires a comment signature
+# on every method (error 7017), and some cannot have one: +fetch+ forwards with +...+ (error 3552),
+# and +delete_if+, +keep_if+, +reject!+ and +select!+ call +super+ without a block, which the
+# signatures of Hash do not allow (error 7002). Those are signed in rbi/faraday.rbi.

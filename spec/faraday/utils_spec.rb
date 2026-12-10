@@ -503,4 +503,19 @@ RSpec.describe Faraday::Utils do
       expect(copy[:name]).to eq('name')
     end
   end
+
+  describe 'the helpers' do
+    it 'are methods of the module itself' do
+      expect(described_class.escape('a b')).to eq('a+b')
+      expect(described_class.parse_query('a=1')).to eq('a' => '1')
+      expect(described_class.method(:escape).owner).to eq(described_class)
+    end
+
+    it 'are instance methods of a class that includes the module' do
+      includer = Class.new { include Faraday::Utils }.new
+
+      expect(includer.escape('a b')).to eq('a+b')
+      expect(includer.URI('http://example.com').host).to eq('example.com')
+    end
+  end
 end

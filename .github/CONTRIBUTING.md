@@ -39,6 +39,11 @@ $ bundle exec rake
 
 # Check code style
 $ bundle exec rubocop
+
+# Check the API docs (see "API Documentation" below)
+$ bundle exec yard-junk --path lib
+$ bundle exec yard doc --fail-on-warning
+$ bundle exec ruby yard/check.rb
 ```
 
 
@@ -61,6 +66,120 @@ $ bundle exec rake 'bench:compare[origin/main]'
 
 The [Benchmark workflow](workflows/benchmark.yml) runs `bench:compare` on pull requests that change `lib/`,
 and shows the result in the job summary. Timings on shared runners are noisy, so it only warns.
+
+
+### Type Checking
+
+Faraday is type-checked with [Sorbet](https://sorbet.org). Type signatures are
+[RBS comments](https://sorbet.org/docs/rbs-support) in `lib/`, like `#: (String) -> Integer` above a method,
+so Faraday has no runtime dependency on Sorbet. Users get the signatures through Tapioca (0.20 or later),
+see [Type Checking][typechecking] on the website.
+
+Sorbet is in the main Gemfile, so `bundle exec srb tc` works after a plain `bundle install`, and so does
+the Sorbet extension of your editor (it runs `bundle exec srb tc --lsp`, and needs Ruby 3.3 or later for Tapioca
+to be in the bundle). Your Sorbet may be newer than the one CI uses.
+
+Tapioca needs Ruby 3.3 or later, so the full set of tools has its own Gemfile, `typecheck/Gemfile`, whose lockfile
+pins the versions CI uses. The [CI workflow](workflows/ci.yml) runs these checks on Ruby 4.0:
+
+```bash
+# Install the tools
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle install
+
+# Type-check lib/
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec srb tc
+
+# Check that sorbet/config ignores every folder but lib/ and sorbet/rbi/ (new folders need an --ignore)
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec ruby typecheck/check_inputs.rb
+
+# After a change to the runtime dependencies (in faraday.gemspec, and in typecheck/Gemfile too),
+# regenerate their RBIs in sorbet/rbi/gems/
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec tapioca gem
+
+# Check that the RBIs are up to date, and that the shims don't duplicate them
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec tapioca gem --verify
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec tapioca check-shims
+```
+
+The name of each RBI includes the version of its gem (e.g. `json@3.2.0.rbi`). So when Dependabot updates
+`typecheck/Gemfile.lock`, CI fails until someone runs `tapioca gem` on the Dependabot branch and commits the new RBIs.
+Constants that Sorbet cannot find because they come from optional gems (e.g. `ActiveSupport::Notifications`)
+are declared in `sorbet/rbi/shims/`.
+
+#### Writing signatures
+
+A signature is a `#:` comment on the line above the `def`, below its YARD comment. A long one continues with `#|`:
+
+```ruby
+# @yield for further request customizations
+#: (
+#|   ?(String | URI::Generic)? url,
+#|   ?Hash[String | Symbol, untyped]? params,
+#|   ?Hash[String | Symbol, untyped]? headers
+#| ) ?{ (Request) -> void } -> Response
+def get(url = nil, params = nil, headers = nil, &block)
+```
+
+Every file in `lib/` starts with a `# typed:` sigil, and signatures are comments, never `sig {}` or `T.let`.
+A signature is a promise to the users of Faraday: describe what the code accepts and returns, and be wider when in doubt.
+The rules for choosing types, for `typed: strict` and for casts are in [`.ai/guidelines.md`](../.ai/guidelines.md),
+under "Type Checking". Read them before you write a signature.
+
+A method that cannot have a comment signature gets a `sig` in [`rbi/faraday.rbi`](../rbi/faraday.rbi) instead.
+That is a method that forwards its arguments with `...`, one that calls `super` in a way Sorbet cannot follow, and one
+made by `alias` or `def_delegators`. The file is part of the gem, and Tapioca merges it into the RBI it makes for users.
+It is a fallback: Sorbet does not check it against the code, so prefer a comment signature whenever one is possible.
+Write the parameters as Tapioca exports them (`def use(klass, *args, **kwargs, &block); end` for `def use(klass, ...)`),
+start every constant with `::`, and write no comments in it: Tapioca copies them to users.
+`typecheck/user_check/run` fails when a signature of that file does not reach users, and when a public method has
+no signature at all.
+
+The API docs show the signature in a "Signature" section of the method, and give its types to the YARD tags,
+which therefore have none of their own, see [API Documentation](#api-documentation).
+
+A pull request that makes a signature stricter, even though the code already behaved that way, should say so in its
+description, so that it can be listed in the release notes. Faraday follows SemVer for what the code does at runtime,
+not for its signatures (see [SemVer and signatures][semver-signatures] on the website).
+
+#### Checking the gem as a user would
+
+`srb tc` checks `lib/` against itself, with our own `sorbet/config`. Users get something else: they install
+the gem, and Tapioca turns its RBS comments into `sorbet/rbi/gems/faraday@x.y.z.rbi`.
+`typecheck/user_check/run` checks that part too, in a temporary directory (about 10 seconds, it needs Ruby 3.3 or
+later and network access to rubygems.org, but not the `typecheck/Gemfile` bundle):
+
+```bash
+$ ruby typecheck/user_check/run
+```
+
+1. It builds the gem (`gem build faraday.gemspec`), unpacks it and makes a new app that depends on those files, with
+   `sorbet` and `tapioca` in the versions of `typecheck/Gemfile.lock`.
+2. It runs `tapioca configure` and `tapioca gem` there, and checks that the RBI of Faraday has signatures
+   (`typecheck/user_check/check_rbi.rb`). It also fails if the RBI has the note on why a file is not
+   `typed: strict` (put such a note at the end of the file: Tapioca copies the comments above a class into the
+   RBI, even after a blank line). Then it checks the hand-written signatures
+   (`typecheck/user_check/check_fallback_rbi.rb`): each method of `rbi/faraday.rbi` must exist in the gem, have no
+   comment signature in `lib/`, and have its signature in the RBI (Tapioca drops it without a word when the
+   parameter list differs from the code). No public method may be left without a signature. The annotations that
+   `tapioca init` pulls from GitHub are left out, so that only our own signatures are tested.
+3. It runs a plain `srb tc` (no flag for RBS comments) on the samples in `typecheck/user_check/`:
+   * `valid/*.rb` is documented usage (README and `docs/`), written like a user's code, and must have no error.
+   * `invalid/*.rb` is wrong usage. A trailing `# error: 7003` comment (optionally followed by a part of the
+     message) says which error Sorbet must report on that line: one error per line, so put each wrong call on
+     its own line. The check fails when one is missing and when Sorbet reports any other error, so an unrelated
+     error cannot make it pass.
+
+Run it with `--keep` to look at the app afterwards. Add a sample when you add or change a signature that users call:
+a valid one for the documented way to call it, and an invalid one for the mistake the signature is there to catch.
+If a valid sample fails, the signature is too strict (or the export lost it): fix the signature, not the sample.
+The samples are not part of the gem, and `srb tc` of `lib/` does not read them.
+
+The check runs the versions of Sorbet and Tapioca locked in `typecheck/Gemfile.lock`, and no others. Users need
+Tapioca 0.20 or later: it requires Sorbet 0.6.12698 and `rbi` 0.4.1, the first versions that understand
+`T::Module[...]` (what `Module[untyped]` in a signature becomes) and that merge the signatures of `rbi/faraday.rbi`
+for the methods that take `...`. `typecheck/Gemfile` asks for that version, so that the lockfile cannot go below it.
+With those oldest versions the RBI was measured to be the same, and the samples give one false error, a Sorbet bug
+that 0.6.12743 fixed (`proxy&.update(uri: ...)` in `valid/request_options.rb`).
 
 
 ### Integration Tests
@@ -142,6 +261,57 @@ We encourage adapters that:
 1. have features not present in included adapters.
 
 
+### API Documentation
+
+The API docs on [rubydoc.info][apidoc] are made by [YARD](https://yardoc.org) from the comments in `lib/`.
+Document every public method with a description and YARD tags (`@param`, `@return`, `@yield`, `@example`,
+`@raise`...). Write each type once, in the type signature: the tags only describe.
+
+```ruby
+# Makes a GET HTTP request without a body.
+#
+# @param url the base URL of the request, or a path relative to the URL of the connection
+# @param params the query parameters, unencoded
+# @example
+#   conn.get '/items', { page: 1 }
+# @yield for further request customizations
+#: (?(String | URI::Generic)? url, ?Hash[String | Symbol, untyped]? params) ?{ (Request) -> void } -> Response
+def get(url = nil, params = nil, &block)
+```
+
+YARD doesn't understand the RBS comments (`#:` and `#|`) by itself.
+`.yardopts` loads [`yard/rbs_comments.rb`](../yard/rbs_comments.rb), which takes the signature out of the
+description, shows it in a "Signature" section, and gives the tags its types: the docs above list `url` as
+`(String, URI::Generic, nil)`, `@yield` as `(Request)` and add `@return (Response)`. A parameter or a return
+value without a tag is listed too, so leave out a tag that would have nothing to say.
+
+A tag keeps a type of its own only where the signature accepts any object (`untyped` or `Object`), to say what
+kind of object works, such as `@param params [Hash, #to_hash]`. Sorbet's RBS comments have no interfaces,
+so the signature can't say it. A method without a comment signature (see `rbi/faraday.rbi` above) keeps its
+YARD types.
+
+```bash
+# Build the docs in doc/, then open doc/index.html
+$ bundle exec yard doc
+
+# The checks of the CI workflow: tags that YARD can't read, warnings
+# (e.g. a link to an unknown method), and the signatures in the docs
+$ bundle exec yard-junk --path lib
+$ bundle exec yard doc --fail-on-warning
+$ bundle exec ruby yard/check.rb
+```
+
+`yard/check.rb` fails when a signature shows up in a description, when a method with a signature has no
+"Signature" section, and when a tag repeats a type of the signature. To remove the repeated types:
+
+```bash
+$ bundle exec ruby yard/remove_repeated_types.rb
+```
+
+YARD reads a bracket after the first word of a description as a type list: `@return certificate (Excon only)` is
+invalid, and `yard doc --fail-on-warning` reports it. Rephrase the description.
+
+
 ### Changes to the Faraday Docs
 
 The Faraday Docs are included in the Faraday repository, under the `/docs` folder and deployed to [GitHub Pages][website].
@@ -150,7 +320,10 @@ You can find more information in the [Faraday Docs README][docs], including how 
 
 
 [semver]:               https://semver.org/
+[apidoc]:               https://www.rubydoc.info/github/lostisland/faraday
 [changelog]:            https://github.com/lostisland/faraday/releases
+[typechecking]:         https://lostisland.github.io/faraday/#/advanced/type-checking
+[semver-signatures]:    https://lostisland.github.io/faraday/#/advanced/type-checking?id=semver-and-signatures
 [faraday_middleware]:   https://github.com/lostisland/faraday_middleware
 [website]:              https://lostisland.github.io/faraday
 [docs]:                 ../docs/README.md

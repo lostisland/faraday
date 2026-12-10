@@ -1,26 +1,44 @@
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
   # FlatParamsEncoder manages URI params as a flat hash. Any Array values repeat
   # the parameter multiple times.
   module FlatParamsEncoder
+    extend ParamsEncoder
+
     class << self
+      # Not used by Faraday any more: kept for code that reopens this module and calls +def_delegator+.
       extend Forwardable
 
-      def_delegators :'Faraday::Utils', :escape, :unescape
+      # @return [String] +str+ escaped by {Faraday::Utils.escape}
+      #: (Object str) -> String
+      def escape(str)
+        Faraday::Utils.escape(str)
+      end
+
+      # @return [String] +str+ unescaped by {Faraday::Utils.unescape}
+      #: (Object str) -> String
+      def unescape(str)
+        Faraday::Utils.unescape(str)
+      end
     end
 
     # Encode converts the given param into a URI querystring. Keys and values
     # will converted to strings and appropriately escaped for the URI.
     #
-    # @param params [Hash] query arguments to convert.
+    # @param params [nil, Array, #to_hash] query arguments to convert.
     #
     # @example
     #
     #   encode({a: %w[one two three], b: true, c: "C"})
     #   # => 'a=one&a=two&a=three&b=true&c=C'
     #
-    # @return [String] the URI querystring (without the leading '?')
+    # @return [String, nil] the URI querystring (without the leading '?'),
+    #   nil if +params+ is nil
+    #
+    # @raise [TypeError] if params can not be converted to a Hash
+    #: (untyped params) -> String?
     def self.encode(params)
       return nil if params.nil?
 
@@ -64,22 +82,24 @@ module Faraday
 
     # Decode converts the given URI querystring into a hash.
     #
-    # @param query [String] query arguments to parse.
+    # @param query [String, nil] query arguments to parse.
     #
     # @example
     #
     #   decode('a=one&a=two&a=three&b=true&c=C')
     #   # => {"a"=>["one", "two", "three"], "b"=>"true", "c"=>"C"}
     #
-    # @return [Hash] parsed keys and value strings from the querystring.
+    # @return [Hash, nil] parsed keys and value strings from the querystring,
+    #   nil if +query+ is nil
+    #: (String? query) -> Hash[String, untyped]?
     def self.decode(query)
       return nil if query.nil?
 
       empty_accumulator = {}
 
       split_query = query.split('&').filter_map do |pair|
-        pair.split('=', 2) if pair && !pair.empty?
-      end
+        pair.split('=', 2) unless pair.empty?
+      end #: Array[Array[untyped]]
       split_query.each_with_object(empty_accumulator.dup) do |pair, accu|
         pair[0] = unescape(pair[0])
         pair[1] = true if pair[1].nil?
@@ -97,6 +117,8 @@ module Faraday
     end
 
     class << self
+      # @return [Boolean, nil] whether the params are sorted by name when encoded
+      #: bool?
       attr_accessor :sort_params
     end
 

@@ -1,3 +1,4 @@
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -5,17 +6,29 @@ module Faraday
     # Middleware for instrumenting Requests.
     class Instrumentation < Faraday::Middleware
       # Options class used in Request::Instrumentation class.
-      Options = Faraday::Options.new(:name, :instrumenter) do
-        remove_method :name
-        # @return [String]
+      #
+      # The readers return the defaults when a value is not set (or is +nil+
+      # or +false+). The default instrumenter is looked up only when it is
+      # read, because ActiveSupport is not a dependency of Faraday.
+      class Options < Faraday::BaseOptions
+        MEMBERS = %i[name instrumenter].freeze
+
+        #: String?
+        attr_writer :name
+
+        #: untyped
+        attr_writer :instrumenter
+
+        # @return [String] the name of the instrumentation, +request.faraday+ by default
+        #: () -> String
         def name
-          self[:name] ||= 'request.faraday'
+          @name || 'request.faraday'
         end
 
-        remove_method :instrumenter
-        # @return [Class]
+        # @return [#instrument] the instrumenter, +ActiveSupport::Notifications+ by default
+        #: () -> untyped
         def instrumenter
-          self[:instrumenter] ||= ActiveSupport::Notifications
+          @instrumenter || ActiveSupport::Notifications
         end
       end
 
@@ -34,18 +47,22 @@ module Faraday
       #       [url.host, http_method, url.request_uri, duration]
       #   end
       # @param app [#call]
-      # @param options [nil, Hash] Options hash
+      # @param options [nil, Hash, Options] Options hash
       # @option options [String] :name ('request.faraday')
       #   Name of the instrumenter
-      # @option options [Class] :instrumenter (ActiveSupport::Notifications)
-      #   Active Support instrumenter class.
+      # @option options [#instrument] :instrumenter (ActiveSupport::Notifications)
+      #   Active Support instrumenter class, or any object that implements
+      #   `instrument(name, payload) { ... }`.
+      #: (untyped app, ?(Hash[untyped, untyped] | Faraday::Request::Instrumentation::Options)? options) -> void
       def initialize(app, options = nil)
         super(app)
-        @name, @instrumenter = Options.from(options)
-                                      .values_at(:name, :instrumenter)
+        options = Options.from(options)
+        @name = options.name #: String
+        @instrumenter = options.instrumenter #: untyped
       end
 
       # @param env [Faraday::Env]
+      #: (Faraday::Env env) -> Faraday::Response
       def call(env)
         @instrumenter.instrument(@name, env) do
           @app.call(env)

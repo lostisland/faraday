@@ -1,3 +1,4 @@
+# typed: strict
 # frozen_string_literal: true
 
 require 'json'
@@ -6,21 +7,36 @@ module Faraday
   class Response
     # Parse response bodies as JSON.
     class Json < Middleware
+      # @param app [#call, nil]
+      # @param parser_options [Hash, nil] options for the parser, and +:decoder+ to
+      #   choose another one (a module that implements +load+, or a module and method name pair)
+      # @param content_type [String, Regexp, Array<String, Regexp>, nil] the content types to
+      #   parse, any content type when empty or +nil+
+      # @param preserve_raw [Boolean] keep the original body in +env[:raw_body]+
+      #: (
+      #|   ?untyped app,
+      #|   ?parser_options: Hash[Symbol, untyped]?,
+      #|   ?content_type: (String | Regexp | Array[String | Regexp])?,
+      #|   ?preserve_raw: bool
+      #| ) -> void
       def initialize(app = nil, parser_options: nil, content_type: /\bjson$/i, preserve_raw: false)
         super(app)
-        @parser_options = parser_options&.dup
-        @content_types = Array(content_type)
+        @parser_options = parser_options&.dup #: Hash[Symbol, untyped]?
+        @content_types = Array(content_type) #: Array[String | Regexp]
         @preserve_raw = preserve_raw
 
         process_parser_options
       end
 
+      # @param env [Faraday::Env]
+      #: (Faraday::Env env) -> void
       def on_complete(env)
         process_response(env) if parse_response?(env)
       end
 
       private
 
+      #: (Faraday::Env env) -> void
       def process_response(env)
         env[:raw_body] = env[:body] if @preserve_raw
         env[:body] = parse(env[:body])
@@ -28,6 +44,7 @@ module Faraday
         raise Faraday::ParsingError.new(e, env[:response])
       end
 
+      #: (untyped body) -> untyped
       def parse(body)
         return if body.strip.empty?
 
@@ -36,11 +53,13 @@ module Faraday
         decoder.public_send(method_name, body, **(@parser_options || {}))
       end
 
+      #: (Faraday::Env env) -> bool
       def parse_response?(env)
         process_response_type?(env) &&
           env[:body].respond_to?(:to_str)
       end
 
+      #: (Faraday::Env env) -> bool
       def process_response_type?(env)
         type = response_type(env)
         @content_types.empty? || @content_types.any? do |pattern|
@@ -48,6 +67,7 @@ module Faraday
         end
       end
 
+      #: (Faraday::Env env) -> String
       def response_type(env)
         type = env[:response_headers][CONTENT_TYPE].to_s
         type = type.split(';', 2).first if type.index(';')
@@ -59,8 +79,9 @@ module Faraday
         type
       end
 
+      #: () -> void
       def process_parser_options
-        @decoder_options = @parser_options&.delete(:decoder)
+        @decoder_options = @parser_options&.delete(:decoder) #: untyped
 
         @decoder_options =
           if @decoder_options.is_a?(Array) && @decoder_options.size >= 2

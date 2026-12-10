@@ -1,0 +1,4 @@
+<p class="tag_title">Signature:</p>
+<% object.tags(:rbs_signature).each do |tag| %>
+  <pre class="code rbs"><code><%= link_rbs_types(tag.text) %></code></pre>
+<% end %>

@@ -14,10 +14,18 @@ AllCops:
 # Custom config
 Gemspec/RequireMFA: # we don't know if this works with auto-deployments yet
   Enabled: false
+Layout/LeadingCommentSpace: # type signatures are RBS comments (`#: (String) -> Integer`)
+  AllowRBSInlineAnnotation: true
 Layout/LineLength:
+  AllowRBSInlineAnnotation: true
   Exclude:
     - spec/**/*.rb
     - examples/**/*.rb
+Lint/UselessMethodDefinition: # the methods of an interface for Sorbet are `def name = super` (see OptionsLike, App)
+  Exclude:
+    - lib/faraday/app.rb
+    - lib/faraday/options_like.rb
+    - lib/faraday/params_encoder.rb
 Metrics/BlockLength:
   Exclude:
     - lib/faraday/options/env.rb
@@ -29,10 +37,14 @@ Metrics/ModuleLength:
 Performance/RedundantMerge: # false positives: BaseOptions#merge! is not Hash#merge!
   Exclude:
     - spec/faraday/options/base_options_spec.rb
+    - typecheck/user_check/valid/custom_options.rb
 Style/Documentation:
   Exclude:
     - 'spec/**/*'
     - 'examples/**/*'
+Style/OneClassPerFile: # the samples are what users write, e.g. two options classes in one file
+  Exclude:
+    - 'typecheck/user_check/valid/*'
 Style/DoubleNegation:
   Enabled: false
 Style/IfUnlessModifier:

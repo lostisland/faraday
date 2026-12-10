@@ -20,11 +20,21 @@ end
 
 group :development, :lint do
   gem 'racc', '~> 1.7' # for RuboCop, on Ruby 3.3
+  gem 'rbs', require: false, platforms: :mri # yard/rbs_comments.rb reads the type signatures with it
   gem 'rubocop'
   gem 'rubocop-packaging'
   gem 'rubocop-performance'
   gem 'rubocop-rake'
   gem 'yard-junk'
+end
+
+# Lets `bundle exec srb tc` and editors' Sorbet LSP run with this bundle. CI runs Sorbet with
+# typecheck/Gemfile instead, which pins the versions, so CI installs without this group.
+group :typecheck do
+  gem 'sorbet', require: false, platforms: :mri
+  # Tapioca needs Ruby >= 3.3. Without it in the bundle, srb also loads the rbi/ folders of the
+  # bundled gems, and the Sorbet LSP refuses to start with more than one input directory.
+  gem 'tapioca', '>= 0.20', require: false, platforms: :mri if RUBY_VERSION >= '3.3'
 end
 
 gemspec

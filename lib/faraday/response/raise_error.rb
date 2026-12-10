@@ -1,3 +1,4 @@
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -6,8 +7,12 @@ module Faraday
     # client or server error responses.
     class RaiseError < Middleware
       # rubocop:disable Naming/ConstantName
-      ClientErrorStatuses = (400...500)
-      ServerErrorStatuses = (500...600)
+
+      # Statuses that raise a {Faraday::ClientError} or one of its subclasses.
+      ClientErrorStatuses = (400...500) #: Range[Integer]
+      # Statuses that raise a {Faraday::ServerError}.
+      ServerErrorStatuses = (500...600) #: Range[Integer]
+      # The subclass of {Faraday::ClientError} raised for a status that has its own.
       ClientErrorStatusesWithCustomExceptions = {
         400 => Faraday::BadRequestError,
         401 => Faraday::UnauthorizedError,
@@ -17,23 +22,28 @@ module Faraday
         409 => Faraday::ConflictError,
         422 => Faraday::UnprocessableContentError,
         429 => Faraday::TooManyRequestsError
-      }.freeze
+      }.freeze #: Hash[Integer, Class[Faraday::ClientError]]
       # rubocop:enable Naming/ConstantName
 
-      DEFAULT_OPTIONS = { include_request: true, allowed_statuses: [].freeze }.freeze
+      # The default options of the middleware.
+      DEFAULT_OPTIONS = { include_request: true, allowed_statuses: [].freeze }.freeze #: Hash[Symbol, untyped]
 
+      # @param env [Faraday::Env]
+      #: (Faraday::Env env) -> void
       def on_request(env)
         # Announce the opt-out on the shared Env so that errors raised by other
         # middlewares (e.g. ParsingError from the Json middleware) honor it too.
         env[:include_request] = false unless options[:include_request]
       end
 
+      # @param env [Faraday::Env]
+      #: (Faraday::Env env) -> void
       def on_complete(env)
         return if Array(options[:allowed_statuses]).include?(env[:status])
 
         case env[:status]
         when *ClientErrorStatusesWithCustomExceptions.keys
-          raise ClientErrorStatusesWithCustomExceptions[env[:status]], response_values(env)
+          raise ClientErrorStatusesWithCustomExceptions.fetch(env[:status]), response_values(env)
         when 407
           # mimic the behavior that we get with proxy requests with HTTPS
           msg = %(407 "Proxy Authentication Required")
@@ -55,6 +65,10 @@ module Faraday
       #
       # The `request` key is omitted when the middleware is explicitly
       # configured with the option `include_request: false`.
+      #
+      # @param env [Faraday::Env]
+      # @return [Hash{Symbol => Object}]
+      #: (Faraday::Env env) -> Hash[Symbol, untyped]
       def response_values(env)
         response = {
           status: env.status,
@@ -78,9 +92,14 @@ module Faraday
         )
       end
 
+      # The query of the request URL, decoded with the params encoder of the request.
+      #
+      # @param env [Faraday::Env]
+      # @return [Object] what the params encoder returns, +nil+ if the URL has no query
+      #: (Faraday::Env env) -> untyped
       def query_params(env)
-        env.request.params_encoder ||= Faraday::Utils.default_params_encoder
-        env.params_encoder.decode(env.url.query)
+        encoder = (env.request.params_encoder ||= Faraday::Utils.default_params_encoder)
+        encoder.decode(env.url.query)
       end
     end
   end

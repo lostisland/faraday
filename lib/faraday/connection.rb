@@ -1,3 +1,4 @@
+# typed: strict
 # frozen_string_literal: true
 
 module Faraday
@@ -14,39 +15,50 @@ module Faraday
   #
   class Connection
     # A Set of allowed HTTP verbs.
-    METHODS = Set.new %i[get post put delete head patch options trace]
-    USER_AGENT = "Faraday v#{VERSION}".freeze
+    METHODS = Set.new %i[get post put delete head patch options trace] #: Set[Symbol]
+    # The value of the User-Agent header that a connection sends by default.
+    USER_AGENT = "Faraday v#{VERSION}".freeze #: String
 
-    # @return [Hash] URI query unencoded key/value pairs.
+    # @return [Faraday::Utils::ParamsHash] URI query unencoded key/value pairs.
+    #: Utils::ParamsHash
     attr_reader :params
 
-    # @return [Hash] unencoded HTTP header key/value pairs.
+    # @return [Faraday::Utils::Headers] unencoded HTTP header key/value pairs.
+    #: Utils::Headers
     attr_reader :headers
 
-    # @return [String] a URI with the prefix used for all requests from this
+    # @return [URI] a URI with the prefix used for all requests from this
     #   Connection. This includes a default host name, scheme, port, and path.
+    #: URI::Generic
     attr_reader :url_prefix
 
     # @return [Faraday::RackBuilder] Builder for this Connection.
+    #: RackBuilder
     attr_reader :builder
 
-    # @return [Hash] SSL options.
+    # @return [Faraday::SSLOptions] SSL options.
+    #: SSLOptions
     attr_reader :ssl
 
-    # @return [Object] the parallel manager for this Connection.
+    # @return [Object, nil] the parallel manager for this Connection, while it
+    #   runs requests in parallel.
+    #: untyped
     attr_reader :parallel_manager
 
     # Sets the default parallel manager for this connection.
+    #: untyped
     attr_writer :default_parallel_manager
 
-    # @return [Hash] proxy options.
+    # @return [Faraday::ProxyOptions, nil] proxy options.
+    #: ProxyOptions?
     attr_reader :proxy
 
     # Initializes a new Faraday::Connection.
     #
-    # @param url [URI, String] URI or String base URL to use as a prefix for all
-    #           requests (optional).
-    # @param options [Hash, Faraday::ConnectionOptions]
+    # @param url [URI, String, Hash, Faraday::ConnectionOptions, nil] URI or String
+    #           base URL to use as a prefix for all requests (optional). It can
+    #           also be the options Hash.
+    # @param options [Hash, Faraday::ConnectionOptions, nil]
     # @option options [URI, String] :url ('http:/') URI or String base URL
     # @option options [Hash<String => String>] :params URI query unencoded
     #                 key/value pairs.
@@ -60,7 +72,11 @@ module Faraday
     # @option options [String] :proxy[:user]
     # @option options [String] :proxy[:password]
     # @yield [self] after all setup has been done
-    def initialize(url = nil, options = nil)
+    #: (
+    #|   ?(String | URI::Generic | Hash[String | Symbol, untyped] | ConnectionOptions)? url,
+    #|   ?(Hash[String | Symbol, untyped] | ConnectionOptions)? options
+    #| ) ?{ (Connection) -> void } -> void
+    def initialize(url = nil, options = nil, &block)
       options = ConnectionOptions.from(options)
 
       if url.is_a?(Hash) || url.is_a?(ConnectionOptions)
@@ -68,18 +84,20 @@ module Faraday
         url     = options.url
       end
 
-      @parallel_manager = nil
-      @headers = Utils::Headers.new
-      @params  = Utils::ParamsHash.new
-      @options = options.request
-      @ssl = options.ssl
+      @parallel_manager = nil #: untyped
+      @headers = Utils::Headers.new #: Utils::Headers
+      @params  = Utils::ParamsHash.new #: Utils::ParamsHash
+      @options = options.request #: RequestOptions
+      @ssl = options.ssl #: SSLOptions
       @default_parallel_manager = options.parallel_manager
-      @manual_proxy = nil
+      @manual_proxy = nil #: bool?
 
+      # Untyped: ConnectionOptions#builder accepts an instance of a custom
+      # builder class, not only a RackBuilder.
       @builder = options.builder || begin
         # pass an empty block to Builder so it doesn't assume default middleware
         options.new_builder(block_given? ? proc { |b| } : nil)
-      end
+      end #: untyped
 
       self.url_prefix = url || 'http:/'
 
@@ -93,6 +111,10 @@ module Faraday
       @headers[:user_agent] ||= USER_AGENT
     end
 
+    # @param url [String, URI, nil]
+    # @param options [Faraday::ConnectionOptions]
+    # @return [void]
+    #: ((String | URI::Generic)? url, ConnectionOptions options) -> void
     def initialize_proxy(url, options)
       @manual_proxy = !!options.proxy
       @proxy =
@@ -100,38 +122,104 @@ module Faraday
           ProxyOptions.from(options.proxy)
         else
           proxy_from_env(url)
-        end
+        end #: ProxyOptions?
     end
 
     # Sets the Hash of URI query unencoded key/value pairs.
     # @param hash [Hash]
+    #: (Hash[String | Symbol, untyped] hash) -> void
     def params=(hash)
       @params.replace hash
     end
 
     # Sets the Hash of unencoded HTTP header key/value pairs.
     # @param hash [Hash]
+    #: (Hash[String | Symbol, untyped] hash) -> void
     def headers=(hash)
       @headers.replace hash
     end
 
+    # Not used by Faraday any more: kept for code that reopens this class and calls +def_delegator+.
     extend Forwardable
 
-    def_delegators :builder, :use, :request, :response, :adapter, :app
+    # Adds a middleware to the stack, see {RackBuilder#use}.
+    #
+    # @param klass [Module, Symbol] the middleware class, or a Symbol registered
+    #   with {Faraday::Middleware.register_middleware}
+    # @param args [Array<Object>] the arguments for +klass.new+, after the app
+    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
+    # @yield the block for +klass.new+, whatever it expects
+    #: ((Module[untyped] | Symbol) klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> untyped
+    def use(klass, *args, **kwargs, &block)
+      # Untyped, here and in the next three methods: Sorbet rejects a splat after another
+      # argument (error 7019).
+      stack = builder #: untyped
+      stack.use(klass, *args, **kwargs, &block)
+    end
+
+    # Adds a request middleware to the stack, see {RackBuilder#request}.
+    #
+    # @param key [Symbol] a Symbol registered with {Faraday::Request.register_middleware}
+    # @param args [Array<Object>] the arguments for the middleware class, after the app
+    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for the middleware class
+    # @yield the block for the middleware class, whatever it expects
+    #: (Symbol key, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> untyped
+    def request(key, *args, **kwargs, &block)
+      stack = builder #: untyped
+      stack.request(key, *args, **kwargs, &block)
+    end
+
+    # Adds a response middleware to the stack, see {RackBuilder#response}.
+    #
+    # @param key [Symbol] a Symbol registered with {Faraday::Response.register_middleware}
+    # @param args [Array<Object>] the arguments for the middleware class, after the app
+    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for the middleware class
+    # @yield the block for the middleware class, whatever it expects
+    #: (Symbol key, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> untyped
+    def response(key, *args, **kwargs, &block)
+      stack = builder #: untyped
+      stack.response(key, *args, **kwargs, &block)
+    end
+
+    # Sets the adapter of the stack, or returns it when called without arguments, see
+    # {RackBuilder#adapter}.
+    #
+    # @param klass [Module, String, Symbol, nil] the adapter class, its name, or a Symbol registered
+    #   with {Faraday::Adapter.register_middleware}. Without it, the current adapter is returned.
+    # @param args [Array<Object>] the arguments for +klass.new+, after the app
+    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
+    # @yield the configuration block for +klass.new+, whatever the adapter expects
+    # @return [RackBuilder::Handler, nil] the adapter, if there is one
+    #: (
+    #|   ?(Module[untyped] | String | Symbol)? klass, *untyped args, **untyped kwargs
+    #| ) ?{ (untyped) -> untyped } -> RackBuilder::Handler?
+    def adapter(klass = RackBuilder::NO_ARGUMENT, *args, **kwargs, &block)
+      stack = builder #: untyped
+      stack.adapter(klass, *args, **kwargs, &block)
+    end
+
+    # @return [Faraday::App] the app of the stack, see {RackBuilder#app}
+    #: -> (App & Object)
+    def app
+      builder.app
+    end
 
     # Closes the underlying resources and/or connections. In the case of
     # persistent connections, this closes all currently open connections
     # but does not prevent new connections from being made.
+    #
+    # @return [void]
+    #: -> void
     def close
-      app.close
+      # Untyped: +close+ is not part of {App}, the adapter and the middleware have it.
+      stack = app #: untyped
+      stack.close
     end
 
-    # @!method get(url = nil, params = nil, headers = nil)
     # Makes a GET HTTP request without a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
-    #            all requests.  Can also be the options Hash.
+    #            all requests.
     # @param params [Hash, nil] Hash of URI query unencoded key/value pairs.
     # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
     #
@@ -147,13 +235,22 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?Hash[String | Symbol, untyped]? params,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
+    def get(url = nil, params = nil, headers = nil, &block)
+      run_request(:get, url, nil, headers) do |request|
+        request.params.update(params) if params
+        yield request if block_given?
+      end
+    end
 
-    # @!method head(url = nil, params = nil, headers = nil)
     # Makes a HEAD HTTP request without a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
-    #            all requests.  Can also be the options Hash.
+    #            all requests.
     # @param params [Hash, nil] Hash of URI query unencoded key/value pairs.
     # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
     #
@@ -162,13 +259,22 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?Hash[String | Symbol, untyped]? params,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
+    def head(url = nil, params = nil, headers = nil, &block)
+      run_request(:head, url, nil, headers) do |request|
+        request.params.update(params) if params
+        yield request if block_given?
+      end
+    end
 
-    # @!method delete(url = nil, params = nil, headers = nil)
     # Makes a DELETE HTTP request without a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
-    #            all requests.  Can also be the options Hash.
+    #            all requests.
     # @param params [Hash, nil] Hash of URI query unencoded key/value pairs.
     # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
     #
@@ -177,49 +283,63 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?Hash[String | Symbol, untyped]? params,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
+    def delete(url = nil, params = nil, headers = nil, &block)
+      run_request(:delete, url, nil, headers) do |request|
+        request.params.update(params) if params
+        yield request if block_given?
+      end
+    end
 
-    # @!method trace(url = nil, params = nil, headers = nil)
     # Makes a TRACE HTTP request without a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
-    #            all requests.  Can also be the options Hash.
+    #            all requests.
     # @param params [Hash, nil] Hash of URI query unencoded key/value pairs.
     # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
     #
     # @example
-    #   conn.connect '/items/1'
+    #   conn.trace '/items/1'
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
-
-    # @!visibility private
-    METHODS_WITH_QUERY.each do |method|
-      class_eval <<-RUBY, __FILE__, __LINE__ + 1
-        def #{method}(url = nil, params = nil, headers = nil)
-          run_request(:#{method}, url, nil, headers) do |request|
-            request.params.update(params) if params
-            yield request if block_given?
-          end
-        end
-      RUBY
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?Hash[String | Symbol, untyped]? params,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
+    def trace(url = nil, params = nil, headers = nil, &block)
+      run_request(:trace, url, nil, headers) do |request|
+        request.params.update(params) if params
+        yield request if block_given?
+      end
     end
+
+    # The two forms return different types, and Sorbet cannot overload a method in
+    # a .rb file, so both are typed as +untyped+: a more precise type would break
+    # the callers of the other form.
 
     # @overload options()
     #   Returns current Connection options.
+    #   @return [Faraday::RequestOptions]
     #
     # @overload options(url, params = nil, headers = nil)
     #   Makes an OPTIONS HTTP request to the given URL.
     #   @param url [String, URI, nil] String base URL to use as a prefix for all requests.
     #   @param params [Hash, nil] Hash of URI query unencoded key/value pairs.
     #   @param headers [Hash, nil] unencoded HTTP header key/value pairs.
+    #   @yield [Faraday::Request] for further request customizations
+    #   @return [Faraday::Response]
     #
     # @example
+    #   conn.options.timeout = 5
     #   conn.options '/items/1'
-    #
-    # @yield [Faraday::Request] for further request customizations
-    # @return [Faraday::Response]
-    def options(*args)
+    #: (*untyped args) ?{ (Request) -> void } -> untyped
+    def options(*args, &block)
       return @options if args.empty?
 
       url, params, headers = *args
@@ -229,13 +349,12 @@ module Faraday
       end
     end
 
-    # @!method post(url = nil, body = nil, headers = nil)
     # Makes a POST HTTP request with a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
-    #            all requests.  Can also be the options Hash.
-    # @param body [String, nil] body for the request.
+    #            all requests.
+    # @param body [Object, nil] body for the request, a String or anything a
+    #            request middleware can encode (such as a Hash).
     # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
     #
     # @example
@@ -250,14 +369,21 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?untyped body,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
+    def post(url = nil, body = nil, headers = nil, &block)
+      run_request(:post, url, body, headers, &block)
+    end
 
-    # @!method put(url = nil, body = nil, headers = nil)
     # Makes a PUT HTTP request with a body.
-    # @!scope class
     #
     # @param url [String, URI, nil] The optional String base URL to use as a prefix for
-    #            all requests.  Can also be the options Hash.
-    # @param body [String, nil] body for the request.
+    #            all requests.
+    # @param body [Object, nil] body for the request, a String or anything a
+    #            request middleware can encode (such as a Hash).
     # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
     #
     # @example
@@ -272,14 +398,35 @@ module Faraday
     #
     # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?untyped body,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
+    def put(url = nil, body = nil, headers = nil, &block)
+      run_request(:put, url, body, headers, &block)
+    end
 
-    # @!visibility private
-    METHODS_WITH_BODY.each do |method|
-      class_eval <<-RUBY, __FILE__, __LINE__ + 1
-        def #{method}(url = nil, body = nil, headers = nil, &block)
-          run_request(:#{method}, url, body, headers, &block)
-        end
-      RUBY
+    # Makes a PATCH HTTP request with a body.
+    #
+    # @param url [String, URI, nil] The optional String base URL to use as a prefix for
+    #            all requests.
+    # @param body [Object, nil] body for the request, a String or anything a
+    #            request middleware can encode (such as a Hash).
+    # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
+    #
+    # @example
+    #   conn.patch '/products/123', data, content_type: 'application/json'
+    #
+    # @yield [Faraday::Request] for further request customizations
+    # @return [Faraday::Response]
+    #: (
+    #|   ?(String | URI::Generic)? url,
+    #|   ?untyped body,
+    #|   ?Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
+    def patch(url = nil, body = nil, headers = nil, &block)
+      run_request(:patch, url, body, headers, &block)
     end
 
     # Check if the adapter is parallel-capable.
@@ -288,7 +435,8 @@ module Faraday
     #
     # @return [Object, nil] a parallel manager or nil if yielded
     # @api private
-    def default_parallel_manager
+    #: ?{ -> untyped } -> untyped
+    def default_parallel_manager(&block)
       @default_parallel_manager ||= begin
         adapter = @builder.adapter.klass if @builder.adapter
 
@@ -306,6 +454,7 @@ module Faraday
     # requests at all.
     #
     # @return [Boolean]
+    #: -> bool
     def in_parallel?
       !!@parallel_manager
     end
@@ -317,11 +466,14 @@ module Faraday
     #
     # @yield a block to execute multiple requests.
     # @return [void]
+    #: (?untyped manager) { -> void } -> void
     def in_parallel(manager = nil, &block)
       previous_manager = @parallel_manager
       @parallel_manager = manager || previous_manager || default_parallel_manager do
+        # caller[2, 10] is nil only past the end of the stack, which this block is never at.
+        backtrace = caller[2, 10] #: as !nil
         warn('Warning: `in_parallel` called but no parallel-capable adapter ' \
-             'on Faraday stack', caller[2, 10].join("\n"))
+             'on Faraday stack', backtrace.join("\n"))
         nil
       end
       return yield unless @parallel_manager && !@parallel_manager.equal?(previous_manager)
@@ -340,14 +492,64 @@ module Faraday
 
     # Sets the Hash proxy options.
     #
-    # @param new_value [Object]
+    # @param new_value [String, URI, Hash, Faraday::ProxyOptions, nil] the proxy
+    #   URL, or its options. +nil+ disables the proxy, including the one from
+    #   the environment.
+    #: (
+    #|   (String | URI::Generic | Hash[String | Symbol, untyped] | ProxyOptions)? new_value
+    #| ) -> void
     def proxy=(new_value)
       @manual_proxy = true
       @proxy = new_value ? ProxyOptions.from(new_value) : nil
     end
 
-    def_delegators :url_prefix, :scheme, :scheme=, :host, :host=, :port, :port=
-    def_delegator :url_prefix, :path, :path_prefix
+    # @return [String, nil] the scheme of {#url_prefix}, which is always a URI: +nil+ when
+    #   that URI has no scheme (a relative URL has none)
+    #: -> String?
+    def scheme
+      url_prefix.scheme
+    end
+
+    # @param scheme [String, nil] the new scheme of {#url_prefix}
+    #: (String? scheme) -> void
+    def scheme=(scheme)
+      url_prefix.scheme = scheme
+    end
+
+    # @return [String, nil] the host of {#url_prefix}, which is always a URI: +nil+ when
+    #   that URI has no host (+Faraday.new+ without a URL has none)
+    #: -> String?
+    def host
+      url_prefix.host
+    end
+
+    # @param host [String, nil] the new host of {#url_prefix}
+    #: (String? host) -> void
+    def host=(host)
+      url_prefix.host = host
+    end
+
+    # @return [Integer, nil] the port of {#url_prefix}, which is always a URI: +nil+ when
+    #   that URI has no port (a relative URL has none)
+    #: -> Integer?
+    def port
+      url_prefix.port
+    end
+
+    # @param port [Integer, String, nil] the new port of {#url_prefix}
+    #: ((Integer | String)? port) -> void
+    def port=(port)
+      # Sorbet's signature of URI::Generic#port= only takes an Integer, URI also takes a String.
+      uri = url_prefix #: untyped
+      uri.port = port
+    end
+
+    # @return [String] the path of {#url_prefix}
+    #: -> String
+    def path_prefix
+      # nil only for an opaque URI (mailto:), which a connection never has.
+      url_prefix.path #: as !nil
+    end
 
     # Parses the given URL with URI and stores the individual
     # components in this connection. These components serve as defaults for
@@ -364,8 +566,10 @@ module Faraday
     #   conn.path_prefix # => "/api"
     #
     #   conn.get("nigiri?page=2") # accesses https://httpbingo.org/api/nigiri
+    #: ((String | URI::Generic) url, ?untyped encoder) -> void
     def url_prefix=(url, encoder = nil)
-      uri = @url_prefix = Utils.URI(url.to_s)
+      uri = Utils.URI(url.to_s)
+      @url_prefix = uri #: untyped
       self.path_prefix = uri.path
 
       params.merge_query(uri.query, encoder)
@@ -379,6 +583,10 @@ module Faraday
       @proxy = proxy_from_env(url) unless @manual_proxy
     end
 
+    # @param user [String]
+    # @param password [String]
+    # @return [void]
+    #: (String user, String password) -> void
     def set_basic_auth(user, password)
       header = Faraday::Utils.basic_header_from(user, password)
       headers[Faraday::Request::Authorization::KEY] = header
@@ -387,9 +595,10 @@ module Faraday
     # Sets the path prefix and ensures that it always has a leading
     # slash.
     #
-    # @param value [String]
+    # @param value [String, nil]
     #
-    # @return [String] the new path prefix
+    # @return [void]
+    #: (String? value) -> void
     def path_prefix=(value)
       url_prefix.path = if value
                           value = "/#{value}" unless value[0, 1] == '/'
@@ -401,7 +610,7 @@ module Faraday
     # set on the connection instance.
     #
     # @param url [String, URI, nil]
-    # @param extra_params [Hash]
+    # @param extra_params [Hash, nil]
     #
     # @example
     #   conn = Faraday::Connection.new { ... }
@@ -415,6 +624,8 @@ module Faraday
     #   conn.build_url("nigiri", page: 2)
     #   # => https://httpbingo.org/api/nigiri?token=abc&page=2
     #
+    # @return [URI]
+    #: (?(String | URI::Generic)? url, ?Hash[String | Symbol, untyped]? extra_params) -> URI::Generic
     def build_url(url = nil, extra_params = nil)
       uri = build_exclusive_url(url)
 
@@ -434,12 +645,19 @@ module Faraday
     #
     # @param method [Symbol] HTTP method.
     # @param url [String, URI, nil] String or URI to access.
-    # @param body [String, Hash, Array, nil] The request body that will eventually be converted to
+    # @param body [Object, nil] The request body that will eventually be converted to
     #             a string; middlewares can be used to support more complex types.
     # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
     #
+    # @yield [Faraday::Request] for further request customizations
     # @return [Faraday::Response]
-    def run_request(method, url, body, headers)
+    #: (
+    #|   Symbol method,
+    #|   (String | URI::Generic)? url,
+    #|   untyped body,
+    #|   Hash[String | Symbol, untyped]? headers
+    #| ) ?{ (Request) -> void } -> Response
+    def run_request(method, url, body, headers, &block)
       unless METHODS.include?(method)
         raise ArgumentError, "unknown http method: #{method}"
       end
@@ -461,7 +679,8 @@ module Faraday
     #
     # @yield [Faraday::Request] if block given
     # @return [Faraday::Request]
-    def build_request(method)
+    #: (Symbol method) ?{ (Request) -> void } -> Request
+    def build_request(method, &block)
       Request.create(method) do |req|
         req.params  = params.dup
         req.headers = headers.dup
@@ -473,16 +692,23 @@ module Faraday
     # Build an absolute URL based on url_prefix.
     #
     # @param url [String, URI, nil]
-    # @param params [Faraday::Utils::ParamsHash] A Faraday::Utils::ParamsHash to
+    # @param params [Faraday::Utils::ParamsHash, nil] A Faraday::Utils::ParamsHash to
     #               replace the query values
     #          of the resulting url (default: nil).
+    # @param params_encoder [Object, nil] the encoder of the query, the one of
+    #               the connection options by default.
     #
     # @return [URI]
+    #: (?(String | URI::Generic)? url, ?Utils::ParamsHash? params, ?untyped params_encoder) -> URI::Generic
     def build_exclusive_url(url = nil, params = nil, params_encoder = nil)
-      url = nil if url.respond_to?(:empty?) && url.empty?
+      # A duck check, as custom URI parsers return other classes than URI::Generic.
+      untyped_url = url #: untyped
+      url = nil if untyped_url.respond_to?(:empty?) && untyped_url.empty?
       base = url_prefix.dup
-      if url && !base.path.end_with?('/')
-        base.path = "#{base.path}/" # ensure trailing slash
+      if url
+        # The path of the prefix is nil only after path_prefix = nil.
+        base_path = base.path #: as !nil
+        base.path = "#{base.path}/" unless base_path.end_with?('/') # ensure trailing slash
       end
       url = url.to_s if url.respond_to?(:host)
       # Ensure relative url will be parsed correctly (such as `service:search` or `//evil.com`)
@@ -499,7 +725,8 @@ module Faraday
 
     # Creates a duplicate of this Faraday::Connection.
     #
-    # @return [Faraday::Connection]
+    # @return [Faraday::Connection] a connection of the same class as this one
+    #: -> self
     def dup
       self.class.new(build_exclusive_url,
                      headers: headers.dup,
@@ -517,12 +744,16 @@ module Faraday
     # @yieldparam password [String] any password from URI
     # @return [void]
     # @api private
-    def with_uri_credentials(uri)
+    #: (URI::Generic uri) { (String, String) -> void } -> void
+    def with_uri_credentials(uri, &block)
       return unless uri.user && uri.password
 
       yield(URI::DEFAULT_PARSER.unescape(uri.user), URI::DEFAULT_PARSER.unescape(uri.password))
     end
 
+    # @param url [String, URI, nil]
+    # @return [Faraday::ProxyOptions, nil] the proxy of the environment for the url
+    #: ((String | URI::Generic)? url) -> ProxyOptions?
     def proxy_from_env(url)
       return if Faraday.ignore_env_proxy
 
@@ -535,7 +766,7 @@ module Faraday
               else
                 URI.parse(uri.to_s).find_proxy
               end
-      when URI
+      when URI::Generic
         uri = url.find_proxy
       when nil
         uri = find_default_proxy
@@ -543,6 +774,8 @@ module Faraday
       ProxyOptions.from(uri) if uri
     end
 
+    # @return [String, nil]
+    #: -> String?
     def find_default_proxy
       uri = ENV.fetch('http_proxy', nil)
       return unless uri && !uri.empty?
@@ -551,6 +784,9 @@ module Faraday
       uri
     end
 
+    # @param url [String, URI, nil]
+    # @return [Faraday::ProxyOptions, nil]
+    #: ((String | URI::Generic)? url) -> ProxyOptions?
     def proxy_for_request(url)
       return proxy if @manual_proxy
 
@@ -566,7 +802,8 @@ module Faraday
     # @param adapter [Class, nil] the adapter class to check. Defaults to the
     #                adapter of this Faraday::Connection.
     #
-    # @return [Boolean]
+    # @return [Boolean, nil] +nil+ when the adapter's +supports_parallel?+ is +nil+
+    #: (?untyped adapter) -> bool?
     def support_parallel?(adapter = @builder.adapter&.klass)
       adapter.respond_to?(:supports_parallel?) && adapter&.supports_parallel?
     end
