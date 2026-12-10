@@ -1,10 +1,17 @@
---dir
-lib
---dir
-sorbet/rbi
-# With a Gemfile.lock here, srb also loads the rbi/ folders of the bundled gems, which includes
-# Faraday itself (gemspec). rbi/faraday.rbi is for users, Sorbet checks lib/ instead.
---ignore=faraday.rbi
+# One input directory, as the Sorbet LSP requires. Sorbet checks lib/ with the RBIs of sorbet/rbi/.
+--dir=.
+--ignore=/bench/
+--ignore=/coverage/
+--ignore=/examples/
+--ignore=/pkg/
+# rbi/faraday.rbi is for users: Tapioca merges it into the RBI it makes for the gem.
+--ignore=/rbi/
+--ignore=/sorbet/tapioca/
+--ignore=/spec/
+--ignore=/tmp/
+--ignore=/typecheck/
+--ignore=/vendor/
+--ignore=/yard/
 --parser=prism
 --enable-experimental-rbs-comments
 --enable-experimental-requires-ancestor
