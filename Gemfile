@@ -28,4 +28,10 @@ group :development, :lint do
   gem 'yard-junk'
 end
 
+# Lets `bundle exec srb tc` and editors' Sorbet LSP run with this bundle. CI runs Sorbet with
+# typecheck/Gemfile instead, which pins its version and also has Tapioca (Ruby >= 3.3).
+group :development, :typecheck do
+  gem 'sorbet', require: false, platforms: :mri
+end
+
 gemspec
