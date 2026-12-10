@@ -89,6 +89,9 @@ $ BUNDLE_GEMFILE=typecheck/Gemfile bundle install
 # Type-check lib/
 $ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec srb tc
 
+# Check that sorbet/config ignores every folder but lib/ and sorbet/rbi/ (new folders need an --ignore)
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec ruby typecheck/check_inputs.rb
+
 # After a change to the runtime dependencies (in faraday.gemspec, and in typecheck/Gemfile too),
 # regenerate their RBIs in sorbet/rbi/gems/
 $ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec tapioca gem

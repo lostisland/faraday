@@ -71,6 +71,9 @@ jobs:
       - name: Sorbet
         run: bundle exec srb tc
 
+      - name: Sorbet reads only lib/ and sorbet/rbi/
+        run: bundle exec ruby typecheck/check_inputs.rb
+
       - name: RBIs of the dependencies are up to date
         run: bundle exec tapioca gem --verify
 
