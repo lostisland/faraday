@@ -75,8 +75,10 @@ class GenerateRbs
   def validate_with_rbs3(app, dir, sig)
     gems = File.join(dir, 'rbs3')
     app.sh('gem', 'install', 'rbs', '--version', RBS3_VERSION, '--install-dir', gems, '--no-document')
-    env = { 'GEM_HOME' => gems, 'GEM_PATH' => gems }
-    app.sh(File.join(gems, 'bin', 'rbs'), *rbs_args(sig), 'validate', env: env)
+    # Ruby's own gem paths stay on GEM_PATH: since Ruby 4.0, `logger` (which RBS 3.0 requires) is a
+    # bundled gem there. `_VERSION_` picks RBS 3.0 when a newer `rbs` is installed too.
+    env = { 'GEM_HOME' => gems, 'GEM_PATH' => [gems, *Gem.path].join(File::PATH_SEPARATOR) }
+    app.sh(File.join(gems, 'bin', 'rbs'), "_#{RBS3_VERSION}_", *rbs_args(sig), 'validate', env: env)
   end
 
   def compare(generated)
