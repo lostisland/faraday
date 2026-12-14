@@ -1,0 +1,120 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Generates sig/faraday.rbs, the RBS signatures that the gem ships for RBS and Steep users, see the
+# "Type Checking" section of .github/CONTRIBUTING.md. The signatures are written once, as RBS
+# comments in lib/ (and rbi/faraday.rbi for the few methods that cannot have one), so this file is
+# made from what Sorbet users get:
+#
+# 1. builds the gem and makes the RBI that Tapioca makes for it in a new app (typecheck/gem_app.rb,
+#    as typecheck/user_check/run does), with the signatures of rbi/faraday.rbi merged in;
+# 2. prints that RBI as RBS (typecheck/rbs/rbi_to_rbs.rb);
+# 3. validates the RBS with the `rbs` gem of typecheck/Gemfile.lock (4.x) and with RBS 3.0, against
+#    the stdlib libraries listed in sig/manifest.yaml;
+# 4. writes it to sig/faraday.rbs or, with --check, fails if sig/faraday.rbs is not the same.
+#
+#   ruby typecheck/rbs/generate [--check] [--keep]
+#
+# It needs Ruby >= 3.3 (Tapioca), no bundle of this checkout, and network access to rubygems.org.
+
+require 'fileutils'
+require 'optparse'
+require 'tmpdir'
+require 'yaml'
+require_relative '../gem_app'
+
+Encoding.default_external = Encoding::UTF_8
+
+# Runs the generation in a temporary directory.
+class GenerateRbs
+  SIG = File.join(GemApp::ROOT, 'sig')
+  RBS = File.join(SIG, 'faraday.rbs')
+  MANIFEST = File.join(SIG, 'manifest.yaml')
+
+  # The oldest RBS 3.x: Steep users who are not on RBS 4 yet have some 3.x release.
+  RBS3_VERSION = '3.0.4'
+
+  def initialize(check: false, keep: false)
+    @check = check
+    @keep = keep
+  end
+
+  def run
+    dir = Dir.mktmpdir('faraday-rbs')
+    begin
+      generate(dir)
+    ensure
+      @keep ? puts("Kept #{dir}") : FileUtils.remove_entry(dir)
+    end
+  end
+
+  private
+
+  def generate(dir)
+    app = GemApp.new(dir)
+    step('Build the gem') { app.build_gem }
+    step('Make a new app that depends on the built gem') { app.make_app }
+    step('Install the app') { app.install }
+    step('Run Tapioca') { app.run_tapioca }
+
+    sig = File.join(dir, 'sig')
+    FileUtils.mkdir_p(sig)
+    generated = File.join(sig, 'faraday.rbs')
+    step('Print the RBI as RBS') { app.bundle('exec', 'ruby', File.join(__dir__, 'rbi_to_rbs.rb'), app.rbi, generated) }
+    step("Validate it with RBS #{app.versions.fetch('rbs')}") { app.bundle('exec', 'rbs', *rbs_args(sig), 'validate') }
+    step("Validate it with RBS #{RBS3_VERSION}") { validate_with_rbs3(app, dir, sig) }
+    @check ? compare(generated) : write(generated)
+  end
+
+  # `-r` for each stdlib library that the signatures use: the ones users' rbs collection installs.
+  def rbs_args(sig)
+    libraries = YAML.safe_load_file(MANIFEST).fetch('dependencies').map { |dependency| dependency.fetch('name') }
+    ['-I', sig, *libraries.flat_map { |library| ['-r', library] }]
+  end
+
+  def validate_with_rbs3(app, dir, sig)
+    gems = File.join(dir, 'rbs3')
+    app.sh('gem', 'install', 'rbs', '--version', RBS3_VERSION, '--install-dir', gems, '--no-document')
+    env = { 'GEM_HOME' => gems, 'GEM_PATH' => gems }
+    app.sh(File.join(gems, 'bin', 'rbs'), *rbs_args(sig), 'validate', env: env)
+  end
+
+  def compare(generated)
+    return puts("\nsig/faraday.rbs is up to date.") if File.exist?(RBS) && File.read(RBS) == File.read(generated)
+
+    diff, = GemApp.new(Dir.tmpdir).sh('diff', '-u', RBS, generated, allow_failure: true)
+    raise GemApp::Failed, "sig/faraday.rbs is out of date, run `ruby typecheck/rbs/generate`:\n#{diff}"
+  end
+
+  def write(generated)
+    FileUtils.cp(generated, RBS)
+    puts "\nWrote sig/faraday.rbs (#{File.foreach(RBS).count} lines)."
+  end
+
+  def step(title)
+    print "==> #{title}... "
+    $stdout.flush
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    result = yield
+    puts format('%<seconds>.1fs', seconds: Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
+    result
+  rescue GemApp::Failed
+    puts 'FAILED'
+    raise
+  end
+end
+
+options = {}
+OptionParser.new do |parser|
+  parser.banner = 'Usage: ruby typecheck/rbs/generate [--check] [--keep]'
+  parser.on('--check', 'Fail if sig/faraday.rbs is out of date, instead of writing it') { options[:check] = true }
+  parser.on('--keep', 'Keep the temporary app') { options[:keep] = true }
+end.parse!
+
+begin
+  GenerateRbs.new(**options).run
+rescue GemApp::Failed => e
+  warn
+  warn "typecheck/rbs/generate failed: #{e.message}"
+  exit 1
+end
