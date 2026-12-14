@@ -44,8 +44,6 @@ module Faraday
     # The root path that Faraday is being loaded from.
     #
     # This is the root from where the libraries are auto-loaded.
-    #
-    # @return [String]
     #: String
     attr_reader :root_path
 
@@ -55,25 +53,18 @@ module Faraday
     # its parameter, and the variable is +untyped+.
 
     # Sets the root path that Faraday is being loaded from.
-    #
-    # @param value [String]
-    # @return [String]
     #: (String value) -> String
     def root_path=(value) # rubocop:disable Style/TrivialAccessors
       @root_path = value #: untyped
     end
 
     # Gets or sets the path that the Faraday libs are loaded from.
-    # @return [String]
     #: String
     attr_reader :lib_path
 
     # Written out like +root_path=+, see the note there.
 
     # Sets the path that the Faraday libs are loaded from.
-    #
-    # @param value [String]
-    # @return [String]
     #: (String value) -> String
     def lib_path=(value) # rubocop:disable Style/TrivialAccessors
       @lib_path = value #: untyped
@@ -101,8 +92,7 @@ module Faraday
 
     # Sets the options for the default_adapter.
     #
-    # @param value [Hash] passed to the adapter as keyword arguments
-    # @return [Hash]
+    # @param value passed to the adapter as keyword arguments
     #: (Hash[Symbol, untyped] value) -> Hash[Symbol, untyped]
     def default_adapter_options=(value) # rubocop:disable Style/TrivialAccessors
       @default_adapter_options = value #: untyped
@@ -114,16 +104,12 @@ module Faraday
 
     # Tells Faraday to ignore the environment proxy (http_proxy).
     # Defaults to `false`.
-    # @return [Boolean]
     #: bool
     attr_reader :ignore_env_proxy
 
     # Written out like +root_path=+, see the note there.
 
     # Tells Faraday whether to ignore the environment proxy (http_proxy).
-    #
-    # @param value [Boolean]
-    # @return [Boolean]
     #: (bool value) -> bool
     def ignore_env_proxy=(value) # rubocop:disable Style/TrivialAccessors
       @ignore_env_proxy = value #: untyped
@@ -131,18 +117,16 @@ module Faraday
 
     # Initializes a new {Connection}.
     #
-    # @param url [String, URI, Hash, Faraday::ConnectionOptions, nil] The optional
+    # @param url The optional
     #           String base URL to use as a prefix for all requests.  Can also be
     #           the options Hash. Any of these values will be set on every
     #           request made, unless overridden for a specific request.
-    # @param options [Hash, Faraday::ConnectionOptions]
     # @option options [String] :url Base URL
     # @option options [Hash] :params Hash of unencoded URI query params.
     # @option options [Hash] :headers Hash of unencoded HTTP headers.
     # @option options [Hash] :request Hash of request options.
     # @option options [Hash] :ssl Hash of SSL options.
     # @option options [Hash] :proxy Hash of Proxy options.
-    # @return [Faraday::Connection]
     #
     # @example With an URL argument
     #   Faraday.new 'http://faraday.com'
@@ -192,16 +176,12 @@ module Faraday
     end
 
     # Gets the default connection options used when calling {Faraday#new}.
-    #
-    # @return [Faraday::ConnectionOptions]
     #: -> ConnectionOptions
     def default_connection_options # steep:ignore MethodBodyTypeMismatch
       @default_connection_options ||= ConnectionOptions.new #: ConnectionOptions?
     end
 
     # Sets the default options used when calling {Faraday#new}.
-    #
-    # @param options [Hash, Faraday::ConnectionOptions, nil]
     #: ((Hash[String | Symbol, untyped] | ConnectionOptions)? options) -> void
     def default_connection_options=(options)
       @default_connection = nil
@@ -217,11 +197,7 @@ module Faraday
     # Makes a GET HTTP request on the {.default_connection}.
     # See {Faraday::Connection#get}.
     #
-    # @param url [String, URI, nil]
-    # @param params [Hash, nil]
-    # @param headers [Hash, nil]
-    # @yield [Faraday::Request] for further request customizations
-    # @return [Faraday::Response]
+    # @yield for further request customizations
     #: (
     #|   ?(String | URI::Generic)? url,
     #|   ?Hash[String | Symbol, untyped]? params,
@@ -234,11 +210,7 @@ module Faraday
     # Makes a HEAD HTTP request on the {.default_connection}.
     # See {Faraday::Connection#head}.
     #
-    # @param url [String, URI, nil]
-    # @param params [Hash, nil]
-    # @param headers [Hash, nil]
-    # @yield [Faraday::Request] for further request customizations
-    # @return [Faraday::Response]
+    # @yield for further request customizations
     #: (
     #|   ?(String | URI::Generic)? url,
     #|   ?Hash[String | Symbol, untyped]? params,
@@ -251,11 +223,7 @@ module Faraday
     # Makes a DELETE HTTP request on the {.default_connection}.
     # See {Faraday::Connection#delete}.
     #
-    # @param url [String, URI, nil]
-    # @param params [Hash, nil]
-    # @param headers [Hash, nil]
-    # @yield [Faraday::Request] for further request customizations
-    # @return [Faraday::Response]
+    # @yield for further request customizations
     #: (
     #|   ?(String | URI::Generic)? url,
     #|   ?Hash[String | Symbol, untyped]? params,
@@ -268,11 +236,7 @@ module Faraday
     # Makes a TRACE HTTP request on the {.default_connection}.
     # See {Faraday::Connection#trace}.
     #
-    # @param url [String, URI, nil]
-    # @param params [Hash, nil]
-    # @param headers [Hash, nil]
-    # @yield [Faraday::Request] for further request customizations
-    # @return [Faraday::Response]
+    # @yield for further request customizations
     #: (
     #|   ?(String | URI::Generic)? url,
     #|   ?Hash[String | Symbol, untyped]? params,
@@ -285,12 +249,9 @@ module Faraday
     # Makes a POST HTTP request on the {.default_connection}.
     # See {Faraday::Connection#post}.
     #
-    # @param url [String, URI, nil]
     # @param body [Object, nil] a String, or anything a request middleware can
     #   encode (such as a Hash)
-    # @param headers [Hash, nil]
-    # @yield [Faraday::Request] for further request customizations
-    # @return [Faraday::Response]
+    # @yield for further request customizations
     #: (
     #|   ?(String | URI::Generic)? url,
     #|   ?untyped body,
@@ -303,12 +264,9 @@ module Faraday
     # Makes a PUT HTTP request on the {.default_connection}.
     # See {Faraday::Connection#put}.
     #
-    # @param url [String, URI, nil]
     # @param body [Object, nil] a String, or anything a request middleware can
     #   encode (such as a Hash)
-    # @param headers [Hash, nil]
-    # @yield [Faraday::Request] for further request customizations
-    # @return [Faraday::Response]
+    # @yield for further request customizations
     #: (
     #|   ?(String | URI::Generic)? url,
     #|   ?untyped body,
@@ -321,12 +279,9 @@ module Faraday
     # Makes a PATCH HTTP request on the {.default_connection}.
     # See {Faraday::Connection#patch}.
     #
-    # @param url [String, URI, nil]
     # @param body [Object, nil] a String, or anything a request middleware can
     #   encode (such as a Hash)
-    # @param headers [Hash, nil]
-    # @yield [Faraday::Request] for further request customizations
-    # @return [Faraday::Response]
+    # @yield for further request customizations
     #: (
     #|   ?(String | URI::Generic)? url,
     #|   ?untyped body,

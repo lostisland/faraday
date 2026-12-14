@@ -15,14 +15,14 @@ module Faraday
     extend self # rubocop:disable Style/ModuleFunction
 
     # @param params [nil, Array, #to_hash] parameters to be encoded
-    # @return [String, nil] the query string, nil if +params+ is nil
+    # @return the query string, nil if +params+ is nil
     #: (untyped params) -> String?
     def build_query(params)
       FlatParamsEncoder.encode(params)
     end
 
     # @param params [nil, Array, #to_hash] parameters to be encoded
-    # @return [String, nil] the query string, nil if +params+ is nil
+    # @return the query string, nil if +params+ is nil
     #: (untyped params) -> String?
     def build_nested_query(params)
       NestedParamsEncoder.encode(params)
@@ -68,21 +68,21 @@ module Faraday
 
     # Adapted from Rack
     #
-    # @param query [String, nil] the query string to parse
-    # @return [Hash, nil] the parsed params, nil if +query+ is nil
+    # @param query the query string to parse
+    # @return the parsed params, nil if +query+ is nil
     #: (String? query) -> Hash[String, untyped]?
     def parse_query(query)
       FlatParamsEncoder.decode(query)
     end
 
-    # @param query [String, nil] the query string to parse
-    # @return [Hash, nil] the parsed params, nil if +query+ is nil
+    # @param query the query string to parse
+    # @return the parsed params, nil if +query+ is nil
     #: (String? query) -> Hash[String, untyped]?
     def parse_nested_query(query)
       NestedParamsEncoder.decode(query)
     end
 
-    # @return [Faraday::ParamsEncoder] the encoder used when a request does not set its own
+    # @return the encoder used when a request does not set its own
     #: -> (ParamsEncoder & Object)
     def default_params_encoder
       @default_params_encoder ||= NestedParamsEncoder #: untyped

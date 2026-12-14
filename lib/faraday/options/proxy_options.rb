@@ -20,7 +20,7 @@ module Faraday
     # How the value given for a member is converted when it is set.
     COERCIONS = { uri: ->(value) { Utils.URI(value) } }.freeze #: Hash[Symbol, untyped]
 
-    # @return [URI::Generic, nil] the proxy server URI. {.from}, {#update} and {#merge}
+    # @return the proxy server URI. {.from}, {#update} and {#merge}
     #   coerce a String to a URI, the +uri=+ writer does not.
     #: URI::Generic?
     attr_accessor :uri
@@ -41,13 +41,13 @@ module Faraday
     # ProxyOptions built from an empty String or without a +:uri+), like {#user} and {#password}.
     # The writers need a uri to write to: without one they raise NoMethodError.
 
-    # @return [String, nil] the scheme of the {#uri}, +nil+ when it has none or there is no uri
+    # @return the scheme of the {#uri}, +nil+ when it has none or there is no uri
     #: -> String?
     def scheme
       uri&.scheme
     end
 
-    # @param scheme [String, nil] the new scheme of the {#uri}
+    # @param scheme the new scheme of the {#uri}
     # @raise [NoMethodError] when there is no uri
     #: (String? scheme) -> void
     def scheme=(scheme)
@@ -56,13 +56,13 @@ module Faraday
       proxy_uri.scheme = scheme
     end
 
-    # @return [String, nil] the host of the {#uri}, +nil+ when it has none or there is no uri
+    # @return the host of the {#uri}, +nil+ when it has none or there is no uri
     #: -> String?
     def host
       uri&.host
     end
 
-    # @param host [String, nil] the new host of the {#uri}
+    # @param host the new host of the {#uri}
     # @raise [NoMethodError] when there is no uri
     #: (String? host) -> void
     def host=(host)
@@ -71,13 +71,13 @@ module Faraday
       proxy_uri.host = host
     end
 
-    # @return [Integer, nil] the port of the {#uri}, +nil+ when it has none or there is no uri
+    # @return the port of the {#uri}, +nil+ when it has none or there is no uri
     #: -> Integer?
     def port
       uri&.port
     end
 
-    # @param port [Integer, String, nil] the new port of the {#uri}
+    # @param port the new port of the {#uri}
     # @raise [NoMethodError] when there is no uri
     #: ((Integer | String)? port) -> void
     def port=(port)
@@ -86,13 +86,13 @@ module Faraday
       proxy_uri.port = port
     end
 
-    # @return [String, nil] the path of the {#uri}, +nil+ when it has none or there is no uri
+    # @return the path of the {#uri}, +nil+ when it has none or there is no uri
     #: -> String?
     def path
       uri&.path
     end
 
-    # @param path [String, nil] the new path of the {#uri}
+    # @param path the new path of the {#uri}
     # @raise [NoMethodError] when there is no uri
     #: (String? path) -> void
     def path=(path)
@@ -105,7 +105,6 @@ module Faraday
       # Create new instance from a URL, URI, hash or existing instance.
       #
       # @param value [nil, String, URI, Hash, OptionsLike] the value to convert
-      # @return [ProxyOptions]
       #: (untyped value) -> instance
       def from(value)
         case value

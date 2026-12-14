@@ -14,8 +14,6 @@ module Faraday
     # The registered middleware, by key. A value is a middleware class, or the
     # name of one (a Symbol or String constant name) or a Proc that returns
     # one, which {#lookup_middleware} resolves on first use.
-    #
-    # @return [Hash{Symbol => Module, Symbol, String, Proc}]
     #: -> Hash[Symbol, (Module[untyped] | Symbol | String | Proc)]
     def registered_middleware
       @registered_middleware ||= {} #: Hash[Symbol, (Module[untyped] | Symbol | String | Proc)]?
@@ -27,7 +25,6 @@ module Faraday
     #   to a middleware class, to its constant name or to a Proc that returns the class. The
     #   signature leaves them untyped, because Sorbet rejects a typed Hash splatted into typed
     #   keywords (+register_middleware(**mappings)+).
-    # @return [void]
     #
     # @example Lookup by a constant
     #
@@ -46,8 +43,8 @@ module Faraday
 
     # Unregister a previously registered middleware class.
     #
-    # @param key [Symbol] key for the registered middleware.
-    # @return [Module, Symbol, String, Proc, nil] what was registered under +key+, if anything
+    # @param key key for the registered middleware.
+    # @return what was registered under +key+, if anything
     #: (Symbol key) -> (Module[untyped] | Symbol | String | Proc)?
     def unregister_middleware(key)
       registered_middleware.delete(key)
@@ -55,7 +52,7 @@ module Faraday
 
     # Lookup middleware class with a registered Symbol shortcut.
     #
-    # @param key [Symbol] key for the registered middleware.
+    # @param key key for the registered middleware.
     # @return [Object] the middleware class, or whatever was registered, which has to respond to
     #   +new+ to be used. It is untyped, because Sorbet only knows that a class is a +Module+,
     #   which has no +new+ (+lookup_middleware(:net_http).new+ is a normal call).

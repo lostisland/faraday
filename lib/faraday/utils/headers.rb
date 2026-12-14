@@ -192,7 +192,7 @@ module Faraday
       # +:content_type+, are normalized the same way as when they are set.
       #
       # @param other [Hash] the headers to compare with
-      # @return [Boolean] true if both hold the same header names, ignoring
+      # @return true if both hold the same header names, ignoring
       #   case, with equal values
       #: (untyped other) -> bool
       def equivalent?(other)
