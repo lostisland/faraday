@@ -16,8 +16,6 @@ module Faraday
   # implementation: one in the including class comes first, one in a
   # superclass is reached through +super+.
   module App
-    # @param env [Faraday::Env]
-    # @return [Faraday::Response]
     #: (Env env) -> Response
     def call(env) = super
   end

@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # Checks that each type signature of lib/ shows up in the "Signature" section of its method in
-# the API docs (an `@rbs_signature` tag, see yard/rbs_comments.rb), and never in a description.
+# the API docs (an `@rbs_signature` tag, see yard/rbs_comments.rb), and never in a description,
+# and that no YARD tag repeats a type of the signature (see YardRbsComments::TypeTags).
 # CI runs it in the "linting" job, after `yard doc --fail-on-warning`.
 #
 #   bundle exec ruby yard/check.rb
@@ -47,7 +48,6 @@ end
 
 abort 'yard/check.rb: no type signature in the docs. Is yard/rbs_comments.rb broken?' if signatures.zero?
 abort(problems.join("\n")) unless problems.empty?
-puts "yard/check.rb: #{signatures} documented objects show their type signature"
 
 # A tag that repeats a type of the signature, by the place of its comment: the reader and the
 # writer of an attr_accessor share one.
@@ -57,7 +57,8 @@ repeated = YardRbsComments::TypeTags.duplicates.uniq.map do |entry|
   ["#{object.file}:#{object.docstring.line_range&.first}", tag, name].compact.join(' ')
 end.uniq
 unless repeated.empty?
-  # Reported only, until lib/ has been cleaned up with yard/remove_repeated_types.rb.
-  puts "yard/check.rb: #{repeated.size} tags repeat a type of their signature, " \
-       'run `bundle exec ruby yard/remove_repeated_types.rb`'
+  abort "These tags repeat a type of their signature, write it in the signature only:\n#{repeated.join("\n")}\n" \
+        'Remove them with `bundle exec ruby yard/remove_repeated_types.rb`.'
 end
+
+puts "yard/check.rb: #{signatures} documented objects show their type signature"

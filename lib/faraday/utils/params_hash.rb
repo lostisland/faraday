@@ -7,8 +7,6 @@ module Faraday
     #: [K = String, V = untyped]
     class ParamsHash < Hash
       # Builds a ParamsHash like Hash.[], converting the keys to strings.
-      #
-      # @return [ParamsHash]
       #: (*untyped args) -> instance
       def self.[](*args)
         new.update(super)

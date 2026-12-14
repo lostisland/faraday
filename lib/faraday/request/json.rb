@@ -36,8 +36,7 @@ module Faraday
         end
       end
 
-      # @param env [Faraday::Env]
-      # @yield [body] the body of the request, unless it is a String
+      # @yield the body of the request, unless it is a String
       #: (Faraday::Env env) { (untyped body) -> void } -> void
       def match_content_type(env, &block)
         return unless process_request?(env)

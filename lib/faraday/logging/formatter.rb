@@ -13,7 +13,7 @@ module Faraday
                           log_level: :info }.freeze #: Hash[Symbol, untyped]
 
       # @param logger [#debug, #info, #warn, #error, #fatal] the logger, usually a +::Logger+
-      # @param options [Hash] +:headers+ and +:bodies+ (a boolean, or a Hash with the
+      # @param options +:headers+ and +:bodies+ (a boolean, or a Hash with the
       #   keys +:request+ and +:response+), +:errors+ (a boolean) and +:log_level+
       #   (+:debug+, +:info+, +:warn+, +:error+ or +:fatal+)
       #: (logger: untyped, options: Hash[Symbol, untyped]) -> void
@@ -31,7 +31,6 @@ module Faraday
       # the signatures of rbi/faraday.rbi.
       def_delegators :@logger, :debug, :info, :warn, :error, :fatal
 
-      # @param env [Faraday::Env]
       #: (Faraday::Env env) -> void
       def request(env)
         public_send(log_level) do
@@ -42,7 +41,6 @@ module Faraday
         log_body('request', env[:body]) if env[:body] && log_body?(:request)
       end
 
-      # @param env [Faraday::Env]
       #: (Faraday::Env env) -> void
       def response(env)
         public_send(log_level) { "response: Status #{env.status}" }
@@ -51,7 +49,6 @@ module Faraday
         log_body('response', env[:body]) if env[:body] && log_body?(:response)
       end
 
-      # @param exc [Exception]
       #: (Exception exc) -> void
       def exception(exc)
         return unless log_errors?
@@ -71,8 +68,8 @@ module Faraday
 
       # Replaces what matches +filter_word+ in the logged URLs, headers, bodies and errors.
       #
-      # @param filter_word [String, Regexp] the pattern to replace
-      # @param filter_replacement [String, Hash] the replacement, as in +String#gsub+
+      # @param filter_word the pattern to replace
+      # @param filter_replacement the replacement, as in +String#gsub+
       #: (String | Regexp filter_word, String | Hash[untyped, untyped] filter_replacement) -> void
       def filter(filter_word, filter_replacement)
         @filter.push([filter_word, filter_replacement])

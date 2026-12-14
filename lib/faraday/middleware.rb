@@ -13,8 +13,6 @@ module Faraday
     #
     # The signature says {App}, so that +app.call(env)+ is checked. At runtime it is
     # whatever the middleware was built with, which only has to respond to +call+.
-    #
-    # @return [Faraday::App]
     #: App & Object
     attr_reader :app
 
@@ -30,7 +28,7 @@ module Faraday
     LOCK = Mutex.new
 
     # @param app [#call, nil] the next application in the stack
-    # @param options [Hash] options, usually with Symbol keys, merged over the +DEFAULT_OPTIONS+ of
+    # @param options options, usually with Symbol keys, merged over the +DEFAULT_OPTIONS+ of
     #   the class. It cannot be +nil+.
     #: (?untyped app, ?Hash[untyped, untyped] options) -> void
     def initialize(app = nil, options = {})
@@ -87,8 +85,8 @@ module Faraday
     # +on_complete+ hook, and the +on_error+ hook if that raises. Each hook is
     # optional: it is only called when the subclass defines it.
     #
-    # @param env [Faraday::Env] the environment of the request
-    # @return [Faraday::Response] the response of the next application
+    # @param env the environment of the request
+    # @return the response of the next application
     #: (Env env) -> Response
     def call(env)
       # Sorbet cannot see on_request, on_complete and on_error, which only exist in subclasses.

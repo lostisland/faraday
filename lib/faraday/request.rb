@@ -19,20 +19,20 @@ module Faraday
     # The attribute names, in the order of {#initialize}.
     MEMBERS = %i[http_method path params headers body options].freeze
 
-    # @return [Symbol] the HTTP method of the Request (+nil+ on a Request built
+    # @return the HTTP method of the Request (+nil+ on a Request built
     #   by hand with +Request.new+, {Request.create} always sets it)
     #: Symbol
     attr_accessor :http_method
 
-    # @return [URI, String, nil] the path, +nil+ until {#url} sets it
+    # @return the path, +nil+ until {#url} sets it
     #: (String | URI::Generic)?
     attr_accessor :path
 
-    # @return [Faraday::Utils::ParamsHash] query parameters
+    # @return query parameters
     #: Utils::ParamsHash
     attr_reader :params
 
-    # @return [Faraday::Utils::Headers] headers
+    # @return headers
     #: Utils::Headers
     attr_reader :headers
 
@@ -41,18 +41,13 @@ module Faraday
     #: untyped
     attr_accessor :body
 
-    # @return [RequestOptions] options
+    # @return options
     #: RequestOptions
     attr_accessor :options
 
     # All arguments are optional, like the positional arguments of a Struct.
     #
-    # @param http_method [Symbol, nil]
-    # @param path [URI, String, nil]
-    # @param params [Hash, nil]
-    # @param headers [Hash, nil]
     # @param body [Object, nil]
-    # @param options [RequestOptions, nil]
     #: (
     #|   ?Symbol? http_method,
     #|   ?(String | URI::Generic)? path,
@@ -78,16 +73,14 @@ module Faraday
     #
     # @deprecated Slated for removal in Faraday 3.0, use +MEMBERS+ instead.
     #   There is no runtime warning yet.
-    # @return [Array<Symbol>] a new Array, so the caller can change it
+    # @return a new Array, so the caller can change it
     #: -> Array[Symbol]
     def self.members
       MEMBERS.dup
     end
 
-    # @param request_method [Symbol]
-    # @yield [request] for block customization, if block given
-    # @yieldparam request [Request]
-    # @return [Request]
+    # @yield for block customization, if block given
+    # @yieldparam request
     #: (Symbol request_method) ?{ (instance) -> void } -> instance
     def self.create(request_method, &block)
       new(request_method).tap do |request|
@@ -97,8 +90,7 @@ module Faraday
 
     # Replace params, preserving the existing hash type.
     #
-    # @param hash [Hash] new params
-    # @return [void]
+    # @param hash new params
     #: (Hash[String | Symbol, untyped] hash) -> void
     def params=(hash)
       current = params #: Utils::ParamsHash?
@@ -111,8 +103,7 @@ module Faraday
 
     # Replace request headers, preserving the existing hash type.
     #
-    # @param hash [Hash] new headers
-    # @return [void]
+    # @param hash new headers
     #: (Hash[String | Symbol, untyped] hash) -> void
     def headers=(hash)
       current = headers #: Utils::Headers?
@@ -124,10 +115,6 @@ module Faraday
     end
 
     # Update path and params.
-    #
-    # @param path [URI, String]
-    # @param params [Hash, nil]
-    # @return [void]
     #: ((String | URI::Generic) path, ?Hash[String | Symbol, untyped]? params) -> void
     def url(path, params = nil)
       # A duck check on purpose (a custom URI parser returns other classes than
@@ -148,16 +135,15 @@ module Faraday
       self.params.update(params) if params
     end
 
-    # @param key [String, Symbol] key to look up in headers
+    # @param key key to look up in headers
     # @return [Object, nil] value of the given header name
     #: (String | Symbol key) -> untyped
     def [](key)
       headers[key]
     end
 
-    # @param key [String, Symbol] key of header to write
+    # @param key key of header to write
     # @param value [Object] value of header
-    # @return [void]
     #: (String | Symbol key, untyped value) -> void
     def []=(key, value)
       headers[key] = value
@@ -165,7 +151,7 @@ module Faraday
 
     # Marshal serialization support.
     #
-    # @return [Hash] the hash ready to be serialized in Marshal.
+    # @return the hash ready to be serialized in Marshal.
     #: -> Hash[Symbol, untyped]
     def marshal_dump
       {
@@ -180,8 +166,7 @@ module Faraday
 
     # Marshal serialization support.
     # Restores the instance variables according to the +serialised+.
-    # @param serialised [Hash] the serialised object.
-    # @return [void]
+    # @param serialised the serialised object.
     #: (Hash[Symbol, untyped] serialised) -> void
     def marshal_load(serialised)
       self.http_method = serialised[:http_method]
@@ -192,8 +177,7 @@ module Faraday
       self.options = serialised[:options]
     end
 
-    # @param connection [Connection]
-    # @return [Env] the Env for this Request
+    # @return the Env for this Request
     #: (Connection connection) -> Env
     def to_env(connection)
       Env.for_request(self, connection.build_exclusive_url(path, params), connection)
@@ -204,20 +188,20 @@ module Faraday
     # classes.
     #
     # @param other [Object]
-    # @return [Boolean] true if +other+ is a Request with equal attributes
+    # @return true if +other+ is a Request with equal attributes
     #: (Object other) -> bool
     def ==(other)
       other.instance_of?(self.class) && attributes == other.attributes
     end
 
     # @param other [Object]
-    # @return [Boolean] true if +other+ is a Request with +eql?+ attributes
+    # @return true if +other+ is a Request with +eql?+ attributes
     #: (Object other) -> bool
     def eql?(other)
       other.instance_of?(self.class) && attributes.eql?(other.attributes)
     end
 
-    # @return [Integer] a hash code that matches {#eql?}
+    # @return a hash code that matches {#eql?}
     #: -> Integer
     def hash
       [self.class, attributes].hash
@@ -228,7 +212,7 @@ module Faraday
     # +to_hash+ to replace it.
     #
     # @yield [key, value] optional, returns the pair to use, like +Hash#to_h+
-    # @return [Hash] a Hash with symbol keys
+    # @return a Hash with symbol keys
     #: ?{ (Symbol, untyped) -> [untyped, untyped] } -> Hash[untyped, untyped]
     def to_h(&block)
       hash = MEMBERS.to_h { |key| [key, public_send(key)] }
@@ -237,7 +221,7 @@ module Faraday
 
     protected
 
-    # @return [Array] the value of each attribute, in the order of {MEMBERS}
+    # @return the value of each attribute, in the order of {MEMBERS}
     #: -> Array[untyped]
     def attributes
       [http_method, path, params, headers, body, options]
