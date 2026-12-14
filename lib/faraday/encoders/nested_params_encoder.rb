@@ -8,7 +8,7 @@ module Faraday
   module EncodeMethods
     # @param params [nil, Array, #to_hash] parameters to be encoded
     #
-    # @return [String, nil] the encoded params, nil if +params+ is nil
+    # @return the encoded params, nil if +params+ is nil
     #
     # @raise [TypeError] if params can not be converted to a Hash
     #: (untyped params) -> String?
@@ -91,9 +91,8 @@ module Faraday
   #
   # @requires_ancestor: Kernel
   module DecodeMethods
-    # @param query [nil, String]
     #
-    # @return [Hash, nil] the decoded params, nil if +query+ is nil
+    # @return the decoded params, nil if +query+ is nil
     #
     # @raise [TypeError] if the nesting is incorrect
     #: (String? query) -> Hash[String, untyped]?
@@ -232,13 +231,13 @@ module Faraday
       # Not used by Faraday any more: kept for code that reopens this module and calls +def_delegator+.
       extend Forwardable
 
-      # @return [String] +str+ escaped by {Faraday::Utils.escape}
+      # @return +str+ escaped by {Faraday::Utils.escape}
       #: (Object str) -> String
       def escape(str)
         Faraday::Utils.escape(str)
       end
 
-      # @return [String] +str+ unescaped by {Faraday::Utils.unescape}
+      # @return +str+ unescaped by {Faraday::Utils.unescape}
       #: (Object str) -> String
       def unescape(str)
         Faraday::Utils.unescape(str)

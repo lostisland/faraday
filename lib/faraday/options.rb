@@ -14,7 +14,7 @@ module Faraday
     end
 
     # Public
-    # @yield [key, value] each member and its value
+    # @yield each member and its value
     #: ?{ (Symbol key, untyped value) -> void } -> untyped
     def each(&block)
       return to_enum(:each) unless block_given?
@@ -86,7 +86,7 @@ module Faraday
     end
 
     # Public
-    # @yield [key] the default value, if the member is not set and no default is given
+    # @yield the default value, if the member is not set and no default is given
     #: (Symbol | String key, *untyped args) ?{ (Symbol | String key) -> untyped } -> untyped
     def fetch(key, *args, &block)
       unless members.include?(key.to_sym) && !send(key).nil?
@@ -209,7 +209,7 @@ module Faraday
     # @deprecated Slated for removal in Faraday 3.0. Faraday's own options
     #   classes no longer use it: subclass {BaseOptions} and write the reader,
     #   like {ConnectionOptions#ssl}. There is no runtime warning.
-    # @param key [Symbol, String] the member
+    # @param key the member
     # @yield the default value, evaluated on the instance
     #: (Symbol | String key) ?{ () -> untyped } -> untyped
     def self.memoized(key, &block)

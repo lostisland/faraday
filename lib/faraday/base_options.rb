@@ -55,7 +55,7 @@ module Faraday
       #
       # @deprecated Slated for removal in Faraday 3.0, use +MEMBERS+, or
       #   +method_defined?+ to check for a member. There is no runtime warning yet.
-      # @return [Array<Symbol>] a new Array, so the caller can change it
+      # @return a new Array, so the caller can change it
       #: -> Array[Symbol]
       def members
         member_names.dup
@@ -64,7 +64,7 @@ module Faraday
       # Create new instance from hash or existing instance.
       #
       # @param value [nil, Hash, OptionsLike, #to_hash] the value to convert
-      # @return [BaseOptions] a new instance, a deep copy if the value is
+      # @return a new instance, a deep copy if the value is
       #   already an instance of this class, so the caller's object is never shared
       # @raise [ArgumentError] if the value is not supported
       #
@@ -91,7 +91,7 @@ module Faraday
       # used on hot paths without allocating.
       #
       # @api private
-      # @return [Array<Symbol>] the frozen +MEMBERS+ Array, shared with the class
+      # @return the frozen +MEMBERS+ Array, shared with the class
       #: -> Array[Symbol]
       def member_names
         const_get(:MEMBERS)
@@ -101,7 +101,7 @@ module Faraday
       # each call like {.member_names}.
       #
       # @api private
-      # @return [Hash{Symbol => Class, Proc}] the frozen +COERCIONS+ Hash, shared with the class
+      # @return the frozen +COERCIONS+ Hash, shared with the class
       #: -> Hash[Symbol, untyped]
       def coercions
         const_get(:COERCIONS)
@@ -111,7 +111,6 @@ module Faraday
       # per class, because building the name on each write allocates a String.
       #
       # @api private
-      # @return [Hash{Symbol => Symbol}]
       #: -> Hash[Symbol, Symbol]
       def member_writers
         @member_writers ||= member_names.to_h { |key| [key, :"#{key}="] }.freeze #: Hash[Symbol, Symbol]?
@@ -121,7 +120,6 @@ module Faraday
       # {#deep_dup}.
       #
       # @api private
-      # @return [Array<Symbol>]
       #: -> Array[Symbol]
       def member_ivars
         @member_ivars ||= member_names.map { |key| :"@#{key}" }.freeze #: Array[Symbol]?
@@ -145,7 +143,7 @@ module Faraday
     # Update this instance with values from another hash/instance.
     #
     # @param obj [Hash, #to_hash] the values to update with
-    # @return [BaseOptions] self
+    # @return self
     # @raise [NoMethodError] if a key is not a member
     #
     # @example
@@ -163,7 +161,7 @@ module Faraday
     # Creates a deep copy and merges the given hash/instance into it.
     #
     # @param obj [Hash, #to_hash] the values to merge
-    # @return [BaseOptions] a new instance with merged values
+    # @return a new instance with merged values
     #
     # @example
     #   options = MyOptions.new(timeout: 10)
@@ -182,7 +180,7 @@ module Faraday
     # {Utils.deep_merge}. Nested values of the receiver are replaced, not mutated.
     #
     # @param obj [Hash, #to_hash] the values to merge
-    # @return [BaseOptions] self
+    # @return self
     # @raise [NoMethodError] if a key is not a member
     #
     # @example
@@ -204,7 +202,7 @@ module Faraday
     # original, so a subclass that keeps other mutable state copies it in
     # +initialize_copy+, as for any Ruby object.
     #
-    # @return [BaseOptions] a new instance with deeply duplicated values
+    # @return a new instance with deeply duplicated values
     #
     # @example
     #   original = MyOptions.new(timeout: 10)
@@ -224,7 +222,7 @@ module Faraday
     # Members that are +nil+ are skipped, and nested {OptionsLike} values are
     # converted to hashes too.
     #
-    # @return [Hash] hash representation with symbol keys
+    # @return hash representation with symbol keys
     #
     # @example
     #   options = MyOptions.new(timeout: 10)
@@ -243,7 +241,7 @@ module Faraday
     #
     # @deprecated Slated for removal in Faraday 3.0, use +to_hash.empty?+
     #   instead. There is no runtime warning yet.
-    # @return [Boolean] true if every member is +nil+
+    # @return true if every member is +nil+
     #: -> bool
     def empty?
       self.class.member_names.all? { |key| public_send(key).nil? }
@@ -255,8 +253,8 @@ module Faraday
     #
     # @deprecated Slated for removal in Faraday 3.0, use {#to_hash} instead.
     #   There is no runtime warning yet.
-    # @yield [key, value] optional, returns the pair to use, like +Hash#to_h+
-    # @return [Hash] a Hash with symbol keys
+    # @yield optional, returns the pair to use, like +Hash#to_h+
+    # @return a Hash with symbol keys
     #: ?{ (Symbol key, untyped value) -> untyped } -> Hash[untyped, untyped]
     def to_h(&block)
       hash = self.class.member_names.to_h { |key| [key, public_send(key)] }
@@ -265,7 +263,7 @@ module Faraday
 
     # Inspect the instance.
     #
-    # @return [String] human-readable representation
+    # @return human-readable representation
     #
     # @example
     #   options = MyOptions.new(timeout: 10)
@@ -279,8 +277,6 @@ module Faraday
     private
 
     # Yields each non-nil pair of +obj+ with a Symbol key.
-    #
-    # @yield [key, value]
     #: (untyped obj) { (Symbol key, untyped value) -> void } -> void
     def each_option(obj, &block)
       obj = obj.to_hash if obj.respond_to?(:to_hash)
