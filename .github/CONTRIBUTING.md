@@ -178,6 +178,23 @@ The check runs the versions of Sorbet and Tapioca locked in `typecheck/Gemfile.l
 Tapioca 0.20 or later: it requires Sorbet 0.6.12698 and `rbi` 0.4.1, the first versions that understand
 `T::Module[...]` (what `Module[untyped]` in a signature becomes) and that merge the signatures of `rbi/faraday.rbi`
 for the methods that take `...`. `typecheck/Gemfile` asks for that version, so that the lockfile cannot go below it.
+
+#### RBS signatures (`sig/`)
+
+RBS and Steep users can't read Sorbet's RBS comments, so the gem also ships `sig/faraday.rbs`.
+It is generated, never written by hand: change the `#:` comments in `lib/` (or `rbi/faraday.rbi`), then run
+
+```bash
+$ ruby typecheck/rbs/generate
+```
+
+and commit `sig/faraday.rbs` with your change. Like `typecheck/user_check/run`, it needs Ruby 3.3 or later and network
+access, but not the `typecheck/Gemfile` bundle (about 20 seconds). It makes the RBI that Tapioca makes for users
+(`typecheck/gem_app.rb`, shared with the user check), prints it as RBS with the `rbi` gem
+(`typecheck/rbs/rbi_to_rbs.rb`, which works around [Shopify/rbi#689](https://github.com/Shopify/rbi/issues/689)),
+and validates the result with RBS 4 and RBS 3.0, against the stdlib libraries listed in `sig/manifest.yaml`. Add a
+library there when a signature starts using one (`rbs validate` reports an unknown type).
+CI runs it with `--check`, which fails when `sig/faraday.rbs` is out of date.
 With those oldest versions the RBI was measured to be the same, and the samples give one false error, a Sorbet bug
 that 0.6.12743 fixed (`proxy&.update(uri: ...)` in `valid/request_options.rb`).
 
