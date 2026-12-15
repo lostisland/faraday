@@ -53,6 +53,7 @@ module Faraday
     def fetch(key, *args, &block)
       # @requires_ancestor covers the instance methods only, so Sorbet does not
       # know that +self.class+ has +member_names+.
+      # @type var klass: singleton(Faraday::BaseOptions)
       klass = self.class #: as singleton(Faraday::BaseOptions)
       unless klass.member_names.include?(key.to_sym) && !public_send(key).nil?
         key_setter = :"#{key}="
@@ -71,6 +72,7 @@ module Faraday
     # @return [Boolean] true if +key+ is a member and it is set
     #: (untyped key) -> bool
     def key?(key)
+      # @type var klass: singleton(Faraday::BaseOptions)
       klass = self.class #: as singleton(Faraday::BaseOptions)
       klass.member_names.include?(key) && !public_send(key).nil?
     end
@@ -80,10 +82,11 @@ module Faraday
     #: (Symbol | String key) -> Symbol
     def member_for(key)
       member = key.to_sym
+      # @type var klass: singleton(Faraday::BaseOptions)
       klass = self.class #: as singleton(Faraday::BaseOptions)
       return member if klass.member_names.include?(member)
 
-      raise NameError.new("no member '#{key}' in struct", member, receiver: self)
+      raise NameError.new("no member '#{key}' in struct", member, receiver: self) # steep:ignore ArgumentTypeMismatch
     end
   end
 end

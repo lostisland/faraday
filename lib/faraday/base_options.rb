@@ -287,7 +287,8 @@ module Faraday
       obj.each do |key, value|
         key = key.to_sym
         unless self.class.member_names.include?(key)
-          raise NoMethodError.new("unknown option #{key.inspect} for #{self.class}", :"#{key}=", receiver: self)
+          raise NoMethodError.new("unknown option #{key.inspect} for #{self.class}",
+                                  :"#{key}=", receiver: self) # steep:ignore ArgumentTypeMismatch
         end
 
         yield key, value unless value.nil?
@@ -322,6 +323,7 @@ module Faraday
       case coercion
       when Class
         # Sorbet only knows that it is a Class here, not that it has a +from+ method.
+        # @type var klass: untyped
         klass = coercion #: as untyped
         klass.from(value)
       when Proc then coercion.call(value)

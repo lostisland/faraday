@@ -92,6 +92,7 @@ module Faraday
     #: (Env env) -> Response
     def call(env)
       # Sorbet cannot see on_request, on_complete and on_error, which only exist in subclasses.
+      # @type var hooks: untyped
       hooks = self #: as untyped
       hooks.on_request(env) if respond_to?(:on_request)
       app.call(env).on_complete do |environment|

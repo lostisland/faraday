@@ -248,7 +248,7 @@ module Faraday
           path, query = normalized_path.is_a?(String) ? normalized_path.split('?') : normalized_path
           headers = Utils::Headers.new(headers)
 
-          stub = Stub.new(host, path, query, headers, body, @strict_mode, block)
+          stub = Stub.new(host, path, query, headers, body, @strict_mode, block) # steep:ignore ArgumentTypeMismatch
           (@stack[request_method] ||= []) << stub
         end
 
@@ -383,6 +383,7 @@ module Faraday
         def params_match?(env)
           request_params = env[:params]
           # Not nil: {Test#call} sets the default encoder before it looks for a stub.
+          # @type var encoder: Faraday::ParamsEncoder & Object
           encoder = env.params_encoder #: as !nil
           params = encoder.decode(query) || {}
 
@@ -402,6 +403,7 @@ module Faraday
           # Stubs always sets the headers, and a Stub without headers fails here, as before.
           if strict_mode
             # Only Headers has +equivalent?+: a plain Hash fails here too, as before.
+            # @type var strict_headers: Faraday::Utils::Headers
             strict_headers = headers #: as Faraday::Utils::Headers
             headers_with_user_agent = strict_headers.dup.tap do |hs|
               # NOTE: Set User-Agent in case it's not set when creating Stubs.
@@ -411,9 +413,11 @@ module Faraday
             return headers_with_user_agent.equivalent?(request_headers)
           end
 
+          # @type var expected_headers: Faraday::Utils::Headers | Hash[untyped, untyped]
           expected_headers = headers #: as !nil
           expected_headers.keys.all? do |key|
             # Read again for each key, as before.
+            # @type var current_headers: Faraday::Utils::Headers | Hash[untyped, untyped]
             current_headers = headers #: as !nil
             request_headers[key] == current_headers[key]
           end
@@ -489,6 +493,7 @@ module Faraday
 
         encoder = (env.request.params_encoder ||= Faraday::Utils.default_params_encoder)
         env[:params] = encoder.decode(env[:url].query) || {}
+        # @type var stub: Stub?
         stub, meta = stubs.match(env)
 
         unless stub
@@ -497,6 +502,7 @@ module Faraday
         end
 
         # Stubs always sets the block, and a stub without a block fails here, as before.
+        # @type var block_for_arity: Proc
         block_for_arity = stub.block #: as !nil
         block_arity = block_for_arity.arity
         # Untyped: Sorbet cannot splat an array whose size it does not know.
@@ -512,10 +518,10 @@ module Faraday
         status, headers, body =
           if timeout
             ::Timeout.timeout(timeout, Faraday::TimeoutError) do
-              stub.block.call(*block_args)
+              stub.block.call(*block_args) # steep:ignore NoMethod
             end
           else
-            stub.block.call(*block_args)
+            stub.block.call(*block_args) # steep:ignore NoMethod
           end
 
         # We need to explicitly pass `reason_phrase = nil` here to avoid keyword args conflicts.

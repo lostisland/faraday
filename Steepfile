@@ -14,8 +14,11 @@ target :lib do
   library 'forwardable', 'logger', 'openssl', 'uri'
   library 'base64', 'cgi', 'json', 'monitor', 'net-http', 'securerandom', 'zlib'
 
-  # Sorbet checks lib/ in depth; Steep's lenient level reports a body that does not match its signature.
-  # Sorbet's casts (`#: as !nil`, `#: as instance`) mean nothing to Steep, so the methods that need one
-  # carry a `# steep:ignore` with the diagnostic.
-  configure_code_diagnostics(D::Ruby.lenient)
+  # Steep's default level, without the warning for an empty `[]` or `{}` that has no type annotation:
+  # Sorbet already knows their types (from the signature, or from a `#:` on a frozen constant, which
+  # Steep cannot read through `.freeze`). See "RBS signatures" in .github/CONTRIBUTING.md for the
+  # annotations that Steep needs on top of Sorbet's.
+  configure_code_diagnostics(D::Ruby.default) do |hash|
+    hash[D::Ruby::UnannotatedEmptyCollection] = nil
+  end
 end

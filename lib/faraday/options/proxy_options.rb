@@ -51,6 +51,7 @@ module Faraday
     # @raise [NoMethodError] when there is no uri
     #: (String? scheme) -> void
     def scheme=(scheme)
+      # @type var proxy_uri: URI::Generic
       proxy_uri = uri #: as !nil
       proxy_uri.scheme = scheme
     end
@@ -65,6 +66,7 @@ module Faraday
     # @raise [NoMethodError] when there is no uri
     #: (String? host) -> void
     def host=(host)
+      # @type var proxy_uri: URI::Generic
       proxy_uri = uri #: as !nil
       proxy_uri.host = host
     end
@@ -94,6 +96,7 @@ module Faraday
     # @raise [NoMethodError] when there is no uri
     #: (String? path) -> void
     def path=(path)
+      # @type var proxy_uri: URI::Generic
       proxy_uri = uri #: as !nil
       proxy_uri.path = path
     end

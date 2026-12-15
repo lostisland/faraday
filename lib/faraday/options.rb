@@ -252,7 +252,7 @@ module Faraday
       subclass.memoized_attributes.update(memoized_attributes)
     end
 
-    #: -> Class
+    #: -> singleton(IndexError)
     def self.fetch_error_class
       @fetch_error_class ||= if Object.const_defined?(:KeyError)
                                ::KeyError

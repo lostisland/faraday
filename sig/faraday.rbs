@@ -1454,8 +1454,7 @@ Faraday::ConnectionOptions::COERCIONS: Hash[untyped, untyped]
 Faraday::ConnectionOptions::MEMBERS: Array[untyped]
 
 # Sub-module for decoding query-string into parameters.
-# @requires_ancestor Kernel
-module Faraday::DecodeMethods
+module Faraday::DecodeMethods : ::Kernel
   # @param query [nil, String]
   #
   # @return [Hash, nil] the decoded params, nil if +query+ is nil
@@ -1492,8 +1491,7 @@ end
 Faraday::DecodeMethods::SUBKEYS_REGEX: Regexp
 
 # Sub-module for encoding parameters into query-string.
-# @requires_ancestor Kernel
-module Faraday::EncodeMethods
+module Faraday::EncodeMethods : ::Kernel
   # @param params [nil, Array, #to_hash] parameters to be encoded
   #
   # @return [String, nil] the encoded params, nil if +params+ is nil
@@ -2023,8 +2021,7 @@ Faraday::Middleware::LOCK: Thread::Mutex
 #
 # @note It is meant to be +extend+ed into a class or module, which is why it
 #   requires +Module+ as an ancestor.
-# @requires_ancestor Module
-module Faraday::MiddlewareRegistry
+module Faraday::MiddlewareRegistry : ::Module
   # Lookup middleware class with a registered Symbol shortcut.
   #
   # @param key [Symbol] key for the registered middleware.
@@ -2190,7 +2187,7 @@ class Faraday::Options < ::Struct[untyped]
   # Internal
   def self.attribute_options: -> Hash[untyped, untyped]
 
-  def self.fetch_error_class: -> ::Class
+  def self.fetch_error_class: -> singleton(IndexError)
 
   # Public
   def self.from: (untyped value) -> instance
@@ -3282,8 +3279,7 @@ end
 # It must not be used by new options classes.
 #
 # @api private
-# @requires_ancestor Faraday::BaseOptions
-module Faraday::StructCompat
+module Faraday::StructCompat : ::Faraday::BaseOptions
   # @param key [Symbol, String] a member
   # @return [Object] the value of the member
   # @raise [NameError] if +key+ is not a member
@@ -3337,9 +3333,9 @@ end
 Faraday::UnprocessableEntityError: untyped
 
 # Utils contains various static helper methods.
-# @requires_ancestor Kernel
-module Faraday::Utils
+module Faraday::Utils : ::Kernel
   extend ::Faraday::Utils
+
   # Normalize URI() behavior across Ruby versions
   #
   # url - A String or URI.
