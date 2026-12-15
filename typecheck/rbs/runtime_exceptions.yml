@@ -1,0 +1,151 @@
+# Calls of the unit specs that don't match sig/faraday.rbs, on purpose. typecheck/rbs/runtime_check
+# fails on any other mismatch, and on an entry here that no call needs any more.
+#
+# An entry is "<method> <error> <class of the value>", as the check prints it. The class is `nil`
+# for a nil value and `anonymous` for an object of a class without a name; errors about the
+# arguments or the block as a whole have no class. Keep entries in the group that explains them.
+
+- reason: >-
+    Readers that are not nilable because Faraday sets them before user code sees the object. An Env,
+    Request or Response built by hand (in the specs, or by Faraday itself while it builds one) has
+    nil there. Decided in Phase 1 (nil rule): nilable readers would make every middleware check for nil.
+  errors:
+    - Faraday::Env#method ReturnTypeError nil
+    - Faraday::Env#url ReturnTypeError nil
+    - Faraday::Env#request ReturnTypeError nil
+    - Faraday::Env#request_headers ReturnTypeError nil
+    - Faraday::Env#ssl ReturnTypeError nil
+    - Faraday::Env#request= ArgumentTypeError nil
+    - Faraday::Env#request_headers= ArgumentTypeError nil
+    - Faraday::Request#http_method ReturnTypeError nil
+    - Faraday::Request#params ReturnTypeError nil
+    - Faraday::Request#headers ReturnTypeError nil
+    - Faraday::Request#options ReturnTypeError nil
+    - Faraday::Request#options= ArgumentTypeError nil
+    - Faraday::Request#options= ReturnTypeError nil
+    - Faraday::Response#env ReturnTypeError nil
+
+- reason: The specs reset the default adapter with `Faraday.default_adapter = nil` (see its YARD).
+  errors:
+    - Faraday.default_adapter ReturnTypeError nil
+
+- reason: >-
+    A plain Hash stored as it is: the writers and `[]=` accept one (Phase 1: writers are as wide as
+    the code), and so does the Struct-style constructor of Request. The readers name the class that
+    Faraday itself stores.
+  errors:
+    - Faraday::Env#request ReturnTypeError Hash
+    - Faraday::Env#request= ArgumentTypeError Hash
+    - Faraday::Env#request_headers ReturnTypeError Hash
+    - Faraday::Env#response_headers ReturnTypeError Hash
+    - Faraday::Request#params ReturnTypeError Hash
+    - Faraday::Request#headers ReturnTypeError Hash
+
+- reason: >-
+    Any object with `call` can be an app, and any object with `encode` and `decode` a params encoder.
+    Faraday never checks for Faraday::App or Faraday::ParamsEncoder, the signatures only name them as
+    what a method returns. RBS::Test checks the module.
+  errors:
+    - Faraday::Middleware#app ReturnTypeError Proc
+    - Faraday::Connection#app ReturnTypeError anonymous
+    - Faraday::RackBuilder#app ReturnTypeError Apple
+    - Faraday::RackBuilder#app ReturnTypeError anonymous
+    - Faraday::RackBuilder#to_app ReturnTypeError Apple
+    - Faraday::RackBuilder#to_app ReturnTypeError anonymous
+    - Faraday::RackBuilder::Handler#build ReturnTypeError Apple
+    - Faraday::RackBuilder::Handler#build ReturnTypeError anonymous
+    - Faraday::App#call ReturnTypeError Array
+    - Faraday::RequestOptions#params_encoder ReturnTypeError Object
+    - Faraday::RequestOptions#params_encoder ReturnTypeError anonymous
+    - Faraday::RequestOptions#params_encoder ReturnTypeError CustomEncoder
+    - Faraday::Env#params_encoder ReturnTypeError anonymous
+    - Faraday::Env#params_encoder ReturnTypeError CustomEncoder
+
+- reason: >-
+    URLs are `String | URI::Generic`, so the objects of another URI parser (Addressable) work at
+    runtime but are not in the signatures (Phase 1).
+  errors:
+    - Faraday::Connection#url_prefix ReturnTypeError Addressable::URI
+    - Faraday::Connection#build_exclusive_url ReturnTypeError Addressable::URI
+    - Faraday::Connection#with_uri_credentials ArgumentTypeError Addressable::URI
+
+- reason: >-
+    Specs that pass values the signature rejects, to test generic code (every member of an options
+    class gets an Integer), a fallback (a false name, `verify: :none`), an error (too many arguments,
+    nil options) or a stand-in object.
+  errors:
+    - Faraday::SSLOptions#ca_file ReturnTypeError Integer
+    - Faraday::SSLOptions#ca_file= ArgumentTypeError Integer
+    - Faraday::SSLOptions#ca_file= ReturnTypeError Integer
+    - Faraday::SSLOptions#ca_path ReturnTypeError Integer
+    - Faraday::SSLOptions#ca_path= ArgumentTypeError Integer
+    - Faraday::SSLOptions#ca_path= ReturnTypeError Integer
+    - Faraday::SSLOptions#cert_store ReturnTypeError Integer
+    - Faraday::SSLOptions#cert_store= ArgumentTypeError Integer
+    - Faraday::SSLOptions#cert_store= ReturnTypeError Integer
+    - Faraday::SSLOptions#certificate ReturnTypeError Integer
+    - Faraday::SSLOptions#certificate= ArgumentTypeError Integer
+    - Faraday::SSLOptions#certificate= ReturnTypeError Integer
+    - Faraday::SSLOptions#ciphers ReturnTypeError Integer
+    - Faraday::SSLOptions#ciphers= ArgumentTypeError Integer
+    - Faraday::SSLOptions#ciphers= ReturnTypeError Integer
+    - Faraday::SSLOptions#client_cert ReturnTypeError Integer
+    - Faraday::SSLOptions#client_cert= ArgumentTypeError Integer
+    - Faraday::SSLOptions#client_cert= ReturnTypeError Integer
+    - Faraday::SSLOptions#client_key ReturnTypeError Integer
+    - Faraday::SSLOptions#client_key= ArgumentTypeError Integer
+    - Faraday::SSLOptions#client_key= ReturnTypeError Integer
+    - Faraday::SSLOptions#hostname ReturnTypeError Integer
+    - Faraday::SSLOptions#hostname= ArgumentTypeError Integer
+    - Faraday::SSLOptions#hostname= ReturnTypeError Integer
+    - Faraday::SSLOptions#private_key ReturnTypeError Integer
+    - Faraday::SSLOptions#private_key= ArgumentTypeError Integer
+    - Faraday::SSLOptions#private_key= ReturnTypeError Integer
+    - Faraday::SSLOptions#verify ReturnTypeError Integer
+    - Faraday::SSLOptions#verify= ArgumentTypeError Integer
+    - Faraday::SSLOptions#verify= ReturnTypeError Integer
+    - Faraday::SSLOptions#verify_hostname ReturnTypeError Integer
+    - Faraday::SSLOptions#verify_hostname= ArgumentTypeError Integer
+    - Faraday::SSLOptions#verify_hostname= ReturnTypeError Integer
+    - Faraday::SSLOptions#verify ReturnTypeError Symbol
+    - Faraday::SSLOptions#verify= ArgumentTypeError Symbol
+    - Faraday::SSLOptions#verify= ReturnTypeError Symbol
+    - Faraday::RequestOptions#oauth ReturnTypeError TrueClass
+    - Faraday::RequestOptions#oauth= ArgumentTypeError TrueClass
+    - Faraday::RequestOptions#oauth= ReturnTypeError TrueClass
+    - Faraday::RequestOptions#on_data ReturnTypeError Method
+    - Faraday::RequestOptions#on_data= ArgumentTypeError Method
+    - Faraday::RequestOptions#on_data= ReturnTypeError Method
+    - Faraday::RequestOptions#timeout ReturnTypeError FalseClass
+    - Faraday::RequestOptions#timeout= ArgumentTypeError FalseClass
+    - Faraday::RequestOptions#timeout= ReturnTypeError FalseClass
+    - Faraday::Request#path ReturnTypeError Symbol
+    - Faraday::Request#path= ArgumentTypeError Symbol
+    - Faraday::Request#path= ReturnTypeError Symbol
+    - Faraday::Request#options ReturnTypeError Symbol
+    - Faraday::Request#options= ArgumentTypeError Symbol
+    - Faraday::Request#options= ReturnTypeError Symbol
+    - Faraday::Request#initialize ArgumentTypeError Symbol
+    - Faraday::Request#initialize ArgumentError
+    - Faraday::Request::Instrumentation::Options#name= ArgumentTypeError FalseClass
+    - Faraday::Request::Instrumentation::Options#name= ReturnTypeError FalseClass
+    - Faraday::Env#params= ArgumentTypeError String
+    - Faraday::Env#params= ReturnTypeError String
+    - Faraday::Adapter::Test::Stub#initialize ArgumentTypeError Integer
+    - Faraday::Adapter::Test::Stub#initialize ArgumentError
+    - Faraday::Middleware#initialize ArgumentTypeError nil
+    - Faraday::Middleware#call ReturnTypeError nil
+    - Faraday::OptionsLike#to_hash ReturnTypeError Symbol
+    - Faraday::OptionsLike#deep_dup ReturnTypeError Symbol
+    - Faraday::RackBuilder#handlers ReturnTypeError Array
+
+- reason: >-
+    Gaps of the signatures, left for later. Middleware#initialize gets a block when a subclass calls
+    `super(app)` inside an initialize that took one (Response::Logger does): the signature can only
+    take a block if the method gets a `&block` parameter. Env#stream_response yields a block to its
+    block, which a Sorbet signature cannot say. Connection#adapter passes RackBuilder's private
+    "no argument" marker on.
+  errors:
+    - Faraday::Middleware#initialize UnexpectedBlockError
+    - Faraday::Env#stream_response BlockArgumentError
+    - Faraday::RackBuilder#adapter ArgumentTypeError Object

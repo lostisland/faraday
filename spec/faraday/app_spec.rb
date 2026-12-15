@@ -10,7 +10,7 @@ RSpec.describe Faraday::App do
     expect(Faraday::Adapter.instance_method(:call).owner).to eq(Faraday::Adapter)
   end
 
-  it 'is a plain module with one method' do
+  it 'is a plain module with one method', :no_rbs_test do
     expect(described_class).to be_a(Module)
     expect(described_class.instance_methods(false)).to eq([:call])
   end
