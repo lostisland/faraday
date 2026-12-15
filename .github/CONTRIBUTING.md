@@ -145,15 +145,15 @@ not for its signatures (see [SemVer and signatures][semver-signatures] on the we
 
 `srb tc` checks `lib/` against itself, with our own `sorbet/config`. Users get something else: they install
 the gem, and Tapioca turns its RBS comments into `sorbet/rbi/gems/faraday@x.y.z.rbi`.
-`typecheck/user_check/run` checks that part too, in a temporary directory (about 10 seconds, it needs Ruby 3.3 or
-later and network access to rubygems.org, but not the `typecheck/Gemfile` bundle):
+`typecheck/user_check/run` checks that part too, in a temporary directory (about 20 seconds, it needs Ruby 3.3 or
+later and network access to rubygems.org and github.com, but not the `typecheck/Gemfile` bundle):
 
 ```bash
 $ ruby typecheck/user_check/run
 ```
 
 1. It builds the gem (`gem build faraday.gemspec`), unpacks it and makes a new app that depends on those files, with
-   `sorbet` and `tapioca` in the versions of `typecheck/Gemfile.lock`.
+   `sorbet`, `tapioca` and `steep` in the versions of `typecheck/Gemfile.lock`.
 2. It runs `tapioca configure` and `tapioca gem` there, and checks that the RBI of Faraday has signatures
    (`typecheck/user_check/check_rbi.rb`). It also fails if the RBI has the note on why a file is not
    `typed: strict` (put such a note at the end of the file: Tapioca copies the comments above a class into the
@@ -168,6 +168,15 @@ $ ruby typecheck/user_check/run
      message) says which error Sorbet must report on that line: one error per line, so put each wrong call on
      its own line. The check fails when one is missing and when Sorbet reports any other error, so an unrelated
      error cannot make it pass.
+4. It checks the gem as an RBS user would (`typecheck/user_check/steep_check.rb`): `rbs collection install` in the
+   app must take Faraday's signatures from the gem's `sig/` (not from ruby/gem_rbs_collection), then
+   [Steep](https://github.com/soutaro/steep) checks the same samples at its default level. A valid sample must have no
+   diagnostic, and each line of an invalid sample that has a `# error:` comment must have at least one (Steep's
+   messages differ from Sorbet's, so only the line is compared). The samples define a few classes and use Sorbet's
+   `sig` blocks: Steep reads their types from `typecheck/user_check/samples.rbs`, which also has a small stand-in for
+   `T::Sig`. Add a class or a method there when a new sample defines one. When Steep reports a wrong error on the line
+   after the one Sorbet reports, write the sample on one line (see `BrokenMiddleware#status_only`), and when Steep
+   can't follow a valid sample, end the line with `# steep:ignore <Diagnostic>`.
 
 Run it with `--keep` to look at the app afterwards. Add a sample when you add or change a signature that users call:
 a valid one for the documented way to call it, and an invalid one for the mistake the signature is there to catch.
