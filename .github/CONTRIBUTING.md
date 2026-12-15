@@ -223,6 +223,21 @@ Steep and Sorbet don't read the code the same way, so a few places need a word f
   stdlib signature of `NameError.new`), end the line with `# steep:ignore <Diagnostic>`, or wrap it in
   `# steep:ignore:start` and `# steep:ignore:end` when the line already ends with a `#:` comment.
   Fix the code or the signature instead when Steep found a real mistake.
+
+Last, the unit specs check the signatures against what the code does (CI job "RBS at runtime"):
+
+```bash
+$ bundle exec ruby typecheck/rbs/runtime_check
+```
+
+It runs `rspec` without `spec/integration` under [RBS::Test](https://github.com/ruby/rbs/blob/master/docs/sigs.md),
+which checks the arguments, the block and the value of every call of a Faraday method against `sig/faraday.rbs`.
+The specs also build objects that users never see (an `Env` with nothing set) and pass wrong values on purpose, so
+`typecheck/rbs/runtime_exceptions.yml` lists the mismatches that are expected, grouped by reason. The check fails on
+any other mismatch, and on an entry that no call needs any more. When it reports a call that user code can make, fix
+the signature (or the code); add an entry only for a call that only the specs make, in the group that explains it.
+A spec that compares method or block objects (`equal(block)`, `Method#parameters`) can't pass under RBS::Test,
+which wraps them: tag it `:no_rbs_test`.
 With those oldest versions the RBI was measured to be the same, and the samples give one false error, a Sorbet bug
 that 0.6.12743 fixed (`proxy&.update(uri: ...)` in `valid/request_options.rb`).
 
