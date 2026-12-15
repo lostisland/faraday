@@ -195,6 +195,18 @@ access, but not the `typecheck/Gemfile` bundle (about 20 seconds). It makes the 
 and validates the result with RBS 4 and RBS 3.0, against the stdlib libraries listed in `sig/manifest.yaml`. Add a
 library there when a signature starts using one (`rbs validate` reports an unknown type).
 CI runs it with `--check`, which fails when `sig/faraday.rbs` is out of date.
+
+[Steep](https://github.com/soutaro/steep) then checks `lib/` against `sig/faraday.rbs`, at its lenient level
+(see the [`Steepfile`](../Steepfile)):
+
+```bash
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec steep check
+```
+
+Steep reads `#: Type` after an expression as a type assertion, and doesn't know Sorbet's casts (`#: as !nil`,
+`#: as instance`). So a method whose body Sorbet accepts through one of them, or through `@x ||= value #: Type?`,
+can fail in Steep with `MethodBodyTypeMismatch`. Mark it with `# steep:ignore MethodBodyTypeMismatch` at the end of the
+`def` line (the line Steep reports), never on a line of its own above the `def`: the signature must stay right above it.
 With those oldest versions the RBI was measured to be the same, and the samples give one false error, a Sorbet bug
 that 0.6.12743 fixed (`proxy&.update(uri: ...)` in `valid/request_options.rb`).
 

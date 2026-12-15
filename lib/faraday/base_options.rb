@@ -113,7 +113,7 @@ module Faraday
       # @api private
       # @return [Hash{Symbol => Symbol}]
       #: -> Hash[Symbol, Symbol]
-      def member_writers
+      def member_writers # steep:ignore MethodBodyTypeMismatch
         @member_writers ||= member_names.to_h { |key| [key, :"#{key}="] }.freeze #: Hash[Symbol, Symbol]?
       end
 
@@ -123,7 +123,7 @@ module Faraday
       # @api private
       # @return [Array<Symbol>]
       #: -> Array[Symbol]
-      def member_ivars
+      def member_ivars # steep:ignore MethodBodyTypeMismatch
         @member_ivars ||= member_names.map { |key| :"@#{key}" }.freeze #: Array[Symbol]?
       end
     end

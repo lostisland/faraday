@@ -546,7 +546,7 @@ module Faraday
 
     # @return [String] the path of {#url_prefix}
     #: -> String
-    def path_prefix
+    def path_prefix # steep:ignore MethodBodyTypeMismatch
       # nil only for an opaque URI (mailto:), which a connection never has.
       url_prefix.path #: as !nil
     end
@@ -727,7 +727,7 @@ module Faraday
     #
     # @return [Faraday::Connection] a connection of the same class as this one
     #: -> self
-    def dup
+    def dup # steep:ignore MethodBodyTypeMismatch
       self.class.new(build_exclusive_url,
                      headers: headers.dup,
                      params: params.dup,

@@ -81,7 +81,7 @@ module Faraday
     # Public
     # @override
     #: -> self
-    def deep_dup
+    def deep_dup # steep:ignore MethodBodyTypeMismatch
       self.class.from(self)
     end
 

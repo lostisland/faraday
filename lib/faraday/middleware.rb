@@ -59,7 +59,7 @@ module Faraday
       # with the values of any Faraday::Middleware defaults, and merges with
       # subclass defaults
       #: -> Hash[Symbol, untyped]
-      def default_options
+      def default_options # steep:ignore MethodBodyTypeMismatch
         @default_options ||= DEFAULT_OPTIONS.merge(default_options_constant) #: Hash[Symbol, untyped]?
       end
 

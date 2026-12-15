@@ -138,7 +138,7 @@ module Faraday
     #: (Symbol part) -> String?
     def unescaped_uri_part(part)
       value = uri&.public_send(part) #: String?
-      value && URI::DEFAULT_PARSER.unescape(value)
+      value && URI::DEFAULT_PARSER.unescape(value) # steep:ignore DeprecatedReference
     end
   end
 end

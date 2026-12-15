@@ -29,7 +29,7 @@ module Faraday
     end
 
     #: -> String
-    def default_space_encoding
+    def default_space_encoding # steep:ignore MethodBodyTypeMismatch
       @default_space_encoding ||= '+' #: String?
     end
 

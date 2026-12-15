@@ -337,7 +337,7 @@ module Faraday
     #
     # @return [Hash]
     #: -> Hash[untyped, untyped]
-    def custom_members
+    def custom_members # steep:ignore MethodBodyTypeMismatch
       @custom_members ||= {} #: Hash[untyped, untyped]?
     end
 

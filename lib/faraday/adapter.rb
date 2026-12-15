@@ -108,7 +108,8 @@ module Faraday
     # @yield [response_headers] to add to the response headers
     # @yieldparam response_headers [Faraday::Utils::Headers]
     #: (Env env, Integer? status, untyped body, ?untyped headers, ?Object? reason_phrase, ?finished: bool) ?{ (Utils::Headers response_headers) -> void } -> Response
-    def save_response(env, status, body, headers = nil, reason_phrase = nil, finished: true, &block)
+    def save_response(env, status, body, headers = nil, reason_phrase = nil, # steep:ignore MethodBodyTypeMismatch
+                      finished: true, &block)
       env.status = status
       env.body = body
       env.reason_phrase = reason_phrase&.to_s&.strip
