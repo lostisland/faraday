@@ -2,8 +2,8 @@
 
 Faraday ships with type signatures, so a type checker can find mistakes in the way your code calls Faraday
 before you run it.
-They work with [Sorbet](https://sorbet.org), a type checker for Ruby.
-Faraday doesn't ship `.rbs` files for RBS or Steep yet, see [RBS and Steep](/advanced/type-checking?id=rbs-and-steep).
+They work with [Sorbet](https://sorbet.org), a type checker for Ruby, and the gem also ships them as `.rbs` files for
+RBS and [Steep](https://github.com/soutaro/steep), see [RBS and Steep](/advanced/type-checking?id=rbs-and-steep).
 
 The signatures are comments in Faraday's source code, like `#: (String) -> Integer` above a method.
 A few methods can't have such a comment, and their signatures are in a file of the gem, `rbi/faraday.rbi`.
@@ -252,8 +252,28 @@ Some types are looser than the code, or stricter than you may expect.
 
 [RBS](https://github.com/ruby/rbs) is Ruby's own language for types, and [Steep](https://github.com/soutaro/steep)
 is a type checker that reads RBS files.
-Faraday doesn't ship `.rbs` files yet. The work is tracked in [the issue about type checking](https://github.com/lostisland/faraday/issues/1759).
-The types of the [ruby/gem_rbs_collection](https://github.com/ruby/gem_rbs_collection) project keep working.
+Faraday ships its signatures as RBS in the gem, in `sig/faraday.rbs`. They are made from the same signatures as the
+Sorbet RBI, so they say the same things, and the [known limits](/advanced/type-checking?id=known-limits) that are not
+about Sorbet apply to them too.
+
+Use [RBS collection](https://github.com/ruby/rbs/blob/master/docs/collection.md) to load them, as for any gem that
+ships its own signatures:
+
+```bash
+$ bundle exec rbs collection init      # once, writes rbs_collection.yaml
+$ bundle exec rbs collection install   # writes rbs_collection.lock.yaml and installs the signatures
+```
+
+RBS collection takes a gem's own `sig/` before the [ruby/gem_rbs_collection](https://github.com/ruby/gem_rbs_collection)
+repository, so Faraday's signatures replace the ones that repository has for older versions of Faraday.
+The libraries they depend on (`forwardable`, `logger`, `openssl` and `uri`) are loaded with them.
+Steep finds them through `rbs_collection.yaml`, next to your `Steepfile`, with no other setting.
+
+If your project already has an `rbs_collection.lock.yaml` with Faraday in it, RBS collection keeps the types it locked
+before, from ruby/gem_rbs_collection. Run `bundle exec rbs collection update` once after you upgrade Faraday:
+`faraday` then shows `type: rubygems` as its source in the lockfile.
+
+The signatures are checked with RBS 3.0 and 4, and with Steep at its default level.
 
 ## SemVer and signatures
 

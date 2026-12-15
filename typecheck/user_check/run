@@ -1,13 +1,13 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Checks Faraday the way a user's Sorbet project consumes it, see the "Type Checking" section of
+# Checks Faraday the way a user's Sorbet or Steep project consumes it, see the "Type Checking" section of
 # .github/CONTRIBUTING.md. `srb tc` in the checkout checks lib/ against itself, with
 # our own sorbet/config. This script checks what users get instead:
 #
 # 1. builds the gem (`gem build faraday.gemspec`) and unpacks it, so that only the packaged files
 #    are used, never the checkout;
-# 2. makes a new app that depends on that gem, plus sorbet and tapioca;
+# 2. makes a new app that depends on that gem, plus sorbet, tapioca and steep;
 # 3. runs Tapioca there (`tapioca configure` and `tapioca gem`, like `tapioca init` without the
 #    annotations pulled from GitHub) and checks that the RBI of Faraday has signatures, that the
 #    hand-written ones of rbi/faraday.rbi are in it, and that no public method is left without one;
@@ -15,17 +15,21 @@
 #    - valid/*.rb are documented usage and must have no error;
 #    - invalid/*.rb are wrong usage. Each `# error: <code> [message]` comment names an error that
 #      must be reported on that line, one per line. A missing or an unexpected error fails the check.
+# 5. checks what RBS users get (steep_check.rb): `rbs collection install` must take Faraday's types from the
+#    gem's sig/, then Steep checks the same samples (types of the sample classes in samples.rbs).
 #
 #   ruby typecheck/user_check/run [--keep]
 #
-# It needs Ruby >= 3.3 (Tapioca), no bundle of this checkout, and network access to rubygems.org.
-# The versions of sorbet, tapioca and their dependencies are those of typecheck/Gemfile.lock (see
-# typecheck/gem_app.rb). `--keep` leaves the temporary app in place and prints where it is.
+# It needs Ruby >= 3.3 (Tapioca), no bundle of this checkout, and network access to rubygems.org and
+# github.com (ruby/gem_rbs_collection). The versions of sorbet, tapioca, steep and their dependencies
+# are those of typecheck/Gemfile.lock (see typecheck/gem_app.rb). `--keep` leaves the temporary app in
+# place and prints where it is.
 
 require 'fileutils'
 require 'optparse'
 require 'tmpdir'
 require_relative '../gem_app'
+require_relative 'steep_check'
 
 # The output of the tools is read as UTF-8 whatever the locale of the shell. The tools get their
 # own UTF-8 locale from GemApp#bundle_env: it is set here and not in the CI job, so that a local
@@ -72,6 +76,7 @@ class UserCheck
     step('Check the RBI of Faraday') { check_rbi }
     step('Check the hand-written signatures (rbi/faraday.rbi)') { check_fallback_rbi }
     step('Type-check the samples') { check_samples }
+    @summary.concat(SteepCheck.new(@gem_app, SAMPLES).run(method(:step)))
   end
 
   # 1. The gem, as `gem build` packages it.

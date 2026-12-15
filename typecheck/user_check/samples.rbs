@@ -1,0 +1,137 @@
+# The classes that the valid samples define, as a Steep user would declare them.
+class FlorpClient
+  class Reply < Struct[untyped]
+    attr_accessor status: Integer
+    attr_accessor headers: Hash[String, String]
+    attr_accessor body: String
+    def self.new: (Integer status, Hash[String, String] headers, String body) -> instance
+  end
+
+  attr_accessor some_fancy_florp_http_property: untyped
+  def initialize: (pool_size: Integer) -> void
+  def perform: (Symbol method, String url) -> Reply
+end
+
+class Faraday::Adapter::FlorpHttp < Faraday::Adapter
+  def build_connection: (Faraday::Env _env) -> FlorpClient
+end
+
+class CacheOptions < Faraday::BaseOptions
+  attr_accessor ttl: Integer?
+  attr_accessor store: Symbol?
+end
+
+class MyOptions < Faraday::BaseOptions
+  attr_accessor timeout: Integer?
+  attr_accessor cache: CacheOptions?
+  attr_accessor headers: Hash[String, String]?
+end
+
+class Object
+  private def handle: (StandardError error) -> void
+end
+
+class FirstMiddleware < Faraday::Middleware
+end
+
+class SecondMiddleware < Faraday::Middleware
+end
+
+module MiddlewareFactory
+  def self.new: (untyped app, *untyped) -> FirstMiddleware
+end
+
+class CacheOptions
+  MEMBERS: Array[Symbol]
+end
+
+class MyOptions
+  MEMBERS: Array[Symbol]
+  COERCIONS: Hash[Symbol, untyped]
+end
+
+# The few `sorbet-runtime` calls of the samples (`extend T::Sig`, `sig { ... }`, `T.let`), which
+# are shared with the Sorbet check.
+module T
+  module Sig
+    def sig: () { () [self: Builder] -> untyped } -> void
+
+    class Builder
+      def params: (**untyped) -> self
+      def returns: (untyped) -> self
+      def void: () -> self
+    end
+  end
+
+  def self.let: [X] (untyped value, X) -> untyped
+  def self.untyped: () -> untyped
+end
+
+class MyFormatter < Faraday::Logging::Formatter
+  extend T::Sig
+  def request: (Faraday::Env env) -> void
+  def response: (Faraday::Env env) -> void
+  def exception: (Exception exc) -> void
+end
+
+class TimingMiddleware < Faraday::Middleware
+  extend T::Sig
+  def call: (Faraday::Env env) -> Faraday::Response
+end
+
+class CountingApp
+  extend T::Sig
+  include Faraday::App
+  @app: untyped
+  @count: Integer
+  def initialize: (untyped app) -> void
+  def call: (Faraday::Env env) -> Faraday::Response
+end
+
+class PlainApp
+  @app: untyped
+  def initialize: (untyped app) -> void
+  def call: (untyped env) -> untyped
+end
+
+module CommaEncoder
+  extend Faraday::ParamsEncoder
+  def self.encode: (Hash[untyped, untyped] params) -> String
+  def self.decode: (String? query) -> Hash[String, String]
+end
+
+class DuckEncoder
+  def encode: (untyped params) -> String
+  def decode: (untyped _query) -> Hash[untyped, untyped]
+end
+
+class RequestIdMiddleware < Faraday::Middleware
+  extend T::Sig
+  DEFAULT_OPTIONS: Hash[Symbol, untyped]
+  def on_request: (Faraday::Env env) -> void
+  def on_complete: (Faraday::Env env) -> void
+end
+
+class FooMiddleware < Faraday::Middleware
+  def on_request: (Faraday::Env _env) -> void
+end
+
+# The classes of the invalid samples.
+class BadFormatter < Faraday::Logging::Formatter
+  extend T::Sig
+  def request: (Faraday::Env env) -> void
+end
+
+class BrokenMiddleware < Faraday::Middleware
+  extend T::Sig
+  def call: (Faraday::Env env) -> Faraday::Response
+  def status_only: (Faraday::Env env) -> Faraday::Response
+end
+
+class StatusMiddleware < Faraday::Middleware
+  extend T::Sig
+  def on_complete: (Faraday::Env env) -> void
+end
+
+class StackMiddleware < Faraday::Middleware
+end

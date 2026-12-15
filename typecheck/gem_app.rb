@@ -6,8 +6,8 @@ require 'open3'
 require 'rubygems/package'
 
 # A new app that depends on the built Faraday gem, with the RBI that Tapioca makes for it: what a
-# user's Sorbet project gets. typecheck/user_check/run type-checks sample code there, and
-# typecheck/rbs/generate prints that RBI as RBS.
+# user's Sorbet project gets. It has Steep too, for what an RBS user gets. typecheck/user_check/run
+# type-checks sample code there, and typecheck/rbs/generate prints that RBI as RBS.
 #
 # The versions of sorbet, tapioca and their dependencies are those of typecheck/Gemfile.lock: the
 # app starts from a copy of that lockfile, so Dependabot updates move these checks too, and
@@ -107,6 +107,7 @@ class GemApp
       gem 'sorbet-runtime'
       gem 'sorbet', require: false
       gem 'tapioca', '>= 0.20', require: false
+      gem 'steep', require: false
     GEMFILE
   end
 
