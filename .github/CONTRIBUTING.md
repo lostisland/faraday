@@ -195,6 +195,25 @@ access, but not the `typecheck/Gemfile` bundle (about 20 seconds). It makes the 
 and validates the result with RBS 4 and RBS 3.0, against the stdlib libraries listed in `sig/manifest.yaml`. Add a
 library there when a signature starts using one (`rbs validate` reports an unknown type).
 CI runs it with `--check`, which fails when `sig/faraday.rbs` is out of date.
+
+[Steep](https://github.com/soutaro/steep) then checks `lib/` against `sig/faraday.rbs`, at its default level
+without the warning for empty `[]` and `{}` literals (see the [`Steepfile`](../Steepfile)):
+
+```bash
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec steep check
+```
+
+Steep and Sorbet don't read the code the same way, so a few places need a word for Steep:
+
+* Steep doesn't know Sorbet's casts (`#: as !nil`, `#: as untyped`, `#: as SomeType`). Give the local a Steep
+  annotation on the line above: `# @type var response: Response`, then `response = env.response #: as !nil`.
+* Steep reads a trailing `#: Type` as a type assertion, so a method that returns `@x ||= value #: Type?` or a cast
+  value directly fails with `MethodBodyTypeMismatch`. End its `def` line with
+  `# steep:ignore MethodBodyTypeMismatch`. Never put a comment line between the `#:` signature and the `def`.
+* For anything else Steep can't follow (narrowing after `respond_to?` or after a check of a method's result, the
+  stdlib signature of `NameError.new`), end the line with `# steep:ignore <Diagnostic>`, or wrap it in
+  `# steep:ignore:start` and `# steep:ignore:end` when the line already ends with a `#:` comment.
+  Fix the code or the signature instead when Steep found a real mistake.
 With those oldest versions the RBI was measured to be the same, and the samples give one false error, a Sorbet bug
 that 0.6.12743 fixed (`proxy&.update(uri: ...)` in `valid/request_options.rb`).
 

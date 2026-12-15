@@ -16,7 +16,8 @@
 #   `Class`/`Module` (they take no arguments in RBS);
 # - the type members of a class that fixes them (`Utils::Headers`) become the arguments of its
 #   superclass, and every use of them in the class is replaced by the fixed type;
-# - a block parameter without a signature is optional, like every Ruby block.
+# - a block parameter without a signature is optional, like every Ruby block;
+# - `requires_ancestor` becomes the self type of the module (`module M : Ancestor`).
 #
 # It also leaves out what is noise in RBS: Tapioca's `pkg:gem/...` location comments, and the
 # `extend T::Generic` of the classes with type members. And it writes an untyped block as
@@ -104,6 +105,7 @@ class RbiToRbs
       fixed = fixed.merge(fix_type_members(tree))
       generic_superclass(tree)
     end
+    tree = self_types(tree) || tree if tree.is_a?(RBI::Module)
     tree.nodes.dup.each do |node|
       case node
       when RBI::Tree then rewrite(node, fixed)
@@ -128,6 +130,21 @@ class RbiToRbs
     params = fixed.values.map(&:rbs_string).join(', ')
     klass.superclass_name = "#{superclass}[#{params}]"
     fixed
+  end
+
+  # `requires_ancestor { Faraday::BaseOptions }` (from `# @requires_ancestor:`) is the self type of
+  # the module in RBS: `module StructCompat : ::Faraday::BaseOptions`. The printer only writes it as
+  # a comment, so the module is replaced by a copy whose name carries it. Returns the copy.
+  def self_types(mod)
+    ancestors = mod.nodes.grep(RBI::RequiresAncestor)
+    return if ancestors.empty?
+
+    ancestors.each(&:detach)
+    names = ancestors.map { |node| "::#{node.name.delete_prefix('::')}" }.join(', ')
+    copy = RBI::Module.new("#{mod.name} : #{names}", comments: mod.comments)
+    mod.nodes.dup.each { |node| copy << node }
+    mod.replace(copy)
+    copy
   end
 
   # `class Options < ::Struct` (Sorbet does not ask for the type members there).

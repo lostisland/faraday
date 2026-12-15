@@ -80,6 +80,10 @@ jobs:
       - name: Shims don't duplicate the RBIs
         run: bundle exec tapioca check-shims
 
+      # lib/ against sig/faraday.rbs, the generated signatures for RBS users (see Steepfile).
+      - name: Steep
+        run: bundle exec steep check
+
   # `typecheck` checks lib/ against itself. This job checks what users get: the built gem, its
   # RBI made by Tapioca in a new app, and sample code (see typecheck/user_check/run).
   typecheck-as-user:
