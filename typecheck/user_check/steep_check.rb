@@ -43,7 +43,7 @@ class SteepCheck
     end
   RUBY
 
-  Diagnostic = Struct.new(:file, :line, :id, :message)
+  Diagnostic = Data.define(:file, :line, :id, :message)
 
   def initialize(gem_app, samples)
     @gem_app = gem_app
@@ -104,7 +104,7 @@ class SteepCheck
 
       following = lines[(index + 1)..].take_while { |line| !DIAGNOSTIC.match?(line) }
       id = following.join("\n")[ID, :id]
-      Diagnostic.new(match[:file], match[:line].to_i, id, match[:message])
+      Diagnostic.new(file: match[:file], line: match[:line].to_i, id: id, message: match[:message])
     end
     check_count(lines, diagnostics)
     diagnostics
