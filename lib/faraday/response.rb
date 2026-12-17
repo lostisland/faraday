@@ -37,7 +37,7 @@ module Faraday
     #   hand, as the adapters always set them; such an Env can also hold a
     #   plain Hash)
     #: -> Utils::Headers
-    def headers
+    def headers # steep:ignore MethodBodyTypeMismatch
       if finished?
         # nil only on an Env built by hand, which no adapter does.
         env.response_headers #: as !nil

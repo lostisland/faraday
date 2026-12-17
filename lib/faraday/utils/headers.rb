@@ -45,6 +45,7 @@ module Faraday
 
       # symbol -> string mapper + cache
       KeyMap = Hash.new do |map, key|
+        # @type var key: untyped
         next key if key.respond_to?(:to_str)
 
         value = key.to_s.split('_') # user_agent: %w(user agent)
@@ -149,7 +150,7 @@ module Faraday
       end
 
       #: (*Object keys) -> Hash[String, untyped]
-      def slice(*keys)
+      def slice(*keys) # steep:ignore MethodBodyTypeMismatch
         keys = keys.map { |key| stored_key(key) }
         super
       end
@@ -237,6 +238,8 @@ module Faraday
 
         # Find the last set of response headers.
         start_index = headers.rindex { |x| x.start_with?('HTTP/') } || 0
+        # Not nil: +start_index+ is an index of +headers+, or 0.
+        # @type var last_response: Array[String]
         last_response = headers.slice(start_index, headers.size)
 
         last_response

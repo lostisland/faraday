@@ -572,7 +572,7 @@ RSpec.describe Faraday::Adapter::Test do
         .to eq(['other.test', '/b', 'y=2', {}, nil, true, other])
     end
 
-    it 'is built by the stub methods with the attributes of the stub' do
+    it 'is built by the stub methods with the attributes of the stub', :no_rbs_test do
       stubs = described_class::Stubs.new(strict_mode: true)
       stubs.post('http://example.test/a?x=1', 'body', 'A' => 'b', &block)
       stub, = stubs.match(Faraday::Env.from(method: :post, url: URI('http://example.test/a?x=1'),
@@ -611,7 +611,7 @@ RSpec.describe Faraday::Adapter::Test do
         expect(build).not_to eq('/a body')
       end
 
-      it 'makes a request consume every stub that is equal to the matching one' do
+      it 'makes a request consume every stub that is equal to the matching one', :no_rbs_test do
         stubs = described_class::Stubs.new
         stubs.get('/a', &block)
         stubs.get('/a', &block)

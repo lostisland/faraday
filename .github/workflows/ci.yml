@@ -87,6 +87,10 @@ jobs:
       - name: Shims don't duplicate the RBIs
         run: bundle exec tapioca check-shims
 
+      # lib/ against sig/faraday.rbs, the generated signatures for RBS users (see Steepfile).
+      - name: Steep
+        run: bundle exec steep check
+
   # `typecheck` checks lib/ against itself. This job checks what users get: the built gem, its
   # RBI made by Tapioca in a new app, and sample code (see typecheck/user_check/run).
   typecheck-as-user:
@@ -105,6 +109,44 @@ jobs:
 
       - name: Build the gem, make its RBI in a new app and type-check sample code
         run: ruby typecheck/user_check/run
+
+  # sig/faraday.rbs is generated from the same RBI, for RBS and Steep users (see typecheck/rbs/generate).
+  rbs:
+    runs-on: ubuntu-latest
+    name: RBS signatures
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Ruby 4.0
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        with:
+          ruby-version: '4.0'
+
+      - name: sig/faraday.rbs is valid and up to date
+        run: ruby typecheck/rbs/generate --check
+
+  # The unit specs with RBS::Test, which checks each call of a Faraday method against
+  # sig/faraday.rbs (see typecheck/rbs/runtime_check).
+  rbs-runtime:
+    runs-on: ubuntu-latest
+    name: RBS at runtime
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Ruby 4.0
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+
+      - name: The calls of the unit specs match sig/faraday.rbs
+        run: bundle exec ruby typecheck/rbs/runtime_check
 
   allocations:
     needs: [ linting ]

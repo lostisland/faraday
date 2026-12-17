@@ -53,7 +53,9 @@ module Faraday
     #   to call it, with the HTTP client it builds.
     #: (?untyped _app, ?Hash[Symbol, untyped] opts) ?{ (untyped client) -> void } -> void
     def initialize(_app = nil, opts = {}, &block)
+      # steep:ignore:start
       @app = lambda(&:response) #: untyped
+      # steep:ignore:end
       @connection_options = opts
       @config_block = block
     end
@@ -108,7 +110,8 @@ module Faraday
     # @yield [response_headers] to add to the response headers
     # @yieldparam response_headers [Faraday::Utils::Headers]
     #: (Env env, Integer? status, untyped body, ?untyped headers, ?Object? reason_phrase, ?finished: bool) ?{ (Utils::Headers response_headers) -> void } -> Response
-    def save_response(env, status, body, headers = nil, reason_phrase = nil, finished: true, &block)
+    def save_response(env, status, body, headers = nil, reason_phrase = nil, # steep:ignore MethodBodyTypeMismatch
+                      finished: true, &block)
       env.status = status
       env.body = body
       env.reason_phrase = reason_phrase&.to_s&.strip
@@ -119,6 +122,7 @@ module Faraday
 
       unless env.parallel? || !finished
         # Faraday::Adapter#call sets the response, so it is there. A nil still raises NoMethodError.
+        # @type var response: Response
         response = env.response #: as !nil
         response.finish(env)
       end

@@ -101,6 +101,7 @@ module Faraday
         pair.split('=', 2) unless pair.empty?
       end #: Array[Array[untyped]]
       split_query.each_with_object(empty_accumulator.dup) do |pair, accu|
+        # @type var accu: Hash[String, untyped]
         pair[0] = unescape(pair[0])
         pair[1] = true if pair[1].nil?
         if pair[1].respond_to?(:to_str)
