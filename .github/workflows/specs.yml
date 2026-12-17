@@ -1,0 +1,30 @@
+name: Specs
+
+# Checks the format of the OpenSpec specs and change proposals.
+# Whether the code matches the specs is checked by the openspec-validate skill, not here.
+on:
+  pull_request:
+    paths:
+      - 'openspec/**'
+      - '.github/workflows/specs.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'openspec/**'
+      - '.github/workflows/specs.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      OPENSPEC_TELEMETRY: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: OpenSpec format
+        run: npx --yes @fission-ai/openspec@2.4.1 validate --all --strict --no-interactive
