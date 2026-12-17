@@ -74,8 +74,15 @@ jobs:
       - name: Sorbet reads only lib/ and sorbet/rbi/
         run: bundle exec ruby typecheck/check_inputs.rb
 
+      # Tapioca's own message says to run `bin/tapioca gem`, which this repository doesn't have,
+      # and leaves out typecheck/Gemfile. Dependabot bumps of typecheck/Gemfile.lock fail here
+      # until the RBIs are made again.
       - name: RBIs of the dependencies are up to date
-        run: bundle exec tapioca gem --verify
+        run: |
+          bundle exec tapioca gem --verify || {
+            echo "::error title=RBIs out of date::Make them again and commit sorbet/rbi/gems/: BUNDLE_GEMFILE=typecheck/Gemfile bundle exec tapioca gem"
+            exit 1
+          }
 
       - name: Shims don't duplicate the RBIs
         run: bundle exec tapioca check-shims
