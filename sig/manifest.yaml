@@ -1,0 +1,6 @@
+# The stdlib libraries that sig/faraday.rbs uses, for `rbs collection install` in users' apps.
+dependencies:
+  - name: forwardable
+  - name: logger
+  - name: openssl
+  - name: uri

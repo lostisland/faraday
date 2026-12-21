@@ -471,6 +471,7 @@ module Faraday
       previous_manager = @parallel_manager
       @parallel_manager = manager || previous_manager || default_parallel_manager do
         # caller[2, 10] is nil only past the end of the stack, which this block is never at.
+        # @type var backtrace: Array[String]
         backtrace = caller[2, 10] #: as !nil
         warn('Warning: `in_parallel` called but no parallel-capable adapter ' \
              'on Faraday stack', backtrace.join("\n"))
@@ -546,7 +547,7 @@ module Faraday
 
     # @return [String] the path of {#url_prefix}
     #: -> String
-    def path_prefix
+    def path_prefix # steep:ignore MethodBodyTypeMismatch
       # nil only for an opaque URI (mailto:), which a connection never has.
       url_prefix.path #: as !nil
     end
@@ -707,14 +708,15 @@ module Faraday
       base = url_prefix.dup
       if url
         # The path of the prefix is nil only after path_prefix = nil.
+        # @type var base_path: String
         base_path = base.path #: as !nil
         base.path = "#{base.path}/" unless base_path.end_with?('/') # ensure trailing slash
       end
       url = url.to_s if url.respond_to?(:host)
       # Ensure relative url will be parsed correctly (such as `service:search` or `//evil.com`)
       url = "./#{url}" if url.respond_to?(:start_with?) &&
-                          (url.start_with?('//') ||
-                           !url.start_with?('http://', 'https://', '/', './', '../'))
+                          (url.start_with?('//') || # steep:ignore NoMethod
+                           !url.start_with?('http://', 'https://', '/', './', '../')) # steep:ignore NoMethod
       uri = url ? base + url : base
       if params
         uri.query = params.to_query(params_encoder || options.params_encoder)
@@ -727,7 +729,7 @@ module Faraday
     #
     # @return [Faraday::Connection] a connection of the same class as this one
     #: -> self
-    def dup
+    def dup # steep:ignore MethodBodyTypeMismatch
       self.class.new(build_exclusive_url,
                      headers: headers.dup,
                      params: params.dup,
@@ -748,7 +750,10 @@ module Faraday
     def with_uri_credentials(uri, &block)
       return unless uri.user && uri.password
 
+      # Steep does not narrow +uri.user+ and +uri.password+ to String after the check above.
+      # steep:ignore:start
       yield(URI::DEFAULT_PARSER.unescape(uri.user), URI::DEFAULT_PARSER.unescape(uri.password))
+      # steep:ignore:end
     end
 
     # @param url [String, URI, nil]

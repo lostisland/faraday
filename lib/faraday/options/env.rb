@@ -318,15 +318,17 @@ module Faraday
       # +on_data+ is read for each use, as the callback can change while streaming.
       size = 0
       yielded = false #: bool
-      block_result = block.call do |chunk|
+      block_result = block.call do |chunk| # steep:ignore InsufficientPositionalArguments, UnexpectedBlockGiven
         if chunk.bytesize.positive? || size.positive?
           yielded = true
           size += chunk.bytesize
+          # @type var handler: Proc
           handler = request.on_data #: as !nil
           handler.call(chunk, size, self)
         end
       end
       unless yielded
+        # @type var handler: Proc
         handler = request.on_data #: as !nil
         handler.call(+'', 0, self)
       end
@@ -337,7 +339,7 @@ module Faraday
     #
     # @return [Hash]
     #: -> Hash[untyped, untyped]
-    def custom_members
+    def custom_members # steep:ignore MethodBodyTypeMismatch
       @custom_members ||= {} #: Hash[untyped, untyped]?
     end
 

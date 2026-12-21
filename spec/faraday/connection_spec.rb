@@ -224,14 +224,14 @@ RSpec.describe Faraday::Connection do
       end
     end
 
-    it 'takes the query verbs as (url, params, headers)' do
+    it 'takes the query verbs as (url, params, headers)', :no_rbs_test do
       Faraday::METHODS_WITH_QUERY.each do |http_method|
         expect(Faraday::Connection.instance_method(http_method).parameters.first(3))
           .to eq([%i[opt url], %i[opt params], %i[opt headers]])
       end
     end
 
-    it 'takes the body verbs as (url, body, headers)' do
+    it 'takes the body verbs as (url, body, headers)', :no_rbs_test do
       Faraday::METHODS_WITH_BODY.each do |http_method|
         expect(Faraday::Connection.instance_method(http_method).parameters.first(3))
           .to eq([%i[opt url], %i[opt body], %i[opt headers]])
@@ -1023,7 +1023,7 @@ RSpec.describe Faraday::Connection do
       end
     end
 
-    it 'passes the arguments, the keyword arguments and the block of #use to the middleware' do
+    it 'passes the arguments, the keyword arguments and the block of #use to the middleware', :no_rbs_test do
       block = proc {}
       conn = described_class.new do |f|
         f.use middleware, :a, { 'b' => 1 }, c: 2, &block

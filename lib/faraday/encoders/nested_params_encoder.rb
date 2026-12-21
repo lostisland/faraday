@@ -128,11 +128,11 @@ module Faraday
       current = context #: untyped
       subkeys.each_with_index do |subkey, i|
         current = array_entry(current, subkeys[i..]) if current.is_a?(Array)
-        is_array = subkey =~ /[\[\]]+\Z/
+        is_array = subkey =~ /[\[\]]+\Z/ # steep:ignore NoMethod
         if is_array
           # Sorbet cannot tell that the match above set the last match.
           match = Regexp.last_match #: as !nil
-          subkey = match.pre_match
+          subkey = match.pre_match # steep:ignore NoMethod
         end
         last_subkey = i == subkeys.length - 1
 
@@ -157,7 +157,7 @@ module Faraday
                          "(got #{context[subkey].class.name}) for param `#{subkey}'"
       end
 
-      context[subkey] ||= value_type.new
+      context[subkey] ||= value_type.new # steep:ignore NoMethod
     end
 
     # Returns the hash in the array that the remaining subkeys go into.

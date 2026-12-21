@@ -145,15 +145,15 @@ not for its signatures (see [SemVer and signatures][semver-signatures] on the we
 
 `srb tc` checks `lib/` against itself, with our own `sorbet/config`. Users get something else: they install
 the gem, and Tapioca turns its RBS comments into `sorbet/rbi/gems/faraday@x.y.z.rbi`.
-`typecheck/user_check/run` checks that part too, in a temporary directory (about 10 seconds, it needs Ruby 3.3 or
-later and network access to rubygems.org, but not the `typecheck/Gemfile` bundle):
+`typecheck/user_check/run` checks that part too, in a temporary directory (about 20 seconds, it needs Ruby 3.3 or
+later and network access to rubygems.org and github.com, but not the `typecheck/Gemfile` bundle):
 
 ```bash
 $ ruby typecheck/user_check/run
 ```
 
 1. It builds the gem (`gem build faraday.gemspec`), unpacks it and makes a new app that depends on those files, with
-   `sorbet` and `tapioca` in the versions of `typecheck/Gemfile.lock`.
+   `sorbet`, `tapioca` and `steep` in the versions of `typecheck/Gemfile.lock`.
 2. It runs `tapioca configure` and `tapioca gem` there, and checks that the RBI of Faraday has signatures
    (`typecheck/user_check/check_rbi.rb`). It also fails if the RBI has the note on why a file is not
    `typed: strict` (put such a note at the end of the file: Tapioca copies the comments above a class into the
@@ -168,6 +168,15 @@ $ ruby typecheck/user_check/run
      message) says which error Sorbet must report on that line: one error per line, so put each wrong call on
      its own line. The check fails when one is missing and when Sorbet reports any other error, so an unrelated
      error cannot make it pass.
+4. It checks the gem as an RBS user would (`typecheck/user_check/steep_check.rb`): `rbs collection install` in the
+   app must take Faraday's signatures from the gem's `sig/` (not from ruby/gem_rbs_collection), then
+   [Steep](https://github.com/soutaro/steep) checks the same samples at its default level. A valid sample must have no
+   diagnostic, and each line of an invalid sample that has a `# error:` comment must have at least one (Steep's
+   messages differ from Sorbet's, so only the line is compared). The samples define a few classes and use Sorbet's
+   `sig` blocks: Steep reads their types from `typecheck/user_check/samples.rbs`, which also has a small stand-in for
+   `T::Sig`. Add a class or a method there when a new sample defines one. When Steep reports a wrong error on the line
+   after the one Sorbet reports, write the sample on one line (see `BrokenMiddleware#status_only`), and when Steep
+   can't follow a valid sample, end the line with `# steep:ignore <Diagnostic>`.
 
 Run it with `--keep` to look at the app afterwards. Add a sample when you add or change a signature that users call:
 a valid one for the documented way to call it, and an invalid one for the mistake the signature is there to catch.
@@ -178,6 +187,57 @@ The check runs the versions of Sorbet and Tapioca locked in `typecheck/Gemfile.l
 Tapioca 0.20 or later: it requires Sorbet 0.6.12698 and `rbi` 0.4.1, the first versions that understand
 `T::Module[...]` (what `Module[untyped]` in a signature becomes) and that merge the signatures of `rbi/faraday.rbi`
 for the methods that take `...`. `typecheck/Gemfile` asks for that version, so that the lockfile cannot go below it.
+
+#### RBS signatures (`sig/`)
+
+RBS and Steep users can't read Sorbet's RBS comments, so the gem also ships `sig/faraday.rbs`.
+It is generated, never written by hand: change the `#:` comments in `lib/` (or `rbi/faraday.rbi`), then run
+
+```bash
+$ ruby typecheck/rbs/generate
+```
+
+and commit `sig/faraday.rbs` with your change. Like `typecheck/user_check/run`, it needs Ruby 3.3 or later and network
+access, but not the `typecheck/Gemfile` bundle (about 20 seconds). It makes the RBI that Tapioca makes for users
+(`typecheck/gem_app.rb`, shared with the user check), prints it as RBS with the `rbi` gem
+(`typecheck/rbs/rbi_to_rbs.rb`, which works around [Shopify/rbi#689](https://github.com/Shopify/rbi/issues/689)),
+and validates the result with RBS 4 and RBS 3.0, against the stdlib libraries listed in `sig/manifest.yaml`. Add a
+library there when a signature starts using one (`rbs validate` reports an unknown type).
+CI runs it with `--check`, which fails when `sig/faraday.rbs` is out of date.
+
+[Steep](https://github.com/soutaro/steep) then checks `lib/` against `sig/faraday.rbs`, at its default level
+without the warning for empty `[]` and `{}` literals (see the [`Steepfile`](../Steepfile)):
+
+```bash
+$ BUNDLE_GEMFILE=typecheck/Gemfile bundle exec steep check
+```
+
+Steep and Sorbet don't read the code the same way, so a few places need a word for Steep:
+
+* Steep doesn't know Sorbet's casts (`#: as !nil`, `#: as untyped`, `#: as SomeType`). Give the local a Steep
+  annotation on the line above: `# @type var response: Response`, then `response = env.response #: as !nil`.
+* Steep reads a trailing `#: Type` as a type assertion, so a method that returns `@x ||= value #: Type?` or a cast
+  value directly fails with `MethodBodyTypeMismatch`. End its `def` line with
+  `# steep:ignore MethodBodyTypeMismatch`. Never put a comment line between the `#:` signature and the `def`.
+* For anything else Steep can't follow (narrowing after `respond_to?` or after a check of a method's result, the
+  stdlib signature of `NameError.new`), end the line with `# steep:ignore <Diagnostic>`, or wrap it in
+  `# steep:ignore:start` and `# steep:ignore:end` when the line already ends with a `#:` comment.
+  Fix the code or the signature instead when Steep found a real mistake.
+
+Last, the unit specs check the signatures against what the code does (CI job "RBS at runtime"):
+
+```bash
+$ bundle exec ruby typecheck/rbs/runtime_check
+```
+
+It runs `rspec` without `spec/integration` under [RBS::Test](https://github.com/ruby/rbs/blob/master/docs/sigs.md),
+which checks the arguments, the block and the value of every call of a Faraday method against `sig/faraday.rbs`.
+The specs also build objects that users never see (an `Env` with nothing set) and pass wrong values on purpose, so
+`typecheck/rbs/runtime_exceptions.yml` lists the mismatches that are expected, grouped by reason. The check fails on
+any other mismatch, and on an entry that no call needs any more. When it reports a call that user code can make, fix
+the signature (or the code); add an entry only for a call that only the specs make, in the group that explains it.
+A spec that compares method or block objects (`equal(block)`, `Method#parameters`) can't pass under RBS::Test,
+which wraps them: tag it `:no_rbs_test`.
 With those oldest versions the RBI was measured to be the same, and the samples give one false error, a Sorbet bug
 that 0.6.12743 fixed (`proxy&.update(uri: ...)` in `valid/request_options.rb`).
 

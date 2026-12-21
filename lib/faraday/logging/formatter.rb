@@ -60,6 +60,7 @@ module Faraday
 
         # Untyped: Sorbet does not narrow the type with +respond_to?+, and only Faraday::Error
         # and some other errors have +response_headers+ and +response_body+.
+        # @type var with_response: untyped
         with_response = exc #: as untyped
         if with_response.respond_to?(:response_headers) && log_headers?(:error)
           log_headers('error', with_response.response_headers)
