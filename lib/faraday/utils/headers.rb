@@ -283,12 +283,7 @@ module Faraday
       # Join multiple values with a comma.
       #: (untyped key, String? value) -> void
       def add_parsed(key, value)
-        if key?(key)
-          self[key] = self[key].to_s
-          self[key] << ', ' << value
-        else
-          self[key] = value
-        end
+        self[key] = key?(key) ? "#{self[key]}, #{value}" : value
       end
     end
   end
