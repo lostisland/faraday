@@ -37,8 +37,7 @@ module Faraday
 
   # Sets the options for the default_adapter.
   #
-  # @param value [Hash] passed to the adapter as keyword arguments
-  # @return [Hash]
+  # @param value passed to the adapter as keyword arguments
   def self.default_adapter_options=: (Hash[::Symbol, untyped] value) -> Hash[::Symbol, untyped]
 
   # Documented below, see default_connection
@@ -66,23 +65,15 @@ module Faraday
   def self.default_connection=: (::Faraday::Connection? default_connection) -> ::Faraday::Connection?
 
   # Gets the default connection options used when calling {Faraday#new}.
-  #
-  # @return [Faraday::ConnectionOptions]
   def self.default_connection_options: -> ::Faraday::ConnectionOptions
 
   # Sets the default options used when calling {Faraday#new}.
-  #
-  # @param options [Hash, Faraday::ConnectionOptions, nil]
   def self.default_connection_options=: ((::Faraday::ConnectionOptions | Hash[(::String | ::Symbol), untyped])? options) -> void
 
   # Makes a DELETE HTTP request on the {.default_connection}.
   # See {Faraday::Connection#delete}.
   #
-  # @param url [String, URI, nil]
-  # @param params [Hash, nil]
-  # @param headers [Hash, nil]
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def self.delete: (
     ?(::String | ::URI::Generic)? url,
     ?Hash[(::String | ::Symbol), untyped]? params,
@@ -92,11 +83,7 @@ module Faraday
   # Makes a GET HTTP request on the {.default_connection}.
   # See {Faraday::Connection#get}.
   #
-  # @param url [String, URI, nil]
-  # @param params [Hash, nil]
-  # @param headers [Hash, nil]
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def self.get: (
     ?(::String | ::URI::Generic)? url,
     ?Hash[(::String | ::Symbol), untyped]? params,
@@ -106,11 +93,7 @@ module Faraday
   # Makes a HEAD HTTP request on the {.default_connection}.
   # See {Faraday::Connection#head}.
   #
-  # @param url [String, URI, nil]
-  # @param params [Hash, nil]
-  # @param headers [Hash, nil]
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def self.head: (
     ?(::String | ::URI::Generic)? url,
     ?Hash[(::String | ::Symbol), untyped]? params,
@@ -119,39 +102,29 @@ module Faraday
 
   # Tells Faraday to ignore the environment proxy (http_proxy).
   # Defaults to `false`.
-  # @return [Boolean]
   def self.ignore_env_proxy: -> bool
 
   # Tells Faraday whether to ignore the environment proxy (http_proxy).
-  #
-  # @param value [Boolean]
-  # @return [Boolean]
   def self.ignore_env_proxy=: (bool value) -> bool
 
   # Gets or sets the path that the Faraday libs are loaded from.
-  # @return [String]
   def self.lib_path: -> ::String
 
   # Sets the path that the Faraday libs are loaded from.
-  #
-  # @param value [String]
-  # @return [String]
   def self.lib_path=: (::String value) -> ::String
 
   # Initializes a new {Connection}.
   #
-  # @param url [String, URI, Hash, Faraday::ConnectionOptions, nil] The optional
+  # @param url The optional
   #           String base URL to use as a prefix for all requests.  Can also be
   #           the options Hash. Any of these values will be set on every
   #           request made, unless overridden for a specific request.
-  # @param options [Hash, Faraday::ConnectionOptions]
   # @option options [String] :url Base URL
   # @option options [Hash] :params Hash of unencoded URI query params.
   # @option options [Hash] :headers Hash of unencoded HTTP headers.
   # @option options [Hash] :request Hash of request options.
   # @option options [Hash] :ssl Hash of SSL options.
   # @option options [Hash] :proxy Hash of Proxy options.
-  # @return [Faraday::Connection]
   #
   # @example With an URL argument
   #   Faraday.new 'http://faraday.com'
@@ -173,12 +146,9 @@ module Faraday
   # Makes a PATCH HTTP request on the {.default_connection}.
   # See {Faraday::Connection#patch}.
   #
-  # @param url [String, URI, nil]
   # @param body [Object, nil] a String, or anything a request middleware can
   #   encode (such as a Hash)
-  # @param headers [Hash, nil]
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def self.patch: (
     ?(::String | ::URI::Generic)? url,
     ?untyped body,
@@ -188,12 +158,9 @@ module Faraday
   # Makes a POST HTTP request on the {.default_connection}.
   # See {Faraday::Connection#post}.
   #
-  # @param url [String, URI, nil]
   # @param body [Object, nil] a String, or anything a request middleware can
   #   encode (such as a Hash)
-  # @param headers [Hash, nil]
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def self.post: (
     ?(::String | ::URI::Generic)? url,
     ?untyped body,
@@ -203,12 +170,9 @@ module Faraday
   # Makes a PUT HTTP request on the {.default_connection}.
   # See {Faraday::Connection#put}.
   #
-  # @param url [String, URI, nil]
   # @param body [Object, nil] a String, or anything a request middleware can
   #   encode (such as a Hash)
-  # @param headers [Hash, nil]
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def self.put: (
     ?(::String | ::URI::Generic)? url,
     ?untyped body,
@@ -220,24 +184,15 @@ module Faraday
   # The root path that Faraday is being loaded from.
   #
   # This is the root from where the libraries are auto-loaded.
-  #
-  # @return [String]
   def self.root_path: -> ::String
 
   # Sets the root path that Faraday is being loaded from.
-  #
-  # @param value [String]
-  # @return [String]
   def self.root_path=: (::String value) -> ::String
 
   # Makes a TRACE HTTP request on the {.default_connection}.
   # See {Faraday::Connection#trace}.
   #
-  # @param url [String, URI, nil]
-  # @param params [Hash, nil]
-  # @param headers [Hash, nil]
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def self.trace: (
     ?(::String | ::URI::Generic)? url,
     ?Hash[(::String | ::Symbol), untyped]? params,
@@ -257,15 +212,15 @@ class Faraday::Adapter
   extend ::Faraday::Adapter::Parallelism
 
   # @param _app [Object, nil] unused, the adapter is the last application in the stack
-  # @param opts [Hash{Symbol => Object}] the connection options, stored in +@connection_options+
-  # @yield [client] the configuration block, stored in +@config_block+. It is up to the adapter
+  # @param opts the connection options, stored in +@connection_options+
+  # @yield the configuration block, stored in +@config_block+. It is up to the adapter
   #   to call it, with the HTTP client it builds.
   def initialize: (?untyped _app, ?Hash[::Symbol, untyped] opts) ?{ (untyped client) -> void } -> void
 
   # Prepares the response of the request. Adapters extend it, and call +super+ first.
   #
-  # @param env [Faraday::Env] the environment of the request
-  # @return [Faraday::Response] the new, unfinished response
+  # @param env the environment of the request
+  # @return the new, unfinished response
   def call: (::Faraday::Env env) -> ::Faraday::Response
 
   # Close any persistent connections. The adapter should still be usable
@@ -275,9 +230,9 @@ class Faraday::Adapter
   # Yields or returns an adapter's configured connection. Depends on
   # #build_connection being defined on this adapter.
   #
-  # @param env [Faraday::Env, Hash] The env object for a faraday request.
+  # @param env The env object for a faraday request.
   #
-  # @yield [conn] the HTTP connection object
+  # @yield the HTTP connection object
   # @return The return value of the given block, or the HTTP connection object
   #         if no block is given. It is untyped, because the adapter defines both.
   def connection: ((::Faraday::Env | Hash[::Symbol, untyped]) env) ?{ (untyped conn) -> untyped } -> untyped
@@ -285,7 +240,7 @@ class Faraday::Adapter
   # Fetches either a read, write, or open timeout setting. Defaults to the
   # :timeout value if a more specific one is not given.
   #
-  # @param type [Symbol] Describes which timeout setting to get: :read,
+  # @param type Describes which timeout setting to get: :read,
   #                      :write, or :open.
   # @param options [Hash, Faraday::RequestOptions] Hash containing Symbol keys like :timeout,
   #                       :read_timeout, :write_timeout, or :open_timeout. Anything that
@@ -296,16 +251,16 @@ class Faraday::Adapter
   #                       the options hold (an Integer, a Float, an ActiveSupport::Duration, ...).
   private def request_timeout: (::Symbol type, untyped options) -> untyped
 
-  # @param env [Faraday::Env] the environment of the request
-  # @param status [Integer, nil] the HTTP status
+  # @param env the environment of the request
+  # @param status the HTTP status
   # @param body [Object, nil] the response body, usually a String. It is untyped, because the
   #   test adapter stores whatever a stub returns.
   # @param headers [#each, nil] the response headers, as a Hash or any object that yields pairs
   # @param reason_phrase [#to_s, nil] the HTTP reason phrase
-  # @param finished [Boolean] whether to finish the response, which runs the +on_complete+ callbacks
-  # @return [Faraday::Response] the response of the request
-  # @yield [response_headers] to add to the response headers
-  # @yieldparam response_headers [Faraday::Utils::Headers]
+  # @param finished whether to finish the response, which runs the +on_complete+ callbacks
+  # @return the response of the request
+  # @yield to add to the response headers
+  # @yieldparam response_headers
   private def save_response: (
     ::Faraday::Env env,
     ::Integer? status,
@@ -322,13 +277,13 @@ Faraday::Adapter::CONTENT_LENGTH: String
 module Faraday::Adapter::Parallelism
   # Gives a subclass the same +supports_parallel+ value as its parent.
   #
-  # @param subclass [Class] the new subclass of the adapter
+  # @param subclass the new subclass of the adapter
   def inherited: (singleton(Faraday::Adapter) subclass) -> void
 
-  # @param value [Boolean] whether the adapter supports parallel requests
+  # @param value whether the adapter supports parallel requests
   def supports_parallel=: (bool value) -> void
 
-  # @return [Boolean] whether the adapter supports parallel requests
+  # @return whether the adapter supports parallel requests
   def supports_parallel?: -> bool
 end
 
@@ -600,7 +555,7 @@ class Faraday::AdapterRegistry
   # Looks up a registered class by name. A name that was not registered is
   # resolved with +Object.const_get+ and then registered.
   #
-  # @param name [String, Symbol] the name the class was registered with, or a constant name
+  # @param name the name the class was registered with, or a constant name
   # @return [Object] what was registered under +name+ (a Class, for the middleware stack).
   #   It is untyped because anything can be registered, see {#set}.
   # @raise [NameError] if +name+ is not registered and is not a constant
@@ -609,7 +564,7 @@ class Faraday::AdapterRegistry
   # Registers +klass+ under +name+.
   #
   # @param klass [Object] what to register, a Class for the middleware stack
-  # @param name [String, Symbol, nil] the name to register it under, +klass.to_s+ by default
+  # @param name the name to register it under, +klass.to_s+ by default
   # @return [Object] +klass+
   def set: (untyped klass, ?(::String | ::Symbol)? name) -> untyped
 end
@@ -628,8 +583,6 @@ end
 # implementation: one in the including class comes first, one in a
 # superclass is reached through +super+.
 module Faraday::App
-  # @param env [Faraday::Env]
-  # @return [Faraday::Response]
   def call: (::Faraday::Env env) -> ::Faraday::Response
 end
 
@@ -697,7 +650,7 @@ class Faraday::BaseOptions
   # original, so a subclass that keeps other mutable state copies it in
   # +initialize_copy+, as for any Ruby object.
   #
-  # @return [BaseOptions] a new instance with deeply duplicated values
+  # @return a new instance with deeply duplicated values
   #
   # @example
   #   original = MyOptions.new(timeout: 10)
@@ -713,12 +666,12 @@ class Faraday::BaseOptions
   #
   # @deprecated Slated for removal in Faraday 3.0, use +to_hash.empty?+
   #   instead. There is no runtime warning yet.
-  # @return [Boolean] true if every member is +nil+
+  # @return true if every member is +nil+
   def empty?: -> bool
 
   # Inspect the instance.
   #
-  # @return [String] human-readable representation
+  # @return human-readable representation
   #
   # @example
   #   options = MyOptions.new(timeout: 10)
@@ -730,7 +683,7 @@ class Faraday::BaseOptions
   # Creates a deep copy and merges the given hash/instance into it.
   #
   # @param obj [Hash, #to_hash] the values to merge
-  # @return [BaseOptions] a new instance with merged values
+  # @return a new instance with merged values
   #
   # @example
   #   options = MyOptions.new(timeout: 10)
@@ -746,7 +699,7 @@ class Faraday::BaseOptions
   # {Utils.deep_merge}. Nested values of the receiver are replaced, not mutated.
   #
   # @param obj [Hash, #to_hash] the values to merge
-  # @return [BaseOptions] self
+  # @return self
   # @raise [NoMethodError] if a key is not a member
   #
   # @example
@@ -761,8 +714,8 @@ class Faraday::BaseOptions
   #
   # @deprecated Slated for removal in Faraday 3.0, use {#to_hash} instead.
   #   There is no runtime warning yet.
-  # @yield [key, value] optional, returns the pair to use, like +Hash#to_h+
-  # @return [Hash] a Hash with symbol keys
+  # @yield optional, returns the pair to use, like +Hash#to_h+
+  # @return a Hash with symbol keys
   def to_h: ?{ (::Symbol key, untyped value) -> untyped } -> Hash[untyped, untyped]
 
   # Convert to a hash.
@@ -770,7 +723,7 @@ class Faraday::BaseOptions
   # Members that are +nil+ are skipped, and nested {OptionsLike} values are
   # converted to hashes too.
   #
-  # @return [Hash] hash representation with symbol keys
+  # @return hash representation with symbol keys
   #
   # @example
   #   options = MyOptions.new(timeout: 10)
@@ -782,7 +735,7 @@ class Faraday::BaseOptions
   # Update this instance with values from another hash/instance.
   #
   # @param obj [Hash, #to_hash] the values to update with
-  # @return [BaseOptions] self
+  # @return self
   # @raise [NoMethodError] if a key is not a member
   #
   # @example
@@ -798,8 +751,6 @@ class Faraday::BaseOptions
   private def deep_copy_members: -> void
 
   # Yields each non-nil pair of +obj+ with a Symbol key.
-  #
-  # @yield [key, value]
   private def each_option: (untyped obj) { (::Symbol key, untyped value) -> void } -> void
 
   private def merge_value: (untyped current, untyped value) -> untyped
@@ -810,13 +761,13 @@ class Faraday::BaseOptions
   # each call like {.member_names}.
   #
   # @api private
-  # @return [Hash{Symbol => Class, Proc}] the frozen +COERCIONS+ Hash, shared with the class
+  # @return the frozen +COERCIONS+ Hash, shared with the class
   def self.coercions: -> Hash[::Symbol, untyped]
 
   # Create new instance from hash or existing instance.
   #
   # @param value [nil, Hash, OptionsLike, #to_hash] the value to convert
-  # @return [BaseOptions] a new instance, a deep copy if the value is
+  # @return a new instance, a deep copy if the value is
   #   already an instance of this class, so the caller's object is never shared
   # @raise [ArgumentError] if the value is not supported
   #
@@ -831,7 +782,6 @@ class Faraday::BaseOptions
   # {#deep_dup}.
   #
   # @api private
-  # @return [Array<Symbol>]
   def self.member_ivars: -> Array[::Symbol]
 
   # The member names of this class, in order: its +MEMBERS+ constant,
@@ -839,14 +789,13 @@ class Faraday::BaseOptions
   # used on hot paths without allocating.
   #
   # @api private
-  # @return [Array<Symbol>] the frozen +MEMBERS+ Array, shared with the class
+  # @return the frozen +MEMBERS+ Array, shared with the class
   def self.member_names: -> Array[::Symbol]
 
   # The writer of each member, e.g. +{ timeout: :timeout= }+. Built once
   # per class, because building the name on each write allocates a String.
   #
   # @api private
-  # @return [Hash{Symbol => Symbol}]
   def self.member_writers: -> Hash[::Symbol, ::Symbol]
 
   # The member names, like +members+ of the legacy {Options} Structs.
@@ -855,7 +804,7 @@ class Faraday::BaseOptions
   #
   # @deprecated Slated for removal in Faraday 3.0, use +MEMBERS+, or
   #   +method_defined?+ to check for a member. There is no runtime warning yet.
-  # @return [Array<Symbol>] a new Array, so the caller can change it
+  # @return a new Array, so the caller can change it
   def self.members: -> Array[::Symbol]
 end
 
@@ -890,10 +839,9 @@ class Faraday::Connection
 
   # Initializes a new Faraday::Connection.
   #
-  # @param url [URI, String, Hash, Faraday::ConnectionOptions, nil] URI or String
+  # @param url URI or String
   #           base URL to use as a prefix for all requests (optional). It can
   #           also be the options Hash.
-  # @param options [Hash, Faraday::ConnectionOptions, nil]
   # @option options [URI, String] :url ('http:/') URI or String base URL
   # @option options [Hash<String => String>] :params URI query unencoded
   #                 key/value pairs.
@@ -906,7 +854,7 @@ class Faraday::Connection
   # @option options [URI, String] :proxy[:uri]
   # @option options [String] :proxy[:user]
   # @option options [String] :proxy[:password]
-  # @yield [self] after all setup has been done
+  # @yield after all setup has been done
   def initialize: (
     ?(::Faraday::ConnectionOptions | ::String | ::URI::Generic | Hash[(::String | ::Symbol), untyped])? url,
     ?(::Faraday::ConnectionOptions | Hash[(::String | ::Symbol), untyped])? options
@@ -915,46 +863,37 @@ class Faraday::Connection
   # Sets the adapter of the stack, or returns it when called without arguments, see
   # {RackBuilder#adapter}.
   #
-  # @param klass [Module, String, Symbol, nil] the adapter class, its name, or a Symbol registered
+  # @param klass the adapter class, its name, or a Symbol registered
   #   with {Faraday::Adapter.register_middleware}. Without it, the current adapter is returned.
   # @param args [Array<Object>] the arguments for +klass.new+, after the app
   # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
   # @yield the configuration block for +klass.new+, whatever the adapter expects
-  # @return [RackBuilder::Handler, nil] the adapter, if there is one
+  # @return the adapter, if there is one
   def adapter: (
     ?(::String | ::Symbol | ::Module)? klass,
     *untyped args,
     **untyped kwargs
   ) ?{ (untyped arg0) -> untyped } -> ::Faraday::RackBuilder::Handler?
 
-  # @return [Faraday::App] the app of the stack, see {RackBuilder#app}
+  # @return the app of the stack, see {RackBuilder#app}
   def app: -> (::Faraday::App & ::Object)
 
   # Build an absolute URL based on url_prefix.
   #
-  # @param url [String, URI, nil]
-  # @param params [Faraday::Utils::ParamsHash, nil] A Faraday::Utils::ParamsHash to
+  # @param params A Faraday::Utils::ParamsHash to
   #               replace the query values
   #          of the resulting url (default: nil).
   # @param params_encoder [Object, nil] the encoder of the query, the one of
   #               the connection options by default.
-  #
-  # @return [URI]
   def build_exclusive_url: (?(::String | ::URI::Generic)? url, ?Faraday::Utils::ParamsHash? params, ?untyped params_encoder) -> ::URI::Generic
 
   # Creates and configures the request object.
   #
-  # @param method [Symbol]
-  #
-  # @yield [Faraday::Request] if block given
-  # @return [Faraday::Request]
+  # @yield if block given
   def build_request: (::Symbol method) ?{ (::Faraday::Request arg0) -> void } -> ::Faraday::Request
 
   # Takes a relative url for a request and combines it with the defaults
   # set on the connection instance.
-  #
-  # @param url [String, URI, nil]
-  # @param extra_params [Hash, nil]
   #
   # @example
   #   conn = Faraday::Connection.new { ... }
@@ -967,18 +906,14 @@ class Faraday::Connection
   #
   #   conn.build_url("nigiri", page: 2)
   #   # => https://httpbingo.org/api/nigiri?token=abc&page=2
-  #
-  # @return [URI]
   def build_url: (?(::String | ::URI::Generic)? url, ?Hash[(::String | ::Symbol), untyped]? extra_params) -> ::URI::Generic
 
-  # @return [Faraday::RackBuilder] Builder for this Connection.
+  # @return Builder for this Connection.
   def builder: -> ::Faraday::RackBuilder
 
   # Closes the underlying resources and/or connections. In the case of
   # persistent connections, this closes all currently open connections
   # but does not prevent new connections from being made.
-  #
-  # @return [void]
   def close: -> void
 
   # Sets the default parallel manager for this connection.
@@ -1001,16 +936,15 @@ class Faraday::Connection
 
   # Makes a DELETE HTTP request without a body.
   #
-  # @param url [String, URI, nil] The optional String base URL to use as a prefix for
+  # @param url The optional String base URL to use as a prefix for
   #            all requests.
-  # @param params [Hash, nil] Hash of URI query unencoded key/value pairs.
-  # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
+  # @param params Hash of URI query unencoded key/value pairs.
+  # @param headers unencoded HTTP header key/value pairs.
   #
   # @example
   #   conn.delete '/items/1'
   #
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def delete: (
     ?(::String | ::URI::Generic)? url,
     ?Hash[(::String | ::Symbol), untyped]? params,
@@ -1019,18 +953,17 @@ class Faraday::Connection
 
   # Creates a duplicate of this Faraday::Connection.
   #
-  # @return [Faraday::Connection] a connection of the same class as this one
+  # @return a connection of the same class as this one
   def dup: -> self
 
-  # @return [String, nil]
   def find_default_proxy: -> ::String?
 
   # Makes a GET HTTP request without a body.
   #
-  # @param url [String, URI, nil] The optional String base URL to use as a prefix for
+  # @param url The optional String base URL to use as a prefix for
   #            all requests.
-  # @param params [Hash, nil] Hash of URI query unencoded key/value pairs.
-  # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
+  # @param params Hash of URI query unencoded key/value pairs.
+  # @param headers unencoded HTTP header key/value pairs.
   #
   # @example
   #   conn.get '/items', { page: 1 }, :accept => 'application/json'
@@ -1042,8 +975,7 @@ class Faraday::Connection
   #     req.body = JSON.generate(query: {...})
   #   end
   #
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def get: (
     ?(::String | ::URI::Generic)? url,
     ?Hash[(::String | ::Symbol), untyped]? params,
@@ -1052,34 +984,32 @@ class Faraday::Connection
 
   # Makes a HEAD HTTP request without a body.
   #
-  # @param url [String, URI, nil] The optional String base URL to use as a prefix for
+  # @param url The optional String base URL to use as a prefix for
   #            all requests.
-  # @param params [Hash, nil] Hash of URI query unencoded key/value pairs.
-  # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
+  # @param params Hash of URI query unencoded key/value pairs.
+  # @param headers unencoded HTTP header key/value pairs.
   #
   # @example
   #   conn.head '/items/1'
   #
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def head: (
     ?(::String | ::URI::Generic)? url,
     ?Hash[(::String | ::Symbol), untyped]? params,
     ?Hash[(::String | ::Symbol), untyped]? headers
   ) ?{ (::Faraday::Request arg0) -> void } -> ::Faraday::Response
 
-  # @return [Faraday::Utils::Headers] unencoded HTTP header key/value pairs.
+  # @return unencoded HTTP header key/value pairs.
   def headers: -> Faraday::Utils::Headers
 
   # Sets the Hash of unencoded HTTP header key/value pairs.
-  # @param hash [Hash]
   def headers=: (Hash[(::String | ::Symbol), untyped] hash) -> void
 
-  # @return [String, nil] the host of {#url_prefix}, which is always a URI: +nil+ when
+  # @return the host of {#url_prefix}, which is always a URI: +nil+ when
   #   that URI has no host (+Faraday.new+ without a URL has none)
   def host: -> ::String?
 
-  # @param host [String, nil] the new host of {#url_prefix}
+  # @param host the new host of {#url_prefix}
   def host=: (::String? host) -> void
 
   # Sets up the parallel manager to make a set of requests.
@@ -1088,20 +1018,14 @@ class Faraday::Connection
   #                Adapter uses.
   #
   # @yield a block to execute multiple requests.
-  # @return [void]
   def in_parallel: (?untyped manager) { -> void } -> void
 
   # Determine if this Faraday::Connection is currently making parallel
   # requests, i.e. if it is called inside an {#in_parallel} block.
   # Use {#support_parallel?} to check if the adapter can make parallel
   # requests at all.
-  #
-  # @return [Boolean]
   def in_parallel?: -> bool
 
-  # @param url [String, URI, nil]
-  # @param options [Faraday::ConnectionOptions]
-  # @return [void]
   def initialize_proxy: ((::String | ::URI::Generic)? url, ::Faraday::ConnectionOptions options) -> void
 
   # @overload options()
@@ -1125,57 +1049,51 @@ class Faraday::Connection
   #   runs requests in parallel.
   def parallel_manager: -> untyped
 
-  # @return [Faraday::Utils::ParamsHash] URI query unencoded key/value pairs.
+  # @return URI query unencoded key/value pairs.
   def params: -> Faraday::Utils::ParamsHash
 
   # Sets the Hash of URI query unencoded key/value pairs.
-  # @param hash [Hash]
   def params=: (Hash[(::String | ::Symbol), untyped] hash) -> void
 
   # Makes a PATCH HTTP request with a body.
   #
-  # @param url [String, URI, nil] The optional String base URL to use as a prefix for
+  # @param url The optional String base URL to use as a prefix for
   #            all requests.
   # @param body [Object, nil] body for the request, a String or anything a
   #            request middleware can encode (such as a Hash).
-  # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
+  # @param headers unencoded HTTP header key/value pairs.
   #
   # @example
   #   conn.patch '/products/123', data, content_type: 'application/json'
   #
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def patch: (
     ?(::String | ::URI::Generic)? url,
     ?untyped body,
     ?Hash[(::String | ::Symbol), untyped]? headers
   ) ?{ (::Faraday::Request arg0) -> void } -> ::Faraday::Response
 
-  # @return [String] the path of {#url_prefix}
+  # @return the path of {#url_prefix}
   def path_prefix: -> ::String
 
   # Sets the path prefix and ensures that it always has a leading
   # slash.
-  #
-  # @param value [String, nil]
-  #
-  # @return [void]
   def path_prefix=: (::String? value) -> void
 
-  # @return [Integer, nil] the port of {#url_prefix}, which is always a URI: +nil+ when
+  # @return the port of {#url_prefix}, which is always a URI: +nil+ when
   #   that URI has no port (a relative URL has none)
   def port: -> ::Integer?
 
-  # @param port [Integer, String, nil] the new port of {#url_prefix}
+  # @param port the new port of {#url_prefix}
   def port=: ((::Integer | ::String)? port) -> void
 
   # Makes a POST HTTP request with a body.
   #
-  # @param url [String, URI, nil] The optional String base URL to use as a prefix for
+  # @param url The optional String base URL to use as a prefix for
   #            all requests.
   # @param body [Object, nil] body for the request, a String or anything a
   #            request middleware can encode (such as a Hash).
-  # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
+  # @param headers unencoded HTTP header key/value pairs.
   #
   # @example
   #   conn.post '/items', data, content_type: 'application/json'
@@ -1187,39 +1105,35 @@ class Faraday::Connection
   #     req.body = JSON.generate(user: 'kimchy', ...)
   #   end
   #
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def post: (
     ?(::String | ::URI::Generic)? url,
     ?untyped body,
     ?Hash[(::String | ::Symbol), untyped]? headers
   ) ?{ (::Faraday::Request arg0) -> void } -> ::Faraday::Response
 
-  # @return [Faraday::ProxyOptions, nil] proxy options.
+  # @return proxy options.
   def proxy: -> ::Faraday::ProxyOptions?
 
   # Sets the Hash proxy options.
   #
-  # @param new_value [String, URI, Hash, Faraday::ProxyOptions, nil] the proxy
+  # @param new_value the proxy
   #   URL, or its options. +nil+ disables the proxy, including the one from
   #   the environment.
   def proxy=: ((::Faraday::ProxyOptions | ::String | ::URI::Generic | Hash[(::String | ::Symbol), untyped])? new_value) -> void
 
-  # @param url [String, URI, nil]
-  # @return [Faraday::ProxyOptions, nil]
   def proxy_for_request: ((::String | ::URI::Generic)? url) -> ::Faraday::ProxyOptions?
 
-  # @param url [String, URI, nil]
-  # @return [Faraday::ProxyOptions, nil] the proxy of the environment for the url
+  # @return the proxy of the environment for the url
   def proxy_from_env: ((::String | ::URI::Generic)? url) -> ::Faraday::ProxyOptions?
 
   # Makes a PUT HTTP request with a body.
   #
-  # @param url [String, URI, nil] The optional String base URL to use as a prefix for
+  # @param url The optional String base URL to use as a prefix for
   #            all requests.
   # @param body [Object, nil] body for the request, a String or anything a
   #            request middleware can encode (such as a Hash).
-  # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
+  # @param headers unencoded HTTP header key/value pairs.
   #
   # @example
   #   conn.put '/products/123', data, content_type: 'application/json'
@@ -1231,8 +1145,7 @@ class Faraday::Connection
   #     req.headers['X-GitHub-Api-Version'] = '2022-11-28'
   #   end
   #
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def put: (
     ?(::String | ::URI::Generic)? url,
     ?untyped body,
@@ -1241,7 +1154,7 @@ class Faraday::Connection
 
   # Adds a request middleware to the stack, see {RackBuilder#request}.
   #
-  # @param key [Symbol] a Symbol registered with {Faraday::Request.register_middleware}
+  # @param key a Symbol registered with {Faraday::Request.register_middleware}
   # @param args [Array<Object>] the arguments for the middleware class, after the app
   # @param kwargs [Hash{Symbol => Object}] the keyword arguments for the middleware class
   # @yield the block for the middleware class, whatever it expects
@@ -1249,7 +1162,7 @@ class Faraday::Connection
 
   # Adds a response middleware to the stack, see {RackBuilder#response}.
   #
-  # @param key [Symbol] a Symbol registered with {Faraday::Response.register_middleware}
+  # @param key a Symbol registered with {Faraday::Response.register_middleware}
   # @param args [Array<Object>] the arguments for the middleware class, after the app
   # @param kwargs [Hash{Symbol => Object}] the keyword arguments for the middleware class
   # @yield the block for the middleware class, whatever it expects
@@ -1257,14 +1170,13 @@ class Faraday::Connection
 
   # Builds and runs the Faraday::Request.
   #
-  # @param method [Symbol] HTTP method.
-  # @param url [String, URI, nil] String or URI to access.
+  # @param method HTTP method.
+  # @param url String or URI to access.
   # @param body [Object, nil] The request body that will eventually be converted to
   #             a string; middlewares can be used to support more complex types.
-  # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
+  # @param headers unencoded HTTP header key/value pairs.
   #
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def run_request: (
     ::Symbol method,
     (::String | ::URI::Generic)? url,
@@ -1272,19 +1184,16 @@ class Faraday::Connection
     Hash[(::String | ::Symbol), untyped]? headers
   ) ?{ (::Faraday::Request arg0) -> void } -> ::Faraday::Response
 
-  # @return [String, nil] the scheme of {#url_prefix}, which is always a URI: +nil+ when
+  # @return the scheme of {#url_prefix}, which is always a URI: +nil+ when
   #   that URI has no scheme (a relative URL has none)
   def scheme: -> ::String?
 
-  # @param scheme [String, nil] the new scheme of {#url_prefix}
+  # @param scheme the new scheme of {#url_prefix}
   def scheme=: (::String? scheme) -> void
 
-  # @param user [String]
-  # @param password [String]
-  # @return [void]
   def set_basic_auth: (::String user, ::String password) -> void
 
-  # @return [Faraday::SSLOptions] SSL options.
+  # @return SSL options.
   def ssl: -> ::Faraday::SSLOptions
 
   # Determine if an adapter can make parallel requests.
@@ -1292,28 +1201,27 @@ class Faraday::Connection
   # @param adapter [Class, nil] the adapter class to check. Defaults to the
   #                adapter of this Faraday::Connection.
   #
-  # @return [Boolean, nil] +nil+ when the adapter's +supports_parallel?+ is +nil+
+  # @return +nil+ when the adapter's +supports_parallel?+ is +nil+
   def support_parallel?: (?untyped adapter) -> bool?
 
   # Makes a TRACE HTTP request without a body.
   #
-  # @param url [String, URI, nil] The optional String base URL to use as a prefix for
+  # @param url The optional String base URL to use as a prefix for
   #            all requests.
-  # @param params [Hash, nil] Hash of URI query unencoded key/value pairs.
-  # @param headers [Hash, nil] unencoded HTTP header key/value pairs.
+  # @param params Hash of URI query unencoded key/value pairs.
+  # @param headers unencoded HTTP header key/value pairs.
   #
   # @example
   #   conn.trace '/items/1'
   #
-  # @yield [Faraday::Request] for further request customizations
-  # @return [Faraday::Response]
+  # @yield for further request customizations
   def trace: (
     ?(::String | ::URI::Generic)? url,
     ?Hash[(::String | ::Symbol), untyped]? params,
     ?Hash[(::String | ::Symbol), untyped]? headers
   ) ?{ (::Faraday::Request arg0) -> void } -> ::Faraday::Response
 
-  # @return [URI] a URI with the prefix used for all requests from this
+  # @return a URI with the prefix used for all requests from this
   #   Connection. This includes a default host name, scheme, port, and path.
   def url_prefix: -> ::URI::Generic
 
@@ -1321,7 +1229,6 @@ class Faraday::Connection
   # components in this connection. These components serve as defaults for
   # requests made by this connection.
   #
-  # @param url [String, URI]
   # @param encoder [Object]
   #
   # @example
@@ -1336,7 +1243,7 @@ class Faraday::Connection
 
   # Adds a middleware to the stack, see {RackBuilder#use}.
   #
-  # @param klass [Module, Symbol] the middleware class, or a Symbol registered
+  # @param klass the middleware class, or a Symbol registered
   #   with {Faraday::Middleware.register_middleware}
   # @param args [Array<Object>] the arguments for +klass.new+, after the app
   # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
@@ -1345,11 +1252,9 @@ class Faraday::Connection
 
   # Yields username and password extracted from a URI if they both exist.
   #
-  # @param uri [URI]
-  # @yield [username, password] any username and password
-  # @yieldparam username [String] any username from URI
-  # @yieldparam password [String] any password from URI
-  # @return [void]
+  # @yield any username and password
+  # @yieldparam username any username from URI
+  # @yieldparam password any password from URI
   # @api private
   def with_uri_credentials: (::URI::Generic uri) { (::String arg0, ::String arg1) -> void } -> void
 end
@@ -1383,23 +1288,23 @@ class Faraday::ConnectionOptions < ::Faraday::BaseOptions
   #   {RackBuilder} or an instance of a custom class
   def builder=: (untyped builder) -> untyped
 
-  # @return [Class] the class used to build the middleware stack.
+  # @return the class used to build the middleware stack.
   #   {RackBuilder} is assigned when none is set.
   def builder_class: -> ::Class
 
-  # @return [Class] the class used to build the middleware stack.
+  # @return the class used to build the middleware stack.
   #   {RackBuilder} is assigned when none is set.
   def builder_class=: (::Class? builder_class) -> ::Class?
 
-  # @return [Hash, nil] default headers for the connection
+  # @return default headers for the connection
   def headers: -> Hash[untyped, untyped]?
 
-  # @return [Hash, nil] default headers for the connection
+  # @return default headers for the connection
   def headers=: (Hash[untyped, untyped]? headers) -> Hash[untyped, untyped]?
 
   # Builds a new middleware stack with {#builder_class}.
   #
-  # @param block [Proc, nil] the block passed to the builder
+  # @param block the block passed to the builder
   # @return [Object] a {RackBuilder}, or an instance of a custom {#builder_class}
   def new_builder: (::Proc? block) -> untyped
 
@@ -1409,41 +1314,41 @@ class Faraday::ConnectionOptions < ::Faraday::BaseOptions
   # @return [Object, nil] manager used when the connection runs in parallel mode
   def parallel_manager=: (untyped parallel_manager) -> untyped
 
-  # @return [Hash, nil] default query parameters for the connection
+  # @return default query parameters for the connection
   def params: -> Hash[untyped, untyped]?
 
-  # @return [Hash, nil] default query parameters for the connection
+  # @return default query parameters for the connection
   def params=: (Hash[untyped, untyped]? params) -> Hash[untyped, untyped]?
 
-  # @return [ProxyOptions, nil] proxy options for the connection. {.from},
+  # @return proxy options for the connection. {.from},
   #   {#update} and {#merge} coerce the value to {ProxyOptions}, the +proxy=+
   #   writer does not.
   def proxy: -> ::Faraday::ProxyOptions?
 
-  # @param value [ProxyOptions, String, URI::Generic, Hash, nil] anything that
+  # @param value anything that
   #   {ProxyOptions.from} accepts, which is what {Connection} calls on it
   def proxy=: ((::Faraday::ProxyOptions | ::String | ::URI::Generic | Hash[untyped, untyped])? value) -> void
 
-  # @return [RequestOptions] default request options for the connection.
+  # @return default request options for the connection.
   #   A new instance is assigned when none is set.
   def request: -> ::Faraday::RequestOptions
 
-  # @return [RequestOptions] default request options for the connection.
+  # @return default request options for the connection.
   #   A new instance is assigned when none is set.
   def request=: (::Faraday::RequestOptions? request) -> ::Faraday::RequestOptions?
 
-  # @return [SSLOptions] SSL options for the connection.
+  # @return SSL options for the connection.
   #   A new instance is assigned when none is set.
   def ssl: -> ::Faraday::SSLOptions
 
-  # @return [SSLOptions] SSL options for the connection.
+  # @return SSL options for the connection.
   #   A new instance is assigned when none is set.
   def ssl=: (::Faraday::SSLOptions? ssl) -> ::Faraday::SSLOptions?
 
-  # @return [String, URI::Generic, nil] the base URL for the connection
+  # @return the base URL for the connection
   def url: -> (::String | ::URI::Generic)?
 
-  # @return [String, URI::Generic, nil] the base URL for the connection
+  # @return the base URL for the connection
   def url=: ((::String | ::URI::Generic)? url) -> (::String | ::URI::Generic)?
 
   # Skips +false+ for the coerced members, see the class documentation.
@@ -1455,9 +1360,7 @@ Faraday::ConnectionOptions::MEMBERS: Array[untyped]
 
 # Sub-module for decoding query-string into parameters.
 module Faraday::DecodeMethods : ::Kernel
-  # @param query [nil, String]
-  #
-  # @return [Hash, nil] the decoded params, nil if +query+ is nil
+  # @return the decoded params, nil if +query+ is nil
   #
   # @raise [TypeError] if the nesting is incorrect
   def decode: (::String? query) -> Hash[::String, untyped]?
@@ -1494,7 +1397,7 @@ Faraday::DecodeMethods::SUBKEYS_REGEX: Regexp
 module Faraday::EncodeMethods : ::Kernel
   # @param params [nil, Array, #to_hash] parameters to be encoded
   #
-  # @return [String, nil] the encoded params, nil if +params+ is nil
+  # @return the encoded params, nil if +params+ is nil
   #
   # @raise [TypeError] if params can not be converted to a Hash
   def encode: (untyped params) -> ::String?
@@ -1547,13 +1450,11 @@ class Faraday::Env < ::Faraday::BaseOptions
   # Sets the body to the empty string.
   def clear_body: -> void
 
-  # @return [Symbol] +:response_body+ if the response has a status,
+  # @return +:response_body+ if the response has a status,
   #   +:request_body+ otherwise
   def current_body: -> ::Symbol
 
   # The values of the keys that are not members, set with {#[]=}.
-  #
-  # @return [Hash]
   def custom_members: -> Hash[untyped, untyped]
 
   # Unsets a member or removes a custom member.
@@ -1568,7 +1469,7 @@ class Faraday::Env < ::Faraday::BaseOptions
   #   env.dig(:response_headers, 'Content-Type')
   def dig: (untyped key, *untyped keys) -> untyped
 
-  # @return [String] the set members and the custom members, like the
+  # @return the set members and the custom members, like the
   #   legacy Struct
   def inspect: -> ::String
 
@@ -1576,21 +1477,21 @@ class Faraday::Env < ::Faraday::BaseOptions
   # deep-merged, other values are replaced, like the legacy Struct did.
   #
   # @param obj [Hash, #to_hash] the values to merge
-  # @return [Env] self
+  # @return self
   def merge!: (untyped obj) -> self
 
-  # @return [Symbol] HTTP method (+:get+, +:post+). Set by the connection, +nil+
+  # @return HTTP method (+:get+, +:post+). Set by the connection, +nil+
   #   on an Env that was built by hand.
   def method: -> ::Symbol
 
-  # @param value [Symbol] HTTP method
+  # @param value HTTP method
   def method=: (::Symbol value) -> void
 
-  # @return [Boolean] true if there's no body yet, and the method is in the
+  # @return true if there's no body yet, and the method is in the
   #   set of {MethodsWithBodies}.
   def needs_body?: -> bool
 
-  # @return [Boolean] true if there is a parallel_manager
+  # @return true if there is a parallel_manager
   def parallel?: -> bool
 
   # @return [Object, nil] set if the connection is in parallel mode
@@ -1599,30 +1500,30 @@ class Faraday::Env < ::Faraday::BaseOptions
   # @return [Object, nil] set if the connection is in parallel mode
   def parallel_manager=: (untyped parallel_manager) -> untyped
 
-  # @return [Hash, nil] the request params
+  # @return the request params
   def params: -> Hash[untyped, untyped]?
 
-  # @return [Hash, nil] the request params
+  # @return the request params
   def params=: (Hash[untyped, untyped]? params) -> Hash[untyped, untyped]?
 
-  # @return [Faraday::ParamsEncoder, nil] the params encoder of the request options
+  # @return the params encoder of the request options
   def params_encoder: -> (::Faraday::ParamsEncoder & ::Object)?
 
-  # @return [Boolean] true if the status isn't in the set of
+  # @return true if the status isn't in the set of
   #   {StatusesWithoutBody}, or if there is no status yet.
   def parse_body?: -> bool
 
-  # @return [String, nil] the reason phrase of the response status
+  # @return the reason phrase of the response status
   def reason_phrase: -> ::String?
 
-  # @return [String, nil] the reason phrase of the response status
+  # @return the reason phrase of the response status
   def reason_phrase=: (::String? reason_phrase) -> ::String?
 
-  # @return [RequestOptions] options for configuring the request. Set by the
+  # @return options for configuring the request. Set by the
   #   connection, +nil+ on an Env that was built by hand.
   def request: -> ::Faraday::RequestOptions
 
-  # @param value [RequestOptions] options for configuring the request
+  # @param value options for configuring the request
   def request=: (::Faraday::RequestOptions value) -> void
 
   # @return [Object] the request body: a String, a Hash that middleware
@@ -1635,17 +1536,17 @@ class Faraday::Env < ::Faraday::BaseOptions
   #   or the adapter understands (an IO, a multipart body, ...)
   def request_body=: (untyped request_body) -> untyped
 
-  # @return [Utils::Headers] HTTP headers to be sent to the server. Set by the
+  # @return HTTP headers to be sent to the server. Set by the
   #   connection, +nil+ on an Env that was built by hand.
   def request_headers: -> Faraday::Utils::Headers
 
-  # @param value [Hash] usually a {Utils::Headers}, a plain Hash is stored as it is
+  # @param value usually a {Utils::Headers}, a plain Hash is stored as it is
   def request_headers=: (Hash[untyped, untyped] value) -> void
 
-  # @return [Response, nil] the response, once the adapter has made one
+  # @return the response, once the adapter has made one
   def response: -> ::Faraday::Response?
 
-  # @return [Response, nil] the response, once the adapter has made one
+  # @return the response, once the adapter has made one
   def response=: (::Faraday::Response? response) -> ::Faraday::Response?
 
   # @return [Object, nil] the response body, a String until a middleware parses it
@@ -1654,25 +1555,25 @@ class Faraday::Env < ::Faraday::BaseOptions
   # @return [Object, nil] the response body, a String until a middleware parses it
   def response_body=: (untyped response_body) -> untyped
 
-  # @return [Utils::Headers, nil] HTTP headers from the server, once the
+  # @return HTTP headers from the server, once the
   #   adapter has made the response
   def response_headers: -> Faraday::Utils::Headers?
 
-  # @param value [Hash, nil] usually a {Utils::Headers}, a plain Hash is stored as it is
+  # @param value usually a {Utils::Headers}, a plain Hash is stored as it is
   def response_headers=: (Hash[untyped, untyped]? value) -> void
 
-  # @return [SSLOptions] options for configuring SSL requests. Set by the
+  # @return options for configuring SSL requests. Set by the
   #   connection, +nil+ on an Env that was built by hand.
   def ssl: -> ::Faraday::SSLOptions
 
-  # @param value [SSLOptions] options for configuring SSL requests
+  # @param value options for configuring SSL requests
   def ssl=: (::Faraday::SSLOptions value) -> void
 
-  # @return [Integer, nil] HTTP response status code, once the adapter has
+  # @return HTTP response status code, once the adapter has
   #   made the response
   def status: -> ::Integer?
 
-  # @return [Integer, nil] HTTP response status code, once the adapter has
+  # @return HTTP response status code, once the adapter has
   #   made the response
   def status=: (::Integer? status) -> ::Integer?
 
@@ -1683,25 +1584,24 @@ class Faraday::Env < ::Faraday::BaseOptions
   # @return [Object] the value of the block
   def stream_response: { (untyped arg0) -> untyped } -> untyped
 
-  # @return [Boolean] true if the request options have an +on_data+ callback
+  # @return true if the request options have an +on_data+ callback
   def stream_response?: -> bool
 
-  # @return [Boolean] true if status is in the set of {SuccessfulStatuses}.
+  # @return true if status is in the set of {SuccessfulStatuses}.
   def success?: -> bool
 
   # Members only, nested options objects stay objects, like the legacy
   # Struct. Custom members are not included.
   #
-  # @return [Hash]
   # @override
   # @override
   def to_hash: -> Hash[::Symbol, untyped]
 
-  # @return [URI::Generic] URI instance for the current request. Set by the
+  # @return URI instance for the current request. Set by the
   #   connection, +nil+ on an Env that was built by hand.
   def url: -> ::URI::Generic
 
-  # @param value [URI::Generic] URI instance for the current request
+  # @param value URI instance for the current request
   def url=: (::URI::Generic value) -> void
 
   # Copies the custom members too, see {BaseOptions#deep_dup}.
@@ -1722,10 +1622,7 @@ class Faraday::Env < ::Faraday::BaseOptions
   # Builds the Env of a request. The request options, the request headers
   # and the SSL options of the connection are used as they are, not copied.
   #
-  # @param request [Request]
-  # @param url [URI] the full URL of the request
-  # @param connection [Connection]
-  # @return [Env]
+  # @param url the full URL of the request
   # @api private
   def self.for_request: (::Faraday::Request request, ::URI::Generic url, ::Faraday::Connection connection) -> instance
 
@@ -1736,7 +1633,6 @@ class Faraday::Env < ::Faraday::BaseOptions
   # bodies and the URL, are shared with the original.
   #
   # @param value [nil, Hash, Env] the values of the new Env
-  # @return [Env]
   def self.from: (untyped value) -> instance
 end
 
@@ -1759,7 +1655,7 @@ Faraday::Env::SuccessfulStatuses: Range[untyped]
 # Faraday error base class.
 class Faraday::Error < ::StandardError
   # @param exc [Exception, Hash, Faraday::Env, #to_s, nil] the exception to wrap, a response, or a message
-  # @param response [Hash, Faraday::Response, Faraday::Env, nil] the response, if +exc+ is not one
+  # @param response the response, if +exc+ is not one
   def initialize: (?::Object? exc, ?(::Faraday::Env | ::Faraday::Response | Hash[::Symbol, untyped])? response) -> void
 
   def backtrace: -> Array[::String]?
@@ -1779,11 +1675,11 @@ class Faraday::Error < ::StandardError
   #   middleware made of it (a String, a parsed Hash or Array, ...), so it is untyped.
   def response_body: -> untyped
 
-  # @return [Hash, nil] the HTTP headers of the response, if there is one. The keys are
+  # @return the HTTP headers of the response, if there is one. The keys are
   #   usually Strings, but the Hash of a response can have any.
   def response_headers: -> Hash[untyped, untyped]?
 
-  # @return [Integer, nil] the HTTP status of the response, if there is one
+  # @return the HTTP status of the response, if there is one
   def response_status: -> ::Integer?
 
   # The exception this error wraps, if it was built from one.
@@ -1843,14 +1739,14 @@ module Faraday::FlatParamsEncoder
 
   # Decode converts the given URI querystring into a hash.
   #
-  # @param query [String, nil] query arguments to parse.
+  # @param query query arguments to parse.
   #
   # @example
   #
   #   decode('a=one&a=two&a=three&b=true&c=C')
   #   # => {"a"=>["one", "two", "three"], "b"=>"true", "c"=>"C"}
   #
-  # @return [Hash, nil] parsed keys and value strings from the querystring,
+  # @return parsed keys and value strings from the querystring,
   #   nil if +query+ is nil
   def self.decode: (::String? query) -> Hash[::String, untyped]?
 
@@ -1864,22 +1760,22 @@ module Faraday::FlatParamsEncoder
   #   encode({a: %w[one two three], b: true, c: "C"})
   #   # => 'a=one&a=two&a=three&b=true&c=C'
   #
-  # @return [String, nil] the URI querystring (without the leading '?'),
+  # @return the URI querystring (without the leading '?'),
   #   nil if +params+ is nil
   #
   # @raise [TypeError] if params can not be converted to a Hash
   def self.encode: (untyped params) -> ::String?
 
-  # @return [String] +str+ escaped by {Faraday::Utils.escape}
+  # @return +str+ escaped by {Faraday::Utils.escape}
   def self.escape: (::Object str) -> ::String
 
-  # @return [Boolean, nil] whether the params are sorted by name when encoded
+  # @return whether the params are sorted by name when encoded
   def self.sort_params: -> bool?
 
-  # @return [Boolean, nil] whether the params are sorted by name when encoded
+  # @return whether the params are sorted by name when encoded
   def self.sort_params=: (bool? sort_params) -> bool?
 
-  # @return [String] +str+ unescaped by {Faraday::Utils.unescape}
+  # @return +str+ unescaped by {Faraday::Utils.unescape}
   def self.unescape: (::Object str) -> ::String
 end
 
@@ -1899,7 +1795,7 @@ class Faraday::Logging::Formatter
   extend ::Forwardable
 
   # @param logger [#debug, #info, #warn, #error, #fatal] the logger, usually a +::Logger+
-  # @param options [Hash] +:headers+ and +:bodies+ (a boolean, or a Hash with the
+  # @param options +:headers+ and +:bodies+ (a boolean, or a Hash with the
   #   keys +:request+ and +:response+), +:errors+ (a boolean) and +:log_level+
   #   (+:debug+, +:info+, +:warn+, +:error+ or +:fatal+)
   def initialize: (logger: untyped, options: Hash[::Symbol, untyped]) -> void
@@ -1908,23 +1804,20 @@ class Faraday::Logging::Formatter
 
   def error: (*untyped args, **untyped kwargs) ?{ (*untyped, **untyped) -> untyped } -> untyped
 
-  # @param exc [Exception]
   def exception: (::Exception exc) -> void
 
   def fatal: (*untyped args, **untyped kwargs) ?{ (*untyped, **untyped) -> untyped } -> untyped
 
   # Replaces what matches +filter_word+ in the logged URLs, headers, bodies and errors.
   #
-  # @param filter_word [String, Regexp] the pattern to replace
-  # @param filter_replacement [String, Hash] the replacement, as in +String#gsub+
+  # @param filter_word the pattern to replace
+  # @param filter_replacement the replacement, as in +String#gsub+
   def filter: ((::Regexp | ::String) filter_word, (::String | Hash[untyped, untyped]) filter_replacement) -> void
 
   def info: (*untyped args, **untyped kwargs) ?{ (*untyped, **untyped) -> untyped } -> untyped
 
-  # @param env [Faraday::Env]
   def request: (::Faraday::Env env) -> void
 
-  # @param env [Faraday::Env]
   def response: (::Faraday::Env env) -> void
 
   def warn: (*untyped args, **untyped kwargs) ?{ (*untyped, **untyped) -> untyped } -> untyped
@@ -1960,7 +1853,7 @@ class Faraday::Middleware
   extend ::Faraday::MiddlewareRegistry
 
   # @param app [#call, nil] the next application in the stack
-  # @param options [Hash] options, usually with Symbol keys, merged over the +DEFAULT_OPTIONS+ of
+  # @param options options, usually with Symbol keys, merged over the +DEFAULT_OPTIONS+ of
   #   the class. It cannot be +nil+.
   def initialize: (?untyped app, ?Hash[untyped, untyped] options) -> void
 
@@ -1968,16 +1861,14 @@ class Faraday::Middleware
   #
   # The signature says {App}, so that +app.call(env)+ is checked. At runtime it is
   # whatever the middleware was built with, which only has to respond to +call+.
-  #
-  # @return [Faraday::App]
   def app: -> (::Faraday::App & ::Object)
 
   # Runs the request through the +on_request+ hook, the next application and the
   # +on_complete+ hook, and the +on_error+ hook if that raises. Each hook is
   # optional: it is only called when the subclass defines it.
   #
-  # @param env [Faraday::Env] the environment of the request
-  # @return [Faraday::Response] the response of the next application
+  # @param env the environment of the request
+  # @return the response of the next application
   def call: (::Faraday::Env env) -> ::Faraday::Response
 
   # Closes the next application, or warns when it cannot be closed.
@@ -2024,7 +1915,7 @@ Faraday::Middleware::LOCK: Thread::Mutex
 module Faraday::MiddlewareRegistry : ::Module
   # Lookup middleware class with a registered Symbol shortcut.
   #
-  # @param key [Symbol] key for the registered middleware.
+  # @param key key for the registered middleware.
   # @return [Object] the middleware class, or whatever was registered, which has to respond to
   #   +new+ to be used. It is untyped, because Sorbet only knows that a class is a +Module+,
   #   which has no +new+ (+lookup_middleware(:net_http).new+ is a normal call).
@@ -2048,7 +1939,6 @@ module Faraday::MiddlewareRegistry : ::Module
   #   to a middleware class, to its constant name or to a Proc that returns the class. The
   #   signature leaves them untyped, because Sorbet rejects a typed Hash splatted into typed
   #   keywords (+register_middleware(**mappings)+).
-  # @return [void]
   #
   # @example Lookup by a constant
   #
@@ -2063,14 +1953,12 @@ module Faraday::MiddlewareRegistry : ::Module
   # The registered middleware, by key. A value is a middleware class, or the
   # name of one (a Symbol or String constant name) or a Proc that returns
   # one, which {#lookup_middleware} resolves on first use.
-  #
-  # @return [Hash{Symbol => Module, Symbol, String, Proc}]
   def registered_middleware: -> Hash[::Symbol, (::Proc | ::String | ::Symbol | ::Module)]
 
   # Unregister a previously registered middleware class.
   #
-  # @param key [Symbol] key for the registered middleware.
-  # @return [Module, Symbol, String, Proc, nil] what was registered under +key+, if anything
+  # @param key key for the registered middleware.
+  # @return what was registered under +key+, if anything
   def unregister_middleware: (::Symbol key) -> (::Proc | ::String | ::Symbol | ::Module)?
 
   # The result is untyped because +const_get+ and a Proc can return any object.
@@ -2092,7 +1980,7 @@ module Faraday::NestedParamsEncoder
 
   def self.array_indices=: (bool? array_indices) -> bool?
 
-  # @return [String] +str+ escaped by {Faraday::Utils.escape}
+  # @return +str+ escaped by {Faraday::Utils.escape}
   def self.escape: (::Object str) -> ::String
 
   def self.param_depth_limit: -> ::Integer?
@@ -2103,7 +1991,7 @@ module Faraday::NestedParamsEncoder
 
   def self.sort_params=: (bool? sort_params) -> bool?
 
-  # @return [String] +str+ unescaped by {Faraday::Utils.unescape}
+  # @return +str+ unescaped by {Faraday::Utils.unescape}
   def self.unescape: (::Object str) -> ::String
 end
 
@@ -2131,7 +2019,7 @@ class Faraday::Options < ::Struct[untyped]
   def delete: (untyped key) -> untyped
 
   # Public
-  # @yield [key, value] each member and its value
+  # @yield each member and its value
   def each: ?{ (::Symbol key, untyped value) -> void } -> untyped
 
   # Public
@@ -2144,7 +2032,7 @@ class Faraday::Options < ::Struct[untyped]
   def empty?: -> bool
 
   # Public
-  # @yield [key] the default value, if the member is not set and no default is given
+  # @yield the default value, if the member is not set and no default is given
   def fetch: ((::String | ::Symbol) key, *untyped args) ?{ ((::String | ::Symbol) key) -> untyped } -> untyped
 
   # Public
@@ -2200,7 +2088,7 @@ class Faraday::Options < ::Struct[untyped]
   # @deprecated Slated for removal in Faraday 3.0. Faraday's own options
   #   classes no longer use it: subclass {BaseOptions} and write the reader,
   #   like {ConnectionOptions#ssl}. There is no runtime warning.
-  # @param key [Symbol, String] the member
+  # @param key the member
   # @yield the default value, evaluated on the instance
   def self.memoized: ((::String | ::Symbol) key) ?{ -> untyped } -> untyped
 
@@ -2240,14 +2128,14 @@ module Faraday::OptionsLike
   # A copy of the options that shares no nested object with the original.
   #
   # @abstract
-  # @return [OptionsLike] the copy
+  # @return the copy
   # @abstract
   def deep_dup: -> self
 
   # The values of the options as a Hash.
   #
   # @abstract
-  # @return [Hash{Symbol => Object}] the values, with nested options
+  # @return the values, with nested options
   #   converted to hashes
   # @abstract
   def to_hash: -> Hash[::Symbol, untyped]
@@ -2266,12 +2154,12 @@ end
 # Both methods only forward to +super+, so they never take the place of an
 # implementation.
 module Faraday::ParamsEncoder
-  # @param query [String, nil] the query string
-  # @return [Hash{String => Object}, nil] the parameters
+  # @param query the query string
+  # @return the parameters
   def decode: (::String? query) -> Hash[::String, untyped]?
 
   # @param params [Hash, Array, nil] the parameters
-  # @return [String, nil] the query string
+  # @return the query string
   def encode: (untyped params) -> ::String?
 end
 
@@ -2296,10 +2184,10 @@ class Faraday::ProxyOptions < ::Faraday::BaseOptions
   include ::Faraday::StructCompat
   extend ::Forwardable
 
-  # @return [String, nil] the host of the {#uri}, +nil+ when it has none or there is no uri
+  # @return the host of the {#uri}, +nil+ when it has none or there is no uri
   def host: -> ::String?
 
-  # @param host [String, nil] the new host of the {#uri}
+  # @param host the new host of the {#uri}
   # @raise [NoMethodError] when there is no uri
   def host=: (::String? host) -> void
 
@@ -2307,32 +2195,32 @@ class Faraday::ProxyOptions < ::Faraday::BaseOptions
 
   def password=: (::String? password) -> ::String?
 
-  # @return [String, nil] the path of the {#uri}, +nil+ when it has none or there is no uri
+  # @return the path of the {#uri}, +nil+ when it has none or there is no uri
   def path: -> ::String?
 
-  # @param path [String, nil] the new path of the {#uri}
+  # @param path the new path of the {#uri}
   # @raise [NoMethodError] when there is no uri
   def path=: (::String? path) -> void
 
-  # @return [Integer, nil] the port of the {#uri}, +nil+ when it has none or there is no uri
+  # @return the port of the {#uri}, +nil+ when it has none or there is no uri
   def port: -> ::Integer?
 
-  # @param port [Integer, String, nil] the new port of the {#uri}
+  # @param port the new port of the {#uri}
   # @raise [NoMethodError] when there is no uri
   def port=: ((::Integer | ::String)? port) -> void
 
-  # @return [String, nil] the scheme of the {#uri}, +nil+ when it has none or there is no uri
+  # @return the scheme of the {#uri}, +nil+ when it has none or there is no uri
   def scheme: -> ::String?
 
-  # @param scheme [String, nil] the new scheme of the {#uri}
+  # @param scheme the new scheme of the {#uri}
   # @raise [NoMethodError] when there is no uri
   def scheme=: (::String? scheme) -> void
 
-  # @return [URI::Generic, nil] the proxy server URI. {.from}, {#update} and {#merge}
+  # @return the proxy server URI. {.from}, {#update} and {#merge}
   #   coerce a String to a URI, the +uri=+ writer does not.
   def uri: -> ::URI::Generic?
 
-  # @return [URI::Generic, nil] the proxy server URI. {.from}, {#update} and {#merge}
+  # @return the proxy server URI. {.from}, {#update} and {#merge}
   #   coerce a String to a URI, the +uri=+ writer does not.
   def uri=: (::URI::Generic? uri) -> ::URI::Generic?
 
@@ -2357,7 +2245,6 @@ class Faraday::ProxyOptions < ::Faraday::BaseOptions
   # Create new instance from a URL, URI, hash or existing instance.
   #
   # @param value [nil, String, URI, Hash, OptionsLike] the value to convert
-  # @return [ProxyOptions]
   def self.from: (untyped value) -> instance
 end
 
@@ -2375,23 +2262,23 @@ Faraday::ProxyOptions::MEMBERS: Array[untyped]
 #     builder.adapter  :net_http     # Faraday::Adapter::NetHttp
 #   end
 class Faraday::RackBuilder
-  # @yield [builder] to configure the stack, instead of the default one
+  # @yield to configure the stack, instead of the default one
   def initialize: ?{ (::Faraday::RackBuilder builder) -> void } -> void
 
   def ==: (::Object other) -> bool
 
-  # @param idx [Integer] the position of the handler
-  # @return [Handler, nil] the handler at +idx+, if there is one
+  # @param idx the position of the handler
+  # @return the handler at +idx+, if there is one
   def []: (::Integer idx) -> ::Faraday::RackBuilder::Handler?
 
   # Sets the adapter of the stack, or returns it when called without arguments.
   #
-  # @param klass [Module, String, Symbol, nil] the adapter class, its name, or a Symbol registered
+  # @param klass the adapter class, its name, or a Symbol registered
   #   with {Faraday::Adapter.register_middleware}. Without it, the current adapter is returned.
   # @param args [Array<Object>] the arguments for +klass.new+, after the app
   # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
   # @yield the configuration block for +klass.new+, whatever the adapter expects
-  # @return [Handler, nil] the adapter, if there is one
+  # @return the adapter, if there is one
   # @raise [StackLocked] if the stack is locked
   def adapter: (
     ?(::Module | ::String | ::Symbol)? klass,
@@ -2406,11 +2293,9 @@ class Faraday::RackBuilder
   # to the middleware stack.
   #
   # Returns an object that responds to `call` and returns a Response.
-  #
-  # @return [Faraday::App]
   def app: -> (::Faraday::App & ::Object)
 
-  # @yield [builder] to configure the stack, instead of the default one
+  # @yield to configure the stack, instead of the default one
   def build: ?{ (::Faraday::RackBuilder builder) -> void } -> void
 
   # ENV Keys
@@ -2433,17 +2318,12 @@ class Faraday::RackBuilder
 
   # Processes a Request into a Response by passing it through this Builder's
   # middleware stack.
-  #
-  # @param connection [Faraday::Connection]
-  # @param request [Faraday::Request]
-  #
-  # @return [Faraday::Response]
   def build_response: (::Faraday::Connection connection, ::Faraday::Request request) -> ::Faraday::Response
 
   # Removes a middleware from the stack.
   #
-  # @param handler [Handler, Module, String, Symbol] the handler, or its class or name
-  # @return [Handler, nil] the removed handler, if there was one
+  # @param handler the handler, or its class or name
+  # @return the removed handler, if there was one
   # @raise [StackLocked] if the stack is locked
   def delete: ((::Faraday::RackBuilder::Handler | ::Module | ::String | ::Symbol) handler) -> ::Faraday::RackBuilder::Handler?
 
@@ -2514,7 +2394,7 @@ class Faraday::RackBuilder
     **untyped kwargs
   ) ?{ (untyped arg0) -> untyped } -> untyped
 
-  # @return [Faraday::App] the application
+  # @return the application
   def to_app: -> (::Faraday::App & ::Object)
 
   # Adds a middleware at the end of the stack, before the adapter. The arguments after
@@ -2558,7 +2438,7 @@ end
 # borrowed from ActiveSupport::Dependencies::Reference &
 # ActionDispatch::MiddlewareStack::Middleware
 class Faraday::RackBuilder::Handler
-  # @param klass [Module, String] the middleware class, or its name, which {#klass} resolves
+  # @param klass the middleware class, or its name, which {#klass} resolves
   # @param args [Array<Object>] the arguments for +klass.new+, after the app
   # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
   # @yield the block for +klass.new+, whatever it expects
@@ -2572,7 +2452,7 @@ class Faraday::RackBuilder::Handler
   # Builds the middleware or the adapter.
   #
   # @param app [#call, nil] the next application in the stack
-  # @return [Faraday::App] the new middleware or adapter
+  # @return the new middleware or adapter
   def build: (?untyped app) -> (::Faraday::App & ::Object)
 
   def inspect: -> ::String
@@ -2581,7 +2461,7 @@ class Faraday::RackBuilder::Handler
   #   is a +Module+, which has no +new+, and the class is looked up by name.
   def klass: -> untyped
 
-  # @return [String] the name of the middleware class
+  # @return the name of the middleware class
   def name: -> ::String
 end
 
@@ -2615,12 +2495,7 @@ class Faraday::Request
 
   # All arguments are optional, like the positional arguments of a Struct.
   #
-  # @param http_method [Symbol, nil]
-  # @param path [URI, String, nil]
-  # @param params [Hash, nil]
-  # @param headers [Hash, nil]
   # @param body [Object, nil]
-  # @param options [RequestOptions, nil]
   def initialize: (
     ?::Symbol? http_method,
     ?(::String | ::URI::Generic)? path,
@@ -2635,16 +2510,15 @@ class Faraday::Request
   # classes.
   #
   # @param other [Object]
-  # @return [Boolean] true if +other+ is a Request with equal attributes
+  # @return true if +other+ is a Request with equal attributes
   def ==: (::Object other) -> bool
 
-  # @param key [String, Symbol] key to look up in headers
+  # @param key key to look up in headers
   # @return [Object, nil] value of the given header name
   def []: ((::String | ::Symbol) key) -> untyped
 
-  # @param key [String, Symbol] key of header to write
+  # @param key key of header to write
   # @param value [Object] value of header
-  # @return [void]
   def []=: ((::String | ::Symbol) key, untyped value) -> void
 
   # @return [Object, nil] body, usually a String. Request middleware (such as
@@ -2656,63 +2530,59 @@ class Faraday::Request
   def body=: (untyped body) -> untyped
 
   # @param other [Object]
-  # @return [Boolean] true if +other+ is a Request with +eql?+ attributes
+  # @return true if +other+ is a Request with +eql?+ attributes
   def eql?: (::Object other) -> bool
 
-  # @return [Integer] a hash code that matches {#eql?}
+  # @return a hash code that matches {#eql?}
   def hash: -> ::Integer
 
-  # @return [Faraday::Utils::Headers] headers
+  # @return headers
   def headers: -> Faraday::Utils::Headers
 
   # Replace request headers, preserving the existing hash type.
   #
-  # @param hash [Hash] new headers
-  # @return [void]
+  # @param hash new headers
   def headers=: (Hash[(::String | ::Symbol), untyped] hash) -> void
 
-  # @return [Symbol] the HTTP method of the Request (+nil+ on a Request built
+  # @return the HTTP method of the Request (+nil+ on a Request built
   #   by hand with +Request.new+, {Request.create} always sets it)
   def http_method: -> ::Symbol
 
-  # @return [Symbol] the HTTP method of the Request (+nil+ on a Request built
+  # @return the HTTP method of the Request (+nil+ on a Request built
   #   by hand with +Request.new+, {Request.create} always sets it)
   def http_method=: (::Symbol http_method) -> ::Symbol
 
   # Marshal serialization support.
   #
-  # @return [Hash] the hash ready to be serialized in Marshal.
+  # @return the hash ready to be serialized in Marshal.
   def marshal_dump: -> Hash[::Symbol, untyped]
 
   # Marshal serialization support.
   # Restores the instance variables according to the +serialised+.
-  # @param serialised [Hash] the serialised object.
-  # @return [void]
+  # @param serialised the serialised object.
   def marshal_load: (Hash[::Symbol, untyped] serialised) -> void
 
-  # @return [RequestOptions] options
+  # @return options
   def options: -> ::Faraday::RequestOptions
 
-  # @return [RequestOptions] options
+  # @return options
   def options=: (::Faraday::RequestOptions options) -> ::Faraday::RequestOptions
 
-  # @return [Faraday::Utils::ParamsHash] query parameters
+  # @return query parameters
   def params: -> Faraday::Utils::ParamsHash
 
   # Replace params, preserving the existing hash type.
   #
-  # @param hash [Hash] new params
-  # @return [void]
+  # @param hash new params
   def params=: (Hash[(::String | ::Symbol), untyped] hash) -> void
 
-  # @return [URI, String, nil] the path, +nil+ until {#url} sets it
+  # @return the path, +nil+ until {#url} sets it
   def path: -> (::String | ::URI::Generic)?
 
-  # @return [URI, String, nil] the path, +nil+ until {#url} sets it
+  # @return the path, +nil+ until {#url} sets it
   def path=: ((::String | ::URI::Generic)? path) -> (::String | ::URI::Generic)?
 
-  # @param connection [Connection]
-  # @return [Env] the Env for this Request
+  # @return the Env for this Request
   def to_env: (::Faraday::Connection connection) -> ::Faraday::Env
 
   # Every attribute and its value, +nil+ included, like +to_h+ of the Struct
@@ -2720,37 +2590,31 @@ class Faraday::Request
   # +to_hash+ to replace it.
   #
   # @yield [key, value] optional, returns the pair to use, like +Hash#to_h+
-  # @return [Hash] a Hash with symbol keys
+  # @return a Hash with symbol keys
   def to_h: ?{ (::Symbol arg0, untyped arg1) -> [untyped, untyped] } -> Hash[untyped, untyped]
 
   # Update path and params.
-  #
-  # @param path [URI, String]
-  # @param params [Hash, nil]
-  # @return [void]
   def url: ((::String | ::URI::Generic) path, ?Hash[(::String | ::Symbol), untyped]? params) -> void
 
-  # @return [Array] the value of each attribute, in the order of {MEMBERS}
+  # @return the value of each attribute, in the order of {MEMBERS}
   def attributes: -> Array[untyped]
 
-  # @param request_method [Symbol]
-  # @yield [request] for block customization, if block given
-  # @yieldparam request [Request]
-  # @return [Request]
+  # @yield for block customization, if block given
+  # @yieldparam request
   def self.create: (::Symbol request_method) ?{ (instance arg0) -> void } -> instance
 
   # The attribute names, like +members+ of the Struct that +Request+ used to be.
   #
   # @deprecated Slated for removal in Faraday 3.0, use +MEMBERS+ instead.
   #   There is no runtime warning yet.
-  # @return [Array<Symbol>] a new Array, so the caller can change it
+  # @return a new Array, so the caller can change it
   def self.members: -> Array[::Symbol]
 end
 
 # Request middleware for the Authorization HTTP header
 class Faraday::Request::Authorization < ::Faraday::Middleware
   # @param app [#call]
-  # @param type [String, Symbol] Type of Authorization
+  # @param type Type of Authorization
   # @param params [Array<String, Proc, #call>] parameters to build the Authorization header.
   #   If the type is `:basic`, then these can be a login and password pair.
   #   Otherwise, a single value is expected that will be appended after the type.
@@ -2758,13 +2622,10 @@ class Faraday::Request::Authorization < ::Faraday::Middleware
   #   it will be invoked on each request.
   def initialize: (untyped app, (::String | ::Symbol) type, *untyped params) -> void
 
-  # @param env [Faraday::Env]
   def on_request: (::Faraday::Env env) -> void
 
-  # @param type [String, Symbol]
-  # @param env [Faraday::Env]
   # @param params [Array]
-  # @return [String] a header value
+  # @return a header value
   private def header_from: ((::String | ::Symbol) type, ::Faraday::Env env, *untyped params) -> ::String
 end
 
@@ -2787,7 +2648,7 @@ class Faraday::Request::Instrumentation < ::Faraday::Middleware
   #       [url.host, http_method, url.request_uri, duration]
   #   end
   # @param app [#call]
-  # @param options [nil, Hash, Options] Options hash
+  # @param options Options hash
   # @option options [String] :name ('request.faraday')
   #   Name of the instrumenter
   # @option options [#instrument] :instrumenter (ActiveSupport::Notifications)
@@ -2795,7 +2656,6 @@ class Faraday::Request::Instrumentation < ::Faraday::Middleware
   #   `instrument(name, payload) { ... }`.
   def initialize: (untyped app, ?(::Faraday::Request::Instrumentation::Options | Hash[untyped, untyped])? options) -> void
 
-  # @param env [Faraday::Env]
   def call: (::Faraday::Env env) -> ::Faraday::Response
 end
 
@@ -2811,10 +2671,10 @@ class Faraday::Request::Instrumentation::Options < ::Faraday::BaseOptions
   # @return [#instrument] the instrumenter, +ActiveSupport::Notifications+ by default
   def instrumenter=: (untyped instrumenter) -> untyped
 
-  # @return [String] the name of the instrumentation, +request.faraday+ by default
+  # @return the name of the instrumentation, +request.faraday+ by default
   def name: -> ::String
 
-  # @return [String] the name of the instrumentation, +request.faraday+ by default
+  # @return the name of the instrumentation, +request.faraday+ by default
   def name=: (::String? name) -> ::String?
 end
 
@@ -2834,8 +2694,7 @@ class Faraday::Request::Json < ::Faraday::Middleware
 
   private def encode: (untyped data) -> untyped
 
-  # @param env [Faraday::Env]
-  # @yield [body] the body of the request, unless it is a String
+  # @yield the body of the request, unless it is a String
   private def match_content_type: (::Faraday::Env env) { (untyped body) -> void } -> void
 
   private def process_request?: (::Faraday::Env env) -> bool
@@ -2853,24 +2712,16 @@ Faraday::Request::MEMBERS: Array[untyped]
 class Faraday::Request::UrlEncoded < ::Faraday::Middleware
   # Encodes as "application/x-www-form-urlencoded" if not already encoded or
   # of another type.
-  #
-  # @param env [Faraday::Env]
   def call: (::Faraday::Env env) -> ::Faraday::Response
 
-  # @param env [Faraday::Env]
-  # @yield [request_body] Body of the request
+  # @yield Body of the request
   def match_content_type: (::Faraday::Env env) { (untyped request_body) -> void } -> void
 
-  # @param env [Faraday::Env]
-  #
-  # @return [Boolean, nil] True if the request has a body and its Content-Type is
+  # @return True if the request has a body and its Content-Type is
   #                   urlencoded or not set, +false+ if the Content-Type is another one,
   #                   +nil+ or +false+ if it has no body.
   def process_request?: (::Faraday::Env env) -> bool?
 
-  # @param env [Faraday::Env]
-  #
-  # @return [String]
   def request_type: (::Faraday::Env env) -> ::String
 
   def self.mime_type: -> ::String
@@ -2884,45 +2735,45 @@ Faraday::Request::UrlEncoded::CONTENT_TYPE: String
 class Faraday::RequestOptions < ::Faraday::BaseOptions
   include ::Faraday::StructCompat
 
-  # @return [Hash{Symbol => Object}, nil] the local host and port to bind the
+  # @return the local host and port to bind the
   #   connection to (+:host+ and +:port+)
   def bind: -> Hash[::Symbol, untyped]?
 
-  # @return [Hash{Symbol => Object}, nil] the local host and port to bind the
+  # @return the local host and port to bind the
   #   connection to (+:host+ and +:port+)
   def bind=: (Hash[::Symbol, untyped]? bind) -> Hash[::Symbol, untyped]?
 
-  # @return [String, nil] the boundary used for multipart request bodies
+  # @return the boundary used for multipart request bodies
   def boundary: -> ::String?
 
-  # @return [String, nil] the boundary used for multipart request bodies
+  # @return the boundary used for multipart request bodies
   def boundary=: (::String? boundary) -> ::String?
 
-  # @return [Hash, nil] free-form storage carried alongside the request
+  # @return free-form storage carried alongside the request
   def context: -> Hash[untyped, untyped]?
 
-  # @return [Hash, nil] free-form storage carried alongside the request
+  # @return free-form storage carried alongside the request
   def context=: (Hash[untyped, untyped]? context) -> Hash[untyped, untyped]?
 
-  # @return [Hash, nil] OAuth options used by the OAuth middleware
+  # @return OAuth options used by the OAuth middleware
   def oauth: -> Hash[untyped, untyped]?
 
-  # @return [Hash, nil] OAuth options used by the OAuth middleware
+  # @return OAuth options used by the OAuth middleware
   def oauth=: (Hash[untyped, untyped]? oauth) -> Hash[untyped, untyped]?
 
-  # @return [Proc, nil] callback invoked with each chunk when streaming the response
+  # @return callback invoked with each chunk when streaming the response
   def on_data: -> ::Proc?
 
-  # @return [Proc, nil] callback invoked with each chunk when streaming the response
+  # @return callback invoked with each chunk when streaming the response
   def on_data=: (::Proc? on_data) -> ::Proc?
 
-  # @return [Numeric, nil] time limit for just the connection phase (in seconds)
+  # @return time limit for just the connection phase (in seconds)
   def open_timeout: -> ::Numeric?
 
-  # @return [Numeric, nil] time limit for just the connection phase (in seconds)
+  # @return time limit for just the connection phase (in seconds)
   def open_timeout=: (::Numeric? open_timeout) -> ::Numeric?
 
-  # @return [Faraday::ParamsEncoder, nil] the params encoder used to serialize
+  # @return the params encoder used to serialize
   #   the request params (a class or module with +encode+ and +decode+)
   def params_encoder: -> (::Faraday::ParamsEncoder & ::Object)?
 
@@ -2933,38 +2784,38 @@ class Faraday::RequestOptions < ::Faraday::BaseOptions
   # @param value [#encode, #decode, nil]
   def params_encoder=: (untyped value) -> void
 
-  # @return [ProxyOptions, nil] proxy options for this request. {.from},
+  # @return proxy options for this request. {.from},
   #   {#update} and {#merge} coerce the value to {ProxyOptions} (+nil+ if it
   #   is falsy), the +proxy=+ writer does not.
   def proxy: -> ::Faraday::ProxyOptions?
 
-  # @return [ProxyOptions, nil] proxy options for this request. {.from},
+  # @return proxy options for this request. {.from},
   #   {#update} and {#merge} coerce the value to {ProxyOptions} (+nil+ if it
   #   is falsy), the +proxy=+ writer does not.
   def proxy=: (::Faraday::ProxyOptions? proxy) -> ::Faraday::ProxyOptions?
 
-  # @return [Numeric, nil] time limit for the first response byte received from
+  # @return time limit for the first response byte received from
   #   the server (in seconds)
   def read_timeout: -> ::Numeric?
 
-  # @return [Numeric, nil] time limit for the first response byte received from
+  # @return time limit for the first response byte received from
   #   the server (in seconds)
   def read_timeout=: (::Numeric? read_timeout) -> ::Numeric?
 
-  # @return [Boolean] true if +on_data+ is a Proc
+  # @return true if +on_data+ is a Proc
   def stream_response?: -> bool
 
-  # @return [Numeric, nil] time limit for the entire request (in seconds)
+  # @return time limit for the entire request (in seconds)
   def timeout: -> ::Numeric?
 
-  # @return [Numeric, nil] time limit for the entire request (in seconds)
+  # @return time limit for the entire request (in seconds)
   def timeout=: (::Numeric? timeout) -> ::Numeric?
 
-  # @return [Numeric, nil] time limit for the client to send the request to the
+  # @return time limit for the client to send the request to the
   #   server (in seconds)
   def write_timeout: -> ::Numeric?
 
-  # @return [Numeric, nil] time limit for the client to send the request to the
+  # @return time limit for the client to send the request to the
   #   server (in seconds)
   def write_timeout=: (::Numeric? write_timeout) -> ::Numeric?
 end
@@ -3010,7 +2861,7 @@ class Faraday::Response
   # The keys are Strings. {Utils::Headers} also finds a header by Symbol or
   # in another case (+headers[:content_type]+).
   #
-  # @return [Utils::Headers] the response headers, empty until the response
+  # @return the response headers, empty until the response
   #   is finished (+nil+ only on a finished Response whose Env was built by
   #   hand, as the adapters always set them; such an Env can also hold a
   #   plain Hash)
@@ -3037,11 +2888,11 @@ end
 # Parse response bodies as JSON.
 class Faraday::Response::Json < ::Faraday::Middleware
   # @param app [#call, nil]
-  # @param parser_options [Hash, nil] options for the parser, and +:decoder+ to
+  # @param parser_options options for the parser, and +:decoder+ to
   #   choose another one (a module that implements +load+, or a module and method name pair)
-  # @param content_type [String, Regexp, Array<String, Regexp>, nil] the content types to
+  # @param content_type the content types to
   #   parse, any content type when empty or +nil+
-  # @param preserve_raw [Boolean] keep the original body in +env[:raw_body]+
+  # @param preserve_raw keep the original body in +env[:raw_body]+
   def initialize: (
     ?untyped app,
     ?parser_options: Hash[::Symbol, untyped]?,
@@ -3049,7 +2900,6 @@ class Faraday::Response::Json < ::Faraday::Middleware
     ?preserve_raw: bool
   ) -> void
 
-  # @param env [Faraday::Env]
   def on_complete: (::Faraday::Env env) -> void
 
   private def parse: (untyped body) -> untyped
@@ -3071,18 +2921,15 @@ end
 class Faraday::Response::Logger < ::Faraday::Middleware
   # @param app [#call]
   # @param logger [#debug, #info, #warn, #error, #fatal, nil] the logger, +::Logger.new($stdout)+ by default
-  # @param options [Hash] options of the middleware and of the formatter, see {Logging::Formatter}
+  # @param options options of the middleware and of the formatter, see {Logging::Formatter}
   #   (+:formatter+ is the formatter class)
-  # @yield [formatter] to configure the formatter
+  # @yield to configure the formatter
   def initialize: (untyped app, ?untyped logger, ?Hash[::Symbol, untyped] options) ?{ (untyped formatter) -> void } -> void
 
-  # @param env [Faraday::Env]
   def call: (::Faraday::Env env) -> ::Faraday::Response
 
-  # @param env [Faraday::Env]
   def on_complete: (::Faraday::Env env) -> void
 
-  # @param exc [StandardError]
   def on_error: (::StandardError exc) -> void
 end
 
@@ -3092,15 +2939,12 @@ Faraday::Response::Logger::DEFAULT_OPTIONS: Hash[untyped, untyped]
 # RaiseError is a Faraday middleware that raises exceptions on common HTTP
 # client or server error responses.
 class Faraday::Response::RaiseError < ::Faraday::Middleware
-  # @param env [Faraday::Env]
   def on_complete: (::Faraday::Env env) -> void
 
-  # @param env [Faraday::Env]
   def on_request: (::Faraday::Env env) -> void
 
   # The query of the request URL, decoded with the params encoder of the request.
   #
-  # @param env [Faraday::Env]
   # @return [Object] what the params encoder returns, +nil+ if the URL has no query
   def query_params: (::Faraday::Env env) -> untyped
 
@@ -3112,9 +2956,6 @@ class Faraday::Response::RaiseError < ::Faraday::Middleware
   #
   # The `request` key is omitted when the middleware is explicitly
   # configured with the option `include_request: false`.
-  #
-  # @param env [Faraday::Env]
-  # @return [Hash{Symbol => Object}]
   def response_values: (::Faraday::Env env) -> Hash[::Symbol, untyped]
 end
 
@@ -3142,119 +2983,119 @@ end
 class Faraday::SSLOptions < ::Faraday::BaseOptions
   include ::Faraday::StructCompat
 
-  # @return [String, nil] CA file
+  # @return CA file
   def ca_file: -> ::String?
 
-  # @return [String, nil] CA file
+  # @return CA file
   def ca_file=: (::String? ca_file) -> ::String?
 
-  # @return [String, nil] CA path
+  # @return CA path
   def ca_path: -> ::String?
 
-  # @return [String, nil] CA path
+  # @return CA path
   def ca_path=: (::String? ca_path) -> ::String?
 
-  # @return [OpenSSL::X509::Store, nil] certificate store. It is not built lazily,
+  # @return certificate store. It is not built lazily,
   #   adapters create their own default one when it is not set.
   def cert_store: -> ::OpenSSL::X509::Store?
 
-  # @return [OpenSSL::X509::Store, nil] certificate store. It is not built lazily,
+  # @return certificate store. It is not built lazily,
   #   adapters create their own default one when it is not set.
   def cert_store=: (::OpenSSL::X509::Store? cert_store) -> ::OpenSSL::X509::Store?
 
-  # @return [String, OpenSSL::X509::Certificate, nil] certificate (Excon only)
+  # @return the certificate, for Excon only
   def certificate: -> (::OpenSSL::X509::Certificate | ::String)?
 
-  # @return [String, OpenSSL::X509::Certificate, nil] certificate (Excon only)
+  # @return the certificate, for Excon only
   def certificate=: ((::OpenSSL::X509::Certificate | ::String)? certificate) -> (::OpenSSL::X509::Certificate | ::String)?
 
-  # @return [String, Array<String>, nil] cipher list in OpenSSL format (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-ciphers-3D)
+  # @return cipher list in OpenSSL format (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-ciphers-3D)
   def ciphers: -> (::String | Array[::String])?
 
-  # @return [String, Array<String>, nil] cipher list in OpenSSL format (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-ciphers-3D)
+  # @return cipher list in OpenSSL format (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-ciphers-3D)
   def ciphers=: ((::String | Array[::String])? ciphers) -> (::String | Array[::String])?
 
-  # @return [String, OpenSSL::X509::Certificate, Array<String, OpenSSL::X509::Certificate>, nil]
+  # @return
   #   client certificate, or an Array of certificates (the first one is the
   #   client certificate, the rest are its chain, see the +net_http+ adapter)
   def client_cert: -> (::OpenSSL::X509::Certificate | ::String | Array[(::OpenSSL::X509::Certificate | ::String)])?
 
-  # @return [String, OpenSSL::X509::Certificate, Array<String, OpenSSL::X509::Certificate>, nil]
+  # @return
   #   client certificate, or an Array of certificates (the first one is the
   #   client certificate, the rest are its chain, see the +net_http+ adapter)
   def client_cert=: (
     (::OpenSSL::X509::Certificate | ::String | Array[(::OpenSSL::X509::Certificate | ::String)])? client_cert
   ) -> (::OpenSSL::X509::Certificate | ::String | Array[(::OpenSSL::X509::Certificate | ::String)])?
 
-  # @return [String, OpenSSL::PKey::PKey, nil] client key (an +OpenSSL::PKey::RSA+, +DSA+ or +EC+ key)
+  # @return client key (an +OpenSSL::PKey::RSA+, +DSA+ or +EC+ key)
   def client_key: -> (::OpenSSL::PKey::PKey | ::String)?
 
-  # @return [String, OpenSSL::PKey::PKey, nil] client key (an +OpenSSL::PKey::RSA+, +DSA+ or +EC+ key)
+  # @return client key (an +OpenSSL::PKey::RSA+, +DSA+ or +EC+ key)
   def client_key=: ((::OpenSSL::PKey::PKey | ::String)? client_key) -> (::OpenSSL::PKey::PKey | ::String)?
 
-  # @return [Boolean] true if should not verify
+  # @return true if should not verify
   def disable?: -> bool
 
-  # @return [String, nil] Server hostname used for SNI (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLSocket.html#method-i-hostname-3D)
+  # @return Server hostname used for SNI (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLSocket.html#method-i-hostname-3D)
   def hostname: -> ::String?
 
-  # @return [String, nil] Server hostname used for SNI (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLSocket.html#method-i-hostname-3D)
+  # @return Server hostname used for SNI (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLSocket.html#method-i-hostname-3D)
   def hostname=: (::String? hostname) -> ::String?
 
-  # @return [Integer, String, Symbol, nil] maximum SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-max_version-3D)
+  # @return maximum SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-max_version-3D)
   def max_version: -> (::Integer | ::String | ::Symbol)?
 
-  # @return [Integer, String, Symbol, nil] maximum SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-max_version-3D)
+  # @return maximum SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-max_version-3D)
   def max_version=: ((::Integer | ::String | ::Symbol)? max_version) -> (::Integer | ::String | ::Symbol)?
 
-  # @return [Integer, String, Symbol, nil] minimum SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-min_version-3D)
+  # @return minimum SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-min_version-3D)
   def min_version: -> (::Integer | ::String | ::Symbol)?
 
-  # @return [Integer, String, Symbol, nil] minimum SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-min_version-3D)
+  # @return minimum SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-min_version-3D)
   def min_version=: ((::Integer | ::String | ::Symbol)? min_version) -> (::Integer | ::String | ::Symbol)?
 
-  # @return [String, OpenSSL::PKey::PKey, nil] private key (Excon only)
+  # @return private key (Excon only)
   def private_key: -> (::OpenSSL::PKey::PKey | ::String)?
 
-  # @return [String, OpenSSL::PKey::PKey, nil] private key (Excon only)
+  # @return private key (Excon only)
   def private_key=: ((::OpenSSL::PKey::PKey | ::String)? private_key) -> (::OpenSSL::PKey::PKey | ::String)?
 
-  # @return [Boolean, nil] whether to verify SSL certificates or not
+  # @return whether to verify SSL certificates or not
   def verify: -> bool?
 
-  # @return [Boolean, nil] whether to verify SSL certificates or not
+  # @return whether to verify SSL certificates or not
   def verify=: (bool? verify) -> bool?
 
-  # @return [Boolean] true if should verify
+  # @return true if should verify
   def verify?: -> bool
 
-  # @return [Integer, nil] maximum depth for the certificate chain verification
+  # @return maximum depth for the certificate chain verification
   def verify_depth: -> ::Integer?
 
-  # @return [Integer, nil] maximum depth for the certificate chain verification
+  # @return maximum depth for the certificate chain verification
   def verify_depth=: (::Integer? verify_depth) -> ::Integer?
 
-  # @return [Boolean, nil] whether to enable hostname verification on server certificates
+  # @return whether to enable hostname verification on server certificates
   #   during the handshake or not (see https://github.com/ruby/openssl/pull/60)
   def verify_hostname: -> bool?
 
-  # @return [Boolean, nil] whether to enable hostname verification on server certificates
+  # @return whether to enable hostname verification on server certificates
   #   during the handshake or not (see https://github.com/ruby/openssl/pull/60)
   def verify_hostname=: (bool? verify_hostname) -> bool?
 
-  # @return [Boolean] true if should verify_hostname
+  # @return true if should verify_hostname
   def verify_hostname?: -> bool
 
-  # @return [Integer, nil] Any +OpenSSL::SSL::+ constant (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL.html)
+  # @return Any +OpenSSL::SSL::+ constant (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL.html)
   def verify_mode: -> ::Integer?
 
-  # @return [Integer, nil] Any +OpenSSL::SSL::+ constant (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL.html)
+  # @return Any +OpenSSL::SSL::+ constant (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL.html)
   def verify_mode=: (::Integer? verify_mode) -> ::Integer?
 
-  # @return [Integer, String, Symbol, nil] SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-ssl_version-3D)
+  # @return SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-ssl_version-3D)
   def version: -> (::Integer | ::String | ::Symbol)?
 
-  # @return [Integer, String, Symbol, nil] SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-ssl_version-3D)
+  # @return SSL version (see https://ruby-doc.org/stdlib-2.5.1/libdoc/openssl/rdoc/OpenSSL/SSL/SSLContext.html#method-i-ssl_version-3D)
   def version=: ((::Integer | ::String | ::Symbol)? version) -> (::Integer | ::String | ::Symbol)?
 end
 
@@ -3280,7 +3121,7 @@ end
 #
 # @api private
 module Faraday::StructCompat : ::Faraday::BaseOptions
-  # @param key [Symbol, String] a member
+  # @param key a member
   # @return [Object] the value of the member
   # @raise [NameError] if +key+ is not a member
   def []: ((::String | ::Symbol) key) -> untyped
@@ -3290,7 +3131,7 @@ module Faraday::StructCompat : ::Faraday::BaseOptions
   # does (e.g. a +proxy+ Hash or String becomes {ProxyOptions}), but +nil+ is
   # assigned instead of skipped, like the legacy Struct.
   #
-  # @param key [Symbol, String] a member
+  # @param key a member
   # @param value [Object] the new value
   # @raise [NameError] if +key+ is not a member
   def []=: ((::String | ::Symbol) key, untyped value) -> void
@@ -3298,15 +3139,15 @@ module Faraday::StructCompat : ::Faraday::BaseOptions
   # Returns the value of a member. A member that is not set (+nil+) is set to
   # the default, or to the block value, and that value is returned.
   #
-  # @param key [Symbol, String] a member
+  # @param key a member
   # @param args [Array] the optional default value
-  # @yield [key] the default value, if the member is not set and +args+ is empty
+  # @yield the default value, if the member is not set and +args+ is empty
   # @return [Object] the value of the member
   # @raise [KeyError] if the member is not set and there is no default
   def fetch: ((::String | ::Symbol) key, *untyped args) ?{ ((::String | ::Symbol) key) -> untyped } -> untyped
 
   # @param key [Symbol] any key, e.g. +ssl.key?(:client_cert_passwd)+
-  # @return [Boolean] true if +key+ is a member and it is set
+  # @return true if +key+ is a member and it is set
   def key?: (untyped key) -> bool
 
   private def member_for: ((::String | ::Symbol) key) -> ::Symbol
@@ -3346,11 +3187,11 @@ module Faraday::Utils : ::Kernel
   def basic_header_from: (::Object login, ::Object pass) -> ::String
 
   # @param params [nil, Array, #to_hash] parameters to be encoded
-  # @return [String, nil] the query string, nil if +params+ is nil
+  # @return the query string, nil if +params+ is nil
   def build_nested_query: (untyped params) -> ::String?
 
   # @param params [nil, Array, #to_hash] parameters to be encoded
-  # @return [String, nil] the query string, nil if +params+ is nil
+  # @return the query string, nil if +params+ is nil
   def build_query: (untyped params) -> ::String?
 
   # Deep duplication of values
@@ -3378,7 +3219,7 @@ module Faraday::Utils : ::Kernel
   # @return [Hash, Options, BaseOptions] +target+
   def deep_merge!: (untyped target, untyped hash) -> untyped
 
-  # @return [Faraday::ParamsEncoder] the encoder used when a request does not set its own
+  # @return the encoder used when a request does not set its own
   def default_params_encoder: -> (::Faraday::ParamsEncoder & ::Object)
 
   def default_space_encoding: -> ::String
@@ -3393,14 +3234,14 @@ module Faraday::Utils : ::Kernel
   # the path with the query string sorted.
   def normalize_path: (untyped url) -> ::String
 
-  # @param query [String, nil] the query string to parse
-  # @return [Hash, nil] the parsed params, nil if +query+ is nil
+  # @param query the query string to parse
+  # @return the parsed params, nil if +query+ is nil
   def parse_nested_query: (::String? query) -> Hash[::String, untyped]?
 
   # Adapted from Rack
   #
-  # @param query [String, nil] the query string to parse
-  # @return [Hash, nil] the parsed params, nil if +query+ is nil
+  # @param query the query string to parse
+  # @return the parsed params, nil if +query+ is nil
   def parse_query: (::String? query) -> Hash[::String, untyped]?
 
   def sort_query_params: (::String query) -> ::String
@@ -3459,7 +3300,7 @@ class Faraday::Utils::Headers < ::Hash[String, untyped]
   # +:content_type+, are normalized the same way as when they are set.
   #
   # @param other [Hash] the headers to compare with
-  # @return [Boolean] true if both hold the same header names, ignoring
+  # @return true if both hold the same header names, ignoring
   #   case, with equal values
   def equivalent?: (untyped other) -> bool
 
@@ -3601,8 +3442,6 @@ class Faraday::Utils::ParamsHash < ::Hash[String, untyped]
   private def convert_key: (::Object key) -> ::String
 
   # Builds a ParamsHash like Hash.[], converting the keys to strings.
-  #
-  # @return [ParamsHash]
   def self.[]: (*untyped args) -> instance
 end
 
