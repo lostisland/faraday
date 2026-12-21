@@ -14,7 +14,7 @@ module Faraday
     # A falsy proxy means no proxy, like the legacy +[]=+ did.
     COERCIONS = { proxy: ->(value) { value ? ProxyOptions.from(value) : nil } }.freeze #: Hash[Symbol, untyped]
 
-    # @return [Faraday::ParamsEncoder, nil] the params encoder used to serialize
+    # @return the params encoder used to serialize
     #   the request params (a class or module with +encode+ and +decode+)
     #: (ParamsEncoder & Object)?
     attr_reader :params_encoder
@@ -29,52 +29,52 @@ module Faraday
       @params_encoder = value #: untyped
     end
 
-    # @return [ProxyOptions, nil] proxy options for this request. {.from},
+    # @return proxy options for this request. {.from},
     #   {#update} and {#merge} coerce the value to {ProxyOptions} (+nil+ if it
     #   is falsy), the +proxy=+ writer does not.
     #: ProxyOptions?
     attr_accessor :proxy
 
-    # @return [Hash{Symbol => Object}, nil] the local host and port to bind the
+    # @return the local host and port to bind the
     #   connection to (+:host+ and +:port+)
     #: Hash[Symbol, untyped]?
     attr_accessor :bind
 
-    # @return [Numeric, nil] time limit for the entire request (in seconds)
+    # @return time limit for the entire request (in seconds)
     #: Numeric?
     attr_accessor :timeout
 
-    # @return [Numeric, nil] time limit for just the connection phase (in seconds)
+    # @return time limit for just the connection phase (in seconds)
     #: Numeric?
     attr_accessor :open_timeout
 
-    # @return [Numeric, nil] time limit for the first response byte received from
+    # @return time limit for the first response byte received from
     #   the server (in seconds)
     #: Numeric?
     attr_accessor :read_timeout
 
-    # @return [Numeric, nil] time limit for the client to send the request to the
+    # @return time limit for the client to send the request to the
     #   server (in seconds)
     #: Numeric?
     attr_accessor :write_timeout
 
-    # @return [String, nil] the boundary used for multipart request bodies
+    # @return the boundary used for multipart request bodies
     #: String?
     attr_accessor :boundary
 
-    # @return [Hash, nil] OAuth options used by the OAuth middleware
+    # @return OAuth options used by the OAuth middleware
     #: Hash[untyped, untyped]?
     attr_accessor :oauth
 
-    # @return [Hash, nil] free-form storage carried alongside the request
+    # @return free-form storage carried alongside the request
     #: Hash[untyped, untyped]?
     attr_accessor :context
 
-    # @return [Proc, nil] callback invoked with each chunk when streaming the response
+    # @return callback invoked with each chunk when streaming the response
     #: Proc?
     attr_accessor :on_data
 
-    # @return [Boolean] true if +on_data+ is a Proc
+    # @return true if +on_data+ is a Proc
     #: -> bool
     def stream_response?
       on_data.is_a?(Proc)

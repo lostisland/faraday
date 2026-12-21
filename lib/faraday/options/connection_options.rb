@@ -23,7 +23,7 @@ module Faraday
       ssl: SSLOptions
     }.freeze #: Hash[Symbol, untyped]
 
-    # @return [ProxyOptions, nil] proxy options for the connection. {.from},
+    # @return proxy options for the connection. {.from},
     #   {#update} and {#merge} coerce the value to {ProxyOptions}, the +proxy=+
     #   writer does not.
     #: ProxyOptions?
@@ -33,7 +33,7 @@ module Faraday
     # variable of an +attr_reader+ and an +attr_writer+ the same type, and the
     # writer takes more than the reader returns.
 
-    # @param value [ProxyOptions, String, URI::Generic, Hash, nil] anything that
+    # @param value anything that
     #   {ProxyOptions.from} accepts, which is what {Connection} calls on it
     #: ((ProxyOptions | String | URI::Generic | Hash[untyped, untyped])? value) -> void
     def proxy=(value) # rubocop:disable Style/TrivialAccessors
@@ -41,24 +41,24 @@ module Faraday
       @proxy = value #: untyped
     end
 
-    # @return [Object, nil] the middleware stack builder for the connection, a
+    # @return the middleware stack builder for the connection, a
     #   {RackBuilder} or an instance of a custom class
     #: untyped
     attr_accessor :builder
 
-    # @return [String, URI::Generic, nil] the base URL for the connection
+    # @return the base URL for the connection
     #: (String | URI::Generic)?
     attr_accessor :url
 
-    # @return [Object, nil] manager used when the connection runs in parallel mode
+    # @return manager used when the connection runs in parallel mode
     #: untyped
     attr_accessor :parallel_manager
 
-    # @return [Hash, nil] default query parameters for the connection
+    # @return default query parameters for the connection
     #: Hash[untyped, untyped]?
     attr_accessor :params
 
-    # @return [Hash, nil] default headers for the connection
+    # @return default headers for the connection
     #: Hash[untyped, untyped]?
     attr_accessor :headers
 
@@ -71,21 +71,21 @@ module Faraday
     #: Class[untyped]?
     attr_writer :builder_class
 
-    # @return [RequestOptions] default request options for the connection.
+    # @return default request options for the connection.
     #   A new instance is assigned when none is set.
     #: -> RequestOptions
     def request
       @request ||= RequestOptions.new
     end
 
-    # @return [SSLOptions] SSL options for the connection.
+    # @return SSL options for the connection.
     #   A new instance is assigned when none is set.
     #: -> SSLOptions
     def ssl
       @ssl ||= SSLOptions.new
     end
 
-    # @return [Class] the class used to build the middleware stack.
+    # @return the class used to build the middleware stack.
     #   {RackBuilder} is assigned when none is set.
     #: -> Class[untyped]
     def builder_class
@@ -94,8 +94,8 @@ module Faraday
 
     # Builds a new middleware stack with {#builder_class}.
     #
-    # @param block [Proc, nil] the block passed to the builder
-    # @return [Object] a {RackBuilder}, or an instance of a custom {#builder_class}
+    # @param block the block passed to the builder
+    # @return the new stack, a {RackBuilder} or an instance of a custom {#builder_class}
     #: (Proc? block) -> untyped
     def new_builder(block)
       builder_class.new(&block) # steep:ignore BlockTypeMismatch

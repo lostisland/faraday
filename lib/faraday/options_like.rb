@@ -28,7 +28,7 @@ module Faraday
     # The values of the options as a Hash.
     #
     # @abstract
-    # @return [Hash{Symbol => Object}] the values, with nested options
+    # @return the values, with nested options
     #   converted to hashes
     #: -> Hash[Symbol, untyped]
     def to_hash = super
@@ -36,7 +36,7 @@ module Faraday
     # A copy of the options that shares no nested object with the original.
     #
     # @abstract
-    # @return [OptionsLike] the copy
+    # @return the copy
     #: -> self
     def deep_dup = super
   end

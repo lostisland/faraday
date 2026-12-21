@@ -11,13 +11,13 @@ module Faraday
       # Not used by Faraday any more: kept for code that reopens this module and calls +def_delegator+.
       extend Forwardable
 
-      # @return [String] +str+ escaped by {Faraday::Utils.escape}
+      # @return +str+ escaped by {Faraday::Utils.escape}
       #: (Object str) -> String
       def escape(str)
         Faraday::Utils.escape(str)
       end
 
-      # @return [String] +str+ unescaped by {Faraday::Utils.unescape}
+      # @return +str+ unescaped by {Faraday::Utils.unescape}
       #: (Object str) -> String
       def unescape(str)
         Faraday::Utils.unescape(str)
@@ -34,7 +34,7 @@ module Faraday
     #   encode({a: %w[one two three], b: true, c: "C"})
     #   # => 'a=one&a=two&a=three&b=true&c=C'
     #
-    # @return [String, nil] the URI querystring (without the leading '?'),
+    # @return the URI querystring (without the leading '?'),
     #   nil if +params+ is nil
     #
     # @raise [TypeError] if params can not be converted to a Hash
@@ -82,14 +82,14 @@ module Faraday
 
     # Decode converts the given URI querystring into a hash.
     #
-    # @param query [String, nil] query arguments to parse.
+    # @param query query arguments to parse.
     #
     # @example
     #
     #   decode('a=one&a=two&a=three&b=true&c=C')
     #   # => {"a"=>["one", "two", "three"], "b"=>"true", "c"=>"C"}
     #
-    # @return [Hash, nil] parsed keys and value strings from the querystring,
+    # @return parsed keys and value strings from the querystring,
     #   nil if +query+ is nil
     #: (String? query) -> Hash[String, untyped]?
     def self.decode(query)
@@ -118,7 +118,7 @@ module Faraday
     end
 
     class << self
-      # @return [Boolean, nil] whether the params are sorted by name when encoded
+      # @return whether the params are sorted by name when encoded
       #: bool?
       attr_accessor :sort_params
     end

@@ -19,8 +19,8 @@ module Faraday
   # @api private
   # @requires_ancestor: Faraday::BaseOptions
   module StructCompat
-    # @param key [Symbol, String] a member
-    # @return [Object] the value of the member
+    # @param key a member
+    # @return the value of the member
     # @raise [NameError] if +key+ is not a member
     #: (Symbol | String key) -> untyped
     def [](key)
@@ -32,8 +32,8 @@ module Faraday
     # does (e.g. a +proxy+ Hash or String becomes {ProxyOptions}), but +nil+ is
     # assigned instead of skipped, like the legacy Struct.
     #
-    # @param key [Symbol, String] a member
-    # @param value [Object] the new value
+    # @param key a member
+    # @param value the new value
     # @raise [NameError] if +key+ is not a member
     #: (Symbol | String key, untyped value) -> void
     def []=(key, value)
@@ -44,10 +44,10 @@ module Faraday
     # Returns the value of a member. A member that is not set (+nil+) is set to
     # the default, or to the block value, and that value is returned.
     #
-    # @param key [Symbol, String] a member
-    # @param args [Array] the optional default value
-    # @yield [key] the default value, if the member is not set and +args+ is empty
-    # @return [Object] the value of the member
+    # @param key a member
+    # @param args the optional default value
+    # @yield the default value, if the member is not set and +args+ is empty
+    # @return the value of the member
     # @raise [KeyError] if the member is not set and there is no default
     #: (Symbol | String key, *untyped args) ?{ (Symbol | String key) -> untyped } -> untyped
     def fetch(key, *args, &block)
@@ -69,7 +69,7 @@ module Faraday
     end
 
     # @param key [Symbol] any key, e.g. +ssl.key?(:client_cert_passwd)+
-    # @return [Boolean] true if +key+ is a member and it is set
+    # @return true if +key+ is a member and it is set
     #: (untyped key) -> bool
     def key?(key)
       # @type var klass: singleton(Faraday::BaseOptions)
