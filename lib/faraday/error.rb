@@ -20,7 +20,7 @@ module Faraday
     attr_reader :wrapped_exception
 
     # @param exc [Exception, Hash, Faraday::Env, #to_s, nil] the exception to wrap, a response, or a message
-    # @param response [Hash, Faraday::Response, Faraday::Env, nil] the response, if +exc+ is not one
+    # @param response the response, if +exc+ is not one
     #: (?Object? exc, ?(Hash[Symbol, untyped] | Response | Env)? response) -> void
     def initialize(exc = nil, response = nil)
       @wrapped_exception = nil unless defined?(@wrapped_exception)
@@ -46,7 +46,7 @@ module Faraday
       %(#<#{self.class}#{inner}>)
     end
 
-    # @return [Integer, nil] the HTTP status of the response, if there is one
+    # @return the HTTP status of the response, if there is one
     #: -> Integer?
     def response_status
       return unless @response
@@ -54,7 +54,7 @@ module Faraday
       @response.is_a?(Faraday::Response) ? @response.status : @response[:status]
     end
 
-    # @return [Hash, nil] the HTTP headers of the response, if there is one. The keys are
+    # @return the HTTP headers of the response, if there is one. The keys are
     #   usually Strings, but the Hash of a response can have any.
     #: -> Hash[untyped, untyped]?
     def response_headers
@@ -63,7 +63,7 @@ module Faraday
       @response.is_a?(Faraday::Response) ? @response.headers : @response[:headers]
     end
 
-    # @return [Object, nil] the body of the response, if there is one. It is whatever the response
+    # @return the body of the response, if there is one. It is whatever the response
     #   middleware made of it (a String, a parsed Hash or Array, ...), so it is untyped.
     #: -> untyped
     def response_body

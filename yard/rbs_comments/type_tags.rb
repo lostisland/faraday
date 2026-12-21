@@ -55,8 +55,8 @@ module YardRbsComments
 
     # The parameters of the signature, in its order, then the `@param` tags it doesn't name.
     def apply_parameters(function)
-      names = parameters(function).map do |name, param|
-        set_types(:param, name, param.type)
+      names = parameters(function).map do |name, param, kind|
+        set_types(:param, name, param.type, kind)
         name
       end
       params, others = tags.partition { |tag| tag.tag_name == 'param' }
@@ -64,15 +64,19 @@ module YardRbsComments
       @parser.tags = others + ordered
     end
 
-    # @return [Array(String, RBS::Types::Function::Param)] each named parameter of the signature
+    # @return [Array(String, RBS::Types::Function::Param, Symbol, nil)] each named parameter of the
+    #   signature, and +:rest+ or +:rest_keywords+ for +*args+ and +**kwargs+
     def parameters(function)
       positionals = [*function.required_positionals, *function.optional_positionals,
                      *function.rest_positionals, *function.trailing_positionals]
+      rest_positional = function.rest_positionals
       ruby_names = ruby_positional_names
-      named = positionals.each_with_index.map { |param, index| [(param.name || ruby_names[index])&.to_s, param] }
+      named = positionals.each_with_index.map do |param, index|
+        [(param.name || ruby_names[index])&.to_s, param, (:rest if param.equal?(rest_positional))]
+      end
       keywords = function.required_keywords.merge(function.optional_keywords).map { |name, param| [name.to_s, param] }
       rest = function.rest_keywords
-      keywords << [(rest.name || ruby_rest_keywords_name)&.to_s, rest] if rest
+      keywords << [(rest.name || ruby_rest_keywords_name)&.to_s, rest, :rest_keywords] if rest
       (named + keywords).select(&:first)
     end
 
@@ -148,15 +152,22 @@ module YardRbsComments
     end
 
     # Gives the tag (with this name, for `@param`) the type, or adds one without description.
-    # A tag keeps its own types where the signature accepts any object.
+    # A tag keeps its own types where the signature accepts any object, if they say more than it:
+    # `[Hash, #to_hash]` stays, `[Object, nil]` repeats `untyped`.
     #
     # @param type [RBS::Types::t]
-    def set_types(tag_name, name, type)
+    # @param kind [Symbol, nil] +:rest+ for +*args+ (an Array), +:rest_keywords+ for +**kwargs+ (a Hash)
+    def set_types(tag_name, name, type, kind = nil)
       existing = tag(tag_name, name)
       written = existing&.types&.any?
-      return if written && YardTypes.any_object?(type)
-
       types = YardTypes.list(type, instance_type)
+      types = ["Array<#{types.join(', ')}>"] if kind == :rest
+      types = ["Hash{Symbol => #{types.join(', ')}}"] if kind == :rest_keywords
+      if written && YardTypes.any_object?(type)
+        record_duplicate(tag_name, name) if YardTypes.same_as_any_object?(existing.types, types)
+        return
+      end
+
       if existing
         record_duplicate(tag_name, name) if written
         existing.types = types

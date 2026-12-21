@@ -1,5 +1,4 @@
 --no-private
---exclude test
 --exclude .github
 --exclude coverage
 --exclude doc

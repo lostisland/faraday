@@ -16,12 +16,12 @@ module Faraday
   # implementation.
   module ParamsEncoder
     # @param params [Hash, Array, nil] the parameters
-    # @return [String, nil] the query string
+    # @return the query string
     #: (untyped params) -> String?
     def encode(params) = super
 
-    # @param query [String, nil] the query string
-    # @return [Hash{String => Object}, nil] the parameters
+    # @param query the query string
+    # @return the parameters
     #: (String? query) -> Hash[String, untyped]?
     def decode(query) = super
   end

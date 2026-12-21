@@ -17,8 +17,6 @@ module Faraday
 
       # Encodes as "application/x-www-form-urlencoded" if not already encoded or
       # of another type.
-      #
-      # @param env [Faraday::Env]
       #: (Faraday::Env env) -> Faraday::Response
       def call(env)
         match_content_type(env) do |data|
@@ -28,8 +26,7 @@ module Faraday
         @app.call env
       end
 
-      # @param env [Faraday::Env]
-      # @yield [request_body] Body of the request
+      # @yield Body of the request
       #: (Faraday::Env env) { (untyped request_body) -> void } -> void
       def match_content_type(env, &block)
         return unless process_request?(env)
@@ -40,9 +37,8 @@ module Faraday
         yield(env.body)
       end
 
-      # @param env [Faraday::Env]
       #
-      # @return [Boolean, nil] True if the request has a body and its Content-Type is
+      # @return True if the request has a body and its Content-Type is
       #                   urlencoded or not set, +false+ if the Content-Type is another one,
       #                   +nil+ or +false+ if it has no body.
       #: (Faraday::Env env) -> bool?
@@ -51,9 +47,6 @@ module Faraday
         env.body && (type.empty? || (type.valid_encoding? && type.casecmp?(self.class.mime_type)))
       end
 
-      # @param env [Faraday::Env]
-      #
-      # @return [String]
       #: (Faraday::Env env) -> String
       def request_type(env)
         type = env.request_headers[CONTENT_TYPE].to_s

@@ -70,9 +70,8 @@ module Faraday
         class NotFound < StandardError
         end
 
-        # @param strict_mode [Boolean]
-        # @yield [stubs] to define the stubs
-        # @yieldparam stubs [Stubs]
+        # @yield to define the stubs
+        # @yieldparam stubs
         #: (?strict_mode: bool) ?{ (Faraday::Adapter::Test::Stubs stubs) -> void } -> void
         def initialize(strict_mode: false, &block)
           # { get: [Stub, Stub] }
@@ -83,7 +82,7 @@ module Faraday
           yield(self) if block_given?
         end
 
-        # @return [Boolean] true if no stub is defined
+        # @return true if no stub is defined
         #: () -> bool
         def empty?
           @stack.empty?
@@ -91,8 +90,7 @@ module Faraday
 
         # Finds the stub that matches the request, and the stub is consumed.
         #
-        # @param env [Faraday::Env]
-        # @return [Array(Stub, Hash), false, nil] the stub and the metadata for its block
+        # @return the stub and the metadata for its block
         #   (+:match_data+ with a Regexp path), or +false+ or +nil+ if no stub matches
         #: (Faraday::Env env) -> ([Faraday::Adapter::Test::Stub, Hash[Symbol, untyped]] | FalseClass)?
         def match(env)
@@ -252,9 +250,7 @@ module Faraday
           (@stack[request_method] ||= []) << stub
         end
 
-        # @param stack [Array<Stub>]
-        # @param env [Faraday::Env]
-        # @return [Array(Stub, Hash), nil] the first stub that matches and its metadata
+        # @return the first stub that matches and its metadata
         #: (Array[Faraday::Adapter::Test::Stub] stack, Faraday::Env env) -> [Faraday::Adapter::Test::Stub, Hash[Symbol, untyped]]?
         def matches?(stack, env)
           stack.each do |stub|
@@ -292,13 +288,8 @@ module Faraday
 
         # All arguments are optional, like the positional arguments of a Struct.
         #
-        # @param host [String, nil]
-        # @param path [String, Regexp, nil]
-        # @param query [String, nil]
-        # @param headers [Faraday::Utils::Headers, Hash, nil]
         # @param body [String, Proc, Hash, Array, nil]
-        # @param strict_mode [Boolean, nil]
-        # @param block [Proc, nil] the response of the stub
+        # @param block the response of the stub
         #: (
         #|   ?String? host,
         #|   ?(String | Regexp)? path,
@@ -320,9 +311,6 @@ module Faraday
 
         # Compares every attribute. {Stubs#match} relies on it: it removes the
         # stubs that are equal to the matching one from the stack.
-        #
-        # @param other [Object]
-        # @return [Boolean]
         #: (untyped other) -> bool
         def ==(other)
           return false unless other.instance_of?(self.class)
@@ -330,8 +318,6 @@ module Faraday
           attributes == other.attributes
         end
 
-        # @param other [Object]
-        # @return [Boolean]
         #: (untyped other) -> bool
         def eql?(other)
           return false unless other.instance_of?(self.class)
@@ -339,14 +325,13 @@ module Faraday
           attributes.eql?(other.attributes)
         end
 
-        # @return [Integer] a hash code that matches {#eql?}
+        # @return a hash code that matches {#eql?}
         #: () -> Integer
         def hash
           [self.class, attributes].hash
         end
 
-        # @param env [Faraday::Env]
-        # @return [Array(Boolean, Hash)] whether the request matches, and the metadata for the block
+        # @return whether the request matches, and the metadata for the block
         #: (Faraday::Env env) -> [bool, Hash[Symbol, untyped]]
         def matches?(env)
           request_host = env[:url].host
@@ -364,9 +349,7 @@ module Faraday
             headers_match?(request_headers), meta]
         end
 
-        # @param request_path [String]
-        # @param meta [Hash] receives the +:match_data+ of a Regexp path
-        # @return [Boolean]
+        # @param meta receives the +:match_data+ of a Regexp path
         #: (String request_path, Hash[Symbol, untyped] meta) -> bool
         def path_match?(request_path, meta)
           expected_path = path
@@ -377,8 +360,6 @@ module Faraday
           end
         end
 
-        # @param env [Faraday::Env]
-        # @return [Boolean]
         #: (Faraday::Env env) -> bool
         def params_match?(env)
           request_params = env[:params]
@@ -396,8 +377,6 @@ module Faraday
           end
         end
 
-        # @param request_headers [Faraday::Utils::Headers]
-        # @return [Boolean]
         #: (Faraday::Utils::Headers request_headers) -> bool
         def headers_match?(request_headers)
           # Stubs always sets the headers, and a Stub without headers fails here, as before.
@@ -423,8 +402,8 @@ module Faraday
           end
         end
 
-        # @param request_body [Object] the body the adapter received
-        # @return [Boolean] true if the stub has no body, or its body matches
+        # @param request_body the body the adapter received
+        # @return true if the stub has no body, or its body matches
         #: (untyped request_body) -> bool
         def body_match?(request_body)
           return true if body.to_s.empty?
@@ -443,8 +422,8 @@ module Faraday
         # adapter sees it, so compare the decoded request body with the stub
         # body, which is round-tripped through JSON to turn its keys into strings.
         #
-        # @param request_body [Object] the body the adapter received
-        # @return [Boolean] true if request_body is JSON equal to the stub body
+        # @param request_body the body the adapter received
+        # @return true if request_body is JSON equal to the stub body
         #: (untyped request_body) -> bool
         def json_body_match?(request_body)
           return false unless request_body.is_a?(String)
@@ -461,7 +440,7 @@ module Faraday
 
         protected
 
-        # @return [Array] the value of each attribute
+        # @return the value of each attribute
         #: () -> Array[untyped]
         def attributes
           [host, path, query, headers, body, strict_mode, block]
@@ -469,9 +448,9 @@ module Faraday
       end
 
       # @param app [#call]
-      # @param stubs [Stubs, nil] the stubs, a new empty Stubs by default
-      # @yield [stubs] to define the stubs
-      # @yieldparam stubs [Stubs]
+      # @param stubs the stubs, a new empty Stubs by default
+      # @yield to define the stubs
+      # @yieldparam stubs
       #: (untyped app, ?Faraday::Adapter::Test::Stubs? stubs) ?{ (Faraday::Adapter::Test::Stubs stubs) -> void } -> void
       def initialize(app, stubs = nil, &block)
         super(app)
@@ -479,14 +458,13 @@ module Faraday
         configure(&block) if block
       end
 
-      # @yield [stubs] to define the stubs
-      # @yieldparam stubs [Stubs]
+      # @yield to define the stubs
+      # @yieldparam stubs
       #: () { (Faraday::Adapter::Test::Stubs stubs) -> void } -> void
       def configure(&block)
         yield(stubs)
       end
 
-      # @param env [Faraday::Env]
       #: (Faraday::Env env) -> Faraday::Response
       def call(env)
         super

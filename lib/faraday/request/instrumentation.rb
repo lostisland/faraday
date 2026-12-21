@@ -19,7 +19,7 @@ module Faraday
         #: untyped
         attr_writer :instrumenter
 
-        # @return [String] the name of the instrumentation, +request.faraday+ by default
+        # @return the name of the instrumentation, +request.faraday+ by default
         #: () -> String
         def name
           @name || 'request.faraday'
@@ -47,7 +47,7 @@ module Faraday
       #       [url.host, http_method, url.request_uri, duration]
       #   end
       # @param app [#call]
-      # @param options [nil, Hash, Options] Options hash
+      # @param options Options hash
       # @option options [String] :name ('request.faraday')
       #   Name of the instrumenter
       # @option options [#instrument] :instrumenter (ActiveSupport::Notifications)
@@ -61,7 +61,6 @@ module Faraday
         @instrumenter = options.instrumenter #: untyped
       end
 
-      # @param env [Faraday::Env]
       #: (Faraday::Env env) -> Faraday::Response
       def call(env)
         @instrumenter.instrument(@name, env) do

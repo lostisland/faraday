@@ -28,7 +28,6 @@ module Faraday
       # The default options of the middleware.
       DEFAULT_OPTIONS = { include_request: true, allowed_statuses: [].freeze }.freeze #: Hash[Symbol, untyped]
 
-      # @param env [Faraday::Env]
       #: (Faraday::Env env) -> void
       def on_request(env)
         # Announce the opt-out on the shared Env so that errors raised by other
@@ -36,7 +35,6 @@ module Faraday
         env[:include_request] = false unless options[:include_request]
       end
 
-      # @param env [Faraday::Env]
       #: (Faraday::Env env) -> void
       def on_complete(env)
         return if Array(options[:allowed_statuses]).include?(env[:status])
@@ -65,9 +63,6 @@ module Faraday
       #
       # The `request` key is omitted when the middleware is explicitly
       # configured with the option `include_request: false`.
-      #
-      # @param env [Faraday::Env]
-      # @return [Hash{Symbol => Object}]
       #: (Faraday::Env env) -> Hash[Symbol, untyped]
       def response_values(env)
         response = {
@@ -94,8 +89,7 @@ module Faraday
 
       # The query of the request URL, decoded with the params encoder of the request.
       #
-      # @param env [Faraday::Env]
-      # @return [Object] what the params encoder returns, +nil+ if the URL has no query
+      # @return what the params encoder returns, +nil+ if the URL has no query
       #: (Faraday::Env env) -> untyped
       def query_params(env)
         encoder = (env.request.params_encoder ||= Faraday::Utils.default_params_encoder)

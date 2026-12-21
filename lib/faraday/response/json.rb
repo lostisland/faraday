@@ -8,11 +8,11 @@ module Faraday
     # Parse response bodies as JSON.
     class Json < Middleware
       # @param app [#call, nil]
-      # @param parser_options [Hash, nil] options for the parser, and +:decoder+ to
+      # @param parser_options options for the parser, and +:decoder+ to
       #   choose another one (a module that implements +load+, or a module and method name pair)
-      # @param content_type [String, Regexp, Array<String, Regexp>, nil] the content types to
+      # @param content_type the content types to
       #   parse, any content type when empty or +nil+
-      # @param preserve_raw [Boolean] keep the original body in +env[:raw_body]+
+      # @param preserve_raw keep the original body in +env[:raw_body]+
       #: (
       #|   ?untyped app,
       #|   ?parser_options: Hash[Symbol, untyped]?,
@@ -28,7 +28,6 @@ module Faraday
         process_parser_options
       end
 
-      # @param env [Faraday::Env]
       #: (Faraday::Env env) -> void
       def on_complete(env)
         process_response(env) if parse_response?(env)

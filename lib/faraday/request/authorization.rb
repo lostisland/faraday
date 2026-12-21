@@ -8,7 +8,7 @@ module Faraday
       KEY = 'Authorization'
 
       # @param app [#call]
-      # @param type [String, Symbol] Type of Authorization
+      # @param type Type of Authorization
       # @param params [Array<String, Proc, #call>] parameters to build the Authorization header.
       #   If the type is `:basic`, then these can be a login and password pair.
       #   Otherwise, a single value is expected that will be appended after the type.
@@ -21,7 +21,6 @@ module Faraday
         super(app)
       end
 
-      # @param env [Faraday::Env]
       #: (Faraday::Env env) -> void
       def on_request(env)
         return if env.request_headers[KEY]
@@ -35,10 +34,7 @@ module Faraday
 
       private
 
-      # @param type [String, Symbol]
-      # @param env [Faraday::Env]
-      # @param params [Array]
-      # @return [String] a header value
+      # @return a header value
       #: (String | Symbol type, Faraday::Env env, *untyped params) -> String
       def header_from(type, env, *params)
         # +casecmp+ returns +nil+ for incompatible encodings, and +nil.zero?+ raises, as before.
