@@ -98,7 +98,7 @@ module Faraday
     # @return [Object] a {RackBuilder}, or an instance of a custom {#builder_class}
     #: (Proc? block) -> untyped
     def new_builder(block)
-      builder_class.new(&block)
+      builder_class.new(&block) # steep:ignore BlockTypeMismatch
     end
 
     private

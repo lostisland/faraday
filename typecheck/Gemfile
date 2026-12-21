@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Dependencies of the Sorbet type check (BUNDLE_GEMFILE=typecheck/Gemfile), see the
+# Dependencies of the type checks, Sorbet and Steep (BUNDLE_GEMFILE=typecheck/Gemfile), see the
 # "Type Checking" section of .github/CONTRIBUTING.md. It is apart from the main Gemfile
 # because Tapioca needs Ruby >= 3.3, while the main Gemfile must resolve on Ruby 3.0.
 #
@@ -19,3 +19,6 @@ gem 'logger'
 gem 'sorbet', require: false
 # 0.20 is the minimum that users need, see docs/advanced/type-checking.md
 gem 'tapioca', '>= 0.20', require: false
+
+# Steep checks lib/ against the generated sig/faraday.rbs, see .github/CONTRIBUTING.md.
+gem 'steep', require: false

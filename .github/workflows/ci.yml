@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Ruby 4.x
-        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: 4
           bundler-cache: true
@@ -60,7 +60,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Ruby 4.0
-        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: '4.0'
           bundler-cache: true
@@ -74,11 +74,22 @@ jobs:
       - name: Sorbet reads only lib/ and sorbet/rbi/
         run: bundle exec ruby typecheck/check_inputs.rb
 
+      # Tapioca's own message says to run `bin/tapioca gem`, which this repository doesn't have,
+      # and leaves out typecheck/Gemfile. Dependabot bumps of typecheck/Gemfile.lock fail here
+      # until the RBIs are made again.
       - name: RBIs of the dependencies are up to date
-        run: bundle exec tapioca gem --verify
+        run: |
+          bundle exec tapioca gem --verify || {
+            echo "::error title=RBIs out of date::Make them again and commit sorbet/rbi/gems/: BUNDLE_GEMFILE=typecheck/Gemfile bundle exec tapioca gem"
+            exit 1
+          }
 
       - name: Shims don't duplicate the RBIs
         run: bundle exec tapioca check-shims
+
+      # lib/ against sig/faraday.rbs, the generated signatures for RBS users (see Steepfile).
+      - name: Steep
+        run: bundle exec steep check
 
   # `typecheck` checks lib/ against itself. This job checks what users get: the built gem, its
   # RBI made by Tapioca in a new app, and sample code (see typecheck/user_check/run).
@@ -92,12 +103,50 @@ jobs:
           persist-credentials: false
 
       - name: Setup Ruby 4.0
-        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: '4.0'
 
       - name: Build the gem, make its RBI in a new app and type-check sample code
         run: ruby typecheck/user_check/run
+
+  # sig/faraday.rbs is generated from the same RBI, for RBS and Steep users (see typecheck/rbs/generate).
+  rbs:
+    runs-on: ubuntu-latest
+    name: RBS signatures
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Ruby 4.0
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        with:
+          ruby-version: '4.0'
+
+      - name: sig/faraday.rbs is valid and up to date
+        run: ruby typecheck/rbs/generate --check
+
+  # The unit specs with RBS::Test, which checks each call of a Faraday method against
+  # sig/faraday.rbs (see typecheck/rbs/runtime_check).
+  rbs-runtime:
+    runs-on: ubuntu-latest
+    name: RBS at runtime
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Ruby 4.0
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+
+      - name: The calls of the unit specs match sig/faraday.rbs
+        run: bundle exec ruby typecheck/rbs/runtime_check
 
   allocations:
     needs: [ linting ]
@@ -112,7 +161,7 @@ jobs:
       # Allocation counts differ between Ruby versions: keep this version in
       # sync with the one recorded in bench/allocations.yml.
       - name: Setup Ruby 4.0
-        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: '4.0'
           bundler-cache: true
@@ -139,7 +188,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true

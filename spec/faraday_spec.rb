@@ -49,7 +49,7 @@ RSpec.describe Faraday do
     end
 
     (Faraday::METHODS_WITH_QUERY + Faraday::METHODS_WITH_BODY).each do |http_method|
-      it "defines .#{http_method} and forwards it to the default_connection" do
+      it "defines .#{http_method} and forwards it to the default_connection", :no_rbs_test do
         expect(Faraday.singleton_class.instance_methods(false)).to include(http_method.to_sym)
 
         block = proc { |request| request }

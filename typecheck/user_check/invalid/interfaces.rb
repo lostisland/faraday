@@ -11,8 +11,14 @@ class BrokenMiddleware < Faraday::Middleware
   def call(env)
     app.call(env.url) # error: 7002 Expected `Faraday::Env` but found `URI::Generic`
     puts app.call(env).nope # error: 7003 Method `nope` does not exist on `Faraday::Response`
-    app.call(env).status # error: 7005 Expected `Faraday::Response` but found `T.nilable(Integer)`
+    app.call(env)
   end
+
+  # On one line, because Steep reports a wrong return type on the `def` and Sorbet on the body
+  # rubocop:disable Style/CommentedKeyword
+  sig { params(env: Faraday::Env).returns(Faraday::Response) }
+  def status_only(env) = app.call(env).status # error: 7005 Expected `Faraday::Response` but found `T.nilable(Integer)`
+  # rubocop:enable Style/CommentedKeyword
 end
 
 # So does the app of a stack

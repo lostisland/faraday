@@ -7,7 +7,7 @@
 
 require 'bundler'
 
-TOOLS = %w[sorbet tapioca].freeze
+TOOLS = %w[sorbet steep tapioca].freeze
 
 gemspec = Gem::Specification.load(File.expand_path('../faraday.gemspec', __dir__))
 expected = gemspec.runtime_dependencies.to_h { |dep| [dep.name, dep.requirement] }

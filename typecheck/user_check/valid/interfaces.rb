@@ -75,7 +75,7 @@ module CommaEncoder
   end
 
   def self.decode(query)
-    query.to_s.split('&').to_h { |pair| pair.split('=', 2) }
+    query.to_s.split('&').to_h { |pair| pair.split('=', 2) } # steep:ignore BlockBodyTypeMismatch
   end
 end
 

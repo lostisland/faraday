@@ -28,7 +28,7 @@ module Faraday
         # @return [#instrument] the instrumenter, +ActiveSupport::Notifications+ by default
         #: () -> untyped
         def instrumenter
-          @instrumenter || ActiveSupport::Notifications
+          @instrumenter || ActiveSupport::Notifications # steep:ignore UnknownConstant
         end
       end
 

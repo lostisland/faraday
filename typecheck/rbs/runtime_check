@@ -1,0 +1,89 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Checks sig/faraday.rbs against what the code does at runtime, see the "Type Checking" section of
+# .github/CONTRIBUTING.md. It runs the unit specs (the ones `rake` runs, without spec/integration)
+# with RBS::Test, which wraps every method of Faraday that sig/faraday.rbs describes and checks the
+# arguments, the block and the value of each call against its signature.
+#
+# The specs also build objects that users never see, like an Env with nothing set, or pass wrong
+# values on purpose, so some calls don't match. typecheck/rbs/runtime_exceptions.yml lists them,
+# each with the reason. The check fails when:
+#
+# - a spec fails (examples tagged `:no_rbs_test` are left out: they compare method or block
+#   objects, which RBS::Test replaces with its own);
+# - a call doesn't match its signature and is not in the list (a signature is wrong, or the code);
+# - an entry of the list was not seen (remove it).
+#
+#   bundle exec ruby typecheck/rbs/runtime_check [rspec arguments]
+#
+# Run it with the bundle of the main Gemfile, on MRI (the `rbs` gem is in its lint group).
+
+require 'json'
+require 'tmpdir'
+require 'yaml'
+
+# Runs the specs with RBS::Test and compares the type errors with the list of exceptions.
+class RuntimeCheck
+  ROOT = File.expand_path('../..', __dir__)
+  HOOK = File.join(__dir__, 'runtime_hook.rb')
+  EXCEPTIONS = File.join(__dir__, 'runtime_exceptions.yml')
+  MANIFEST = File.join(ROOT, 'sig', 'manifest.yaml')
+
+  def initialize(rspec_args)
+    @rspec_args = rspec_args
+  end
+
+  def run
+    Dir.mktmpdir('faraday-rbs-test') do |dir|
+      report = File.join(dir, 'report.json')
+      passed = system(env(report), 'rspec', '--exclude-pattern', 'spec/integration/**/*_spec.rb',
+                      '--tag', '~no_rbs_test', '--format', 'progress', *@rspec_args, chdir: ROOT)
+      abort 'The specs did not run, so no type was checked.' unless File.exist?(report)
+
+      problems = compare(JSON.parse(File.read(report)))
+      problems.unshift('The specs failed with RBS::Test, see above.') unless passed
+      abort "\n#{problems.join("\n")}" unless problems.empty?
+    end
+    puts "\nEvery call matched its signature, apart from the #{expected.size} known exceptions."
+  end
+
+  private
+
+  def env(report)
+    libraries = YAML.load_file(MANIFEST).fetch('dependencies').flat_map { |library| ['-r', library.fetch('name')] }
+    {
+      'RBS_TEST_TARGET' => 'Faraday::*',
+      'RBS_TEST_OPT' => ['-I', 'sig', *libraries].join(' '),
+      'RBS_TEST_DOUBLE_SUITE' => 'rspec',
+      'RBS_TEST_LOGLEVEL' => 'error',
+      'FARADAY_RBS_TEST_REPORT' => report,
+      'RUBYOPT' => [ENV.fetch('RUBYOPT', nil), "-r#{HOOK}"].compact.join(' '),
+      'COVERAGE' => 'false'
+    }
+  end
+
+  # "Faraday::Env#method ReturnTypeError nil" => reason
+  def expected
+    @expected ||= YAML.load_file(EXCEPTIONS).each_with_object({}) do |group, all|
+      group.fetch('errors').each { |error| all[error] = group.fetch('reason') }
+    end
+  end
+
+  def compare(report)
+    seen = report.to_h { |entry| [[entry['method'], entry['error'], entry['value']].compact.join(' '), entry] }
+    unexpected = seen.reject { |key, _| expected.key?(key) }.map do |key, entry|
+      "  #{key}: #{entry['example']}\n    #{entry['count']} calls, first at #{entry['location'] || 'an unknown place'}"
+    end
+    unseen = expected.keys.reject { |key| seen.key?(key) }.map { |key| "  #{key}" }
+    problems = []
+    problems << "Calls that don't match their signature:\n#{unexpected.join("\n")}" if unexpected.any?
+    if unseen.any?
+      problems << "Exceptions that no call needs any more (remove them from #{File.basename(EXCEPTIONS)}):\n" \
+                  "#{unseen.join("\n")}"
+    end
+    problems
+  end
+end
+
+RuntimeCheck.new(ARGV).run

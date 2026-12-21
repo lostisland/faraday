@@ -195,7 +195,7 @@ module Faraday
     #
     # @return [Faraday::ConnectionOptions]
     #: -> ConnectionOptions
-    def default_connection_options
+    def default_connection_options # steep:ignore MethodBodyTypeMismatch
       @default_connection_options ||= ConnectionOptions.new #: ConnectionOptions?
     end
 

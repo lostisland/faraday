@@ -57,7 +57,7 @@ module Faraday
       end
 
       #: (*Object keys) -> Hash[String, untyped]
-      def slice(*keys)
+      def slice(*keys) # steep:ignore MethodBodyTypeMismatch
         keys.map! { |key| convert_key(key) }
         super
       end
