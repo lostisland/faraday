@@ -3341,6 +3341,9 @@ class Faraday::Utils::Headers < ::Hash[String, untyped]
   def self.allocate: -> instance
 
   def self.from: (untyped value) -> instance
+
+  # Builds headers like Hash.[], normalizing the names like Headers.new.
+  def self.[]: (*untyped args) -> instance
 end
 
 # symbol -> string mapper + cache

@@ -14,6 +14,12 @@ module Faraday
         new(value)
       end
 
+      # Builds headers like Hash.[], normalizing the names like Headers.new.
+      #: (*untyped args) -> instance
+      def self.[](*args)
+        new.update(super)
+      end
+
       #: -> instance
       def self.allocate
         new_self = super
