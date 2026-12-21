@@ -96,6 +96,21 @@ These behave differently:
   `BaseOptions` class. `Options.from(nil)` still returns empty options.
 * The readers no longer store the default in the options when they return it.
 
+### Type signatures for Sorbet, RBS and Steep
+
+Faraday now ships type signatures: an RBI that Tapioca makes for Sorbet users, and `sig/faraday.rbs` for RBS and Steep
+users. Nothing changes at runtime, and Faraday does not depend on `sorbet-runtime`. See
+[Type Checking](https://lostisland.github.io/faraday/#/advanced/type-checking).
+
+* **RBS and Steep users:** RBS collection now takes Faraday's types from the gem instead of
+  [ruby/gem_rbs_collection](https://github.com/ruby/gem_rbs_collection). If your `rbs_collection.lock.yaml` already
+  lists Faraday, run `bundle exec rbs collection update` once: until then it keeps the old types. You can also drop
+  local RBS patches for Faraday that the new types cover.
+* **New errors in your type check:** the signatures say when a value can be `nil`, such as `Env#status`,
+  `Error#response_status` and `Error#response_headers` (`nil` before a response arrives). A type check may now report
+  code that doesn't handle `nil` there. Signatures are not covered by SemVer: they can get more accurate in a minor
+  release, see [SemVer and signatures](https://lostisland.github.io/faraday/#/advanced/type-checking?id=semver-and-signatures).
+
 ## Faraday 2.16
 
 ### Options classes are no longer Structs
