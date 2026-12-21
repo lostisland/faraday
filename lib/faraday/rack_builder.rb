@@ -41,8 +41,8 @@ module Faraday
       attr_reader :name
 
       # @param klass the middleware class, or its name, which {#klass} resolves
-      # @param args [Array<Object>] the arguments for +klass.new+, after the app
-      # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
+      # @param args the arguments for +klass.new+, after the app
+      # @param kwargs the keyword arguments for +klass.new+
       # @yield the block for +klass.new+, whatever it expects
       #: ((Module | String) klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> void
       def initialize(klass, *args, **kwargs, &block)
@@ -53,7 +53,7 @@ module Faraday
         @block = block
       end
 
-      # @return [Object] the middleware class. It is untyped, because Sorbet only knows that a class
+      # @return the middleware class. It is untyped, because Sorbet only knows that a class
       #   is a +Module+, which has no +new+, and the class is looked up by name.
       #: -> untyped
       def klass
@@ -142,7 +142,7 @@ module Faraday
     # Adds a middleware at the end of the stack, before the adapter. The arguments after
     # +klass+, and the block, are passed to +klass.new+ after the app.
     #
-    # @param klass [Module, Symbol] the middleware class, or a Symbol registered
+    # @param klass the middleware class, or a Symbol registered
     #   with {Faraday::Middleware.register_middleware}
     # @raise [StackLocked] if the stack is locked
     # @raise [RuntimeError] if +klass+ is an adapter
@@ -159,7 +159,7 @@ module Faraday
     # Adds a request middleware at the end of the stack, before the adapter. The arguments
     # after +key+, and the block, are passed to the middleware class after the app.
     #
-    # @param key [Symbol] a Symbol registered with
+    # @param key a Symbol registered with
     #   {Faraday::MiddlewareRegistry#register_middleware Faraday::Request.register_middleware}
     def request(key, ...)
       untyped_self.__send__(:use_symbol, Faraday::Request, key, ...)
@@ -176,8 +176,8 @@ module Faraday
     #
     # @param klass the adapter class, its name, or a Symbol registered
     #   with {Faraday::Adapter.register_middleware}. Without it, the current adapter is returned.
-    # @param args [Array<Object>] the arguments for +klass.new+, after the app
-    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
+    # @param args the arguments for +klass.new+, after the app
+    # @param kwargs the keyword arguments for +klass.new+
     # @yield the configuration block for +klass.new+, whatever the adapter expects
     # @return the adapter, if there is one
     # @raise [StackLocked] if the stack is locked
@@ -195,7 +195,7 @@ module Faraday
     # Inserts a middleware before another one. After +index+ come the middleware class (not a
     # Symbol), its arguments and its block, like in {#use}.
     #
-    # @param index [Integer, Handler, Module, String, Symbol] the position, or the handler (or
+    # @param index the position, or the handler (or
     #   class, or name) of the middleware to insert it before
     # @raise [StackLocked] if the stack is locked
     def insert(index, ...)
@@ -210,7 +210,7 @@ module Faraday
     # Inserts a middleware after another one. After +index+ come the middleware class (not a
     # Symbol), its arguments and its block, like in {#use}.
     #
-    # @param index [Integer, Handler, Module, String, Symbol] the position, or the handler (or
+    # @param index the position, or the handler (or
     #   class, or name) of the middleware to insert it after
     # @raise [StackLocked] if the stack is locked
     def insert_after(index, ...)
@@ -221,7 +221,7 @@ module Faraday
     # Replaces a middleware with another one. After +index+ come the new middleware class (not
     # a Symbol), its arguments and its block, like in {#use}.
     #
-    # @param index [Integer, Handler, Module, String, Symbol] the position, or the handler (or
+    # @param index the position, or the handler (or
     #   class, or name) of the middleware to replace
     # @raise [StackLocked] if the stack is locked
     def swap(index, ...)

@@ -10,6 +10,7 @@ rescue LoadError
 end
 require_relative 'rbs_comments/yard_types'
 require_relative 'rbs_comments/type_tags'
+require_relative 'rbs_comments/sig_file'
 
 # Renders the RBS comments of lib/ (the type signatures that Sorbet reads) in the YARD docs.
 # `.yardopts` loads this file with `--load`, so `yard doc` and `yard-junk` use it.
@@ -84,8 +85,17 @@ YARD::Tags::Library.define_tag('Signature', :rbs_signature)
 YARD::Tags::Library.visible_tags.place(:rbs_signature).before(:example)
 YARD::DocstringParser.prepend(YardRbsComments::DocstringParser)
 YARD::DocstringParser.after_parse do |parser|
+  next unless defined?(RBS::Parser)
+
   signatures = parser.tags.select { |tag| tag.tag_name == 'rbs_signature' }
+  object = parser.object
+  if signatures.empty? && object.is_a?(YARD::CodeObjects::MethodObject)
+    # A method without a `#:` comment (one that takes `...`) gets its signature from sig/faraday.rbs.
+    signature = YardRbsComments::SigFile.signature(object.path)
+    signatures << YARD::Tags::Tag.new(:rbs_signature, signature) if signature
+    parser.tags.concat(signatures)
+  end
   # Several `#:` lines would be overloads, which Sorbet doesn't allow in `.rb` files.
-  YardRbsComments::TypeTags.new(parser, signatures.first.text).apply if signatures.size == 1 && defined?(RBS::Parser)
+  YardRbsComments::TypeTags.new(parser, signatures.first.text).apply if signatures.size == 1
 end
 YARD::Templates::Engine.register_template_path(File.expand_path('templates', __dir__))

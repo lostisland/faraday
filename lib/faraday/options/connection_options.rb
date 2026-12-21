@@ -41,7 +41,7 @@ module Faraday
       @proxy = value #: untyped
     end
 
-    # @return [Object, nil] the middleware stack builder for the connection, a
+    # @return the middleware stack builder for the connection, a
     #   {RackBuilder} or an instance of a custom class
     #: untyped
     attr_accessor :builder
@@ -50,7 +50,7 @@ module Faraday
     #: (String | URI::Generic)?
     attr_accessor :url
 
-    # @return [Object, nil] manager used when the connection runs in parallel mode
+    # @return manager used when the connection runs in parallel mode
     #: untyped
     attr_accessor :parallel_manager
 
@@ -95,7 +95,7 @@ module Faraday
     # Builds a new middleware stack with {#builder_class}.
     #
     # @param block the block passed to the builder
-    # @return [Object] a {RackBuilder}, or an instance of a custom {#builder_class}
+    # @return the new stack, a {RackBuilder} or an instance of a custom {#builder_class}
     #: (Proc? block) -> untyped
     def new_builder(block)
       builder_class.new(&block) # steep:ignore BlockTypeMismatch

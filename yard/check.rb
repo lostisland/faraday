@@ -50,11 +50,12 @@ abort 'yard/check.rb: no type signature in the docs. Is yard/rbs_comments.rb bro
 abort(problems.join("\n")) unless problems.empty?
 
 # A tag that repeats a type of the signature, by the place of its comment: the reader and the
-# writer of an attr_accessor share one.
-repeated = YardRbsComments::TypeTags.duplicates.uniq.map do |entry|
+# writer of an attr_accessor share one. An alias has a copy of the comment, without a place.
+repeated = YardRbsComments::TypeTags.duplicates.uniq.filter_map do |entry|
   path, tag, name = entry.split
   object = YARD::Registry.at(path)
-  ["#{object.file}:#{object.docstring.line_range&.first}", tag, name].compact.join(' ')
+  line = object.docstring.line_range&.first
+  ["#{object.file}:#{line}", tag, name].compact.join(' ') if line
 end.uniq
 unless repeated.empty?
   abort "These tags repeat a type of their signature, write it in the signature only:\n#{repeated.join("\n")}\n" \

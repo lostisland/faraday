@@ -47,7 +47,7 @@ module Faraday
 
     self.supports_parallel = false
 
-    # @param _app [Object, nil] unused, the adapter is the last application in the stack
+    # @param _app unused, the adapter is the last application in the stack
     # @param opts the connection options, stored in +@connection_options+
     # @yield the configuration block, stored in +@config_block+. It is up to the adapter
     #   to call it, with the HTTP client it builds.
@@ -101,7 +101,7 @@ module Faraday
 
     # @param env the environment of the request
     # @param status the HTTP status
-    # @param body [Object, nil] the response body, usually a String. It is untyped, because the
+    # @param body the response body, usually a String. It is untyped, because the
     #   test adapter stores whatever a stub returns.
     # @param headers [#each, nil] the response headers, as a Hash or any object that yields pairs
     # @param reason_phrase [#to_s, nil] the HTTP reason phrase
@@ -138,7 +138,7 @@ module Faraday
     #                       :read_timeout, :write_timeout, or :open_timeout. Anything that
     #                       responds to +[]+ with a Symbol works, like the request options.
     #
-    # @return [Object, nil] Timeout duration in seconds, or nil if no timeout
+    # @return Timeout duration in seconds, or nil if no timeout
     #                       has been set. It is untyped, because it is whatever
     #                       the options hold (an Integer, a Float, an ActiveSupport::Duration, ...).
     #: (Symbol type, untyped options) -> untyped

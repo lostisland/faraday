@@ -34,7 +34,6 @@ module Faraday
 
       private
 
-      # @param params [Array]
       # @return a header value
       #: (String | Symbol type, Faraday::Env env, *untyped params) -> String
       def header_from(type, env, *params)

@@ -36,7 +36,7 @@ module Faraday
     #: Utils::Headers
     attr_reader :headers
 
-    # @return [Object, nil] body, usually a String. Request middleware (such as
+    # @return body, usually a String. Request middleware (such as
     #   +:json+ or +:url_encoded+) turns a Hash or an Array into one.
     #: untyped
     attr_accessor :body
@@ -46,8 +46,6 @@ module Faraday
     attr_accessor :options
 
     # All arguments are optional, like the positional arguments of a Struct.
-    #
-    # @param body [Object, nil]
     #: (
     #|   ?Symbol? http_method,
     #|   ?(String | URI::Generic)? path,
@@ -136,14 +134,14 @@ module Faraday
     end
 
     # @param key key to look up in headers
-    # @return [Object, nil] value of the given header name
+    # @return value of the given header name
     #: (String | Symbol key) -> untyped
     def [](key)
       headers[key]
     end
 
     # @param key key of header to write
-    # @param value [Object] value of header
+    # @param value value of header
     #: (String | Symbol key, untyped value) -> void
     def []=(key, value)
       headers[key] = value
@@ -187,14 +185,12 @@ module Faraday
     # +options+ is compared with +==+ too, which is identity for the options
     # classes.
     #
-    # @param other [Object]
     # @return true if +other+ is a Request with equal attributes
     #: (Object other) -> bool
     def ==(other)
       other.instance_of?(self.class) && attributes == other.attributes
     end
 
-    # @param other [Object]
     # @return true if +other+ is a Request with +eql?+ attributes
     #: (Object other) -> bool
     def eql?(other)

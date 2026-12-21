@@ -64,7 +64,7 @@ module Faraday
       @method = value #: untyped
     end
 
-    # @return [Object] the request body: a String, a Hash that middleware
+    # @return the request body: a String, a Hash that middleware
     #   eventually converts to a String, or any other object that a middleware
     #   or the adapter understands (an IO, a multipart body, ...)
     #: untyped
@@ -118,7 +118,7 @@ module Faraday
       @ssl = value #: untyped
     end
 
-    # @return [Object, nil] set if the connection is in parallel mode
+    # @return set if the connection is in parallel mode
     #: untyped
     attr_accessor :parallel_manager
 
@@ -154,7 +154,7 @@ module Faraday
     #: String?
     attr_accessor :reason_phrase
 
-    # @return [Object, nil] the response body, a String until a middleware parses it
+    # @return the response body, a String until a middleware parses it
     #: untyped
     attr_accessor :response_body
 
@@ -198,16 +198,16 @@ module Faraday
       env
     end
 
-    # @param key [Object] a member, +:body+ or a custom member
-    # @return [Object] the value, or +nil+ if a custom member is not set
+    # @param key a member, +:body+ or a custom member
+    # @return the value, or +nil+ if a custom member is not set
     #: (untyped key) -> untyped
     def [](key)
       member = member_for(key)
       member ? public_send(member) : custom_members[key]
     end
 
-    # @param key [Object] a member, +:body+ or a custom member
-    # @param value [Object] the value, which is not coerced
+    # @param key a member, +:body+ or a custom member
+    # @param value the value, which is not coerced
     #: (untyped key, untyped value) -> void
     def []=(key, value)
       member = member_for(key)
@@ -221,8 +221,8 @@ module Faraday
 
     # Unsets a member or removes a custom member.
     #
-    # @param key [Object] a member, +:body+ or a custom member
-    # @return [Object] the value before the deletion
+    # @param key a member, +:body+ or a custom member
+    # @return the value before the deletion
     #: (untyped key) -> untyped
     def delete(key)
       member = member_for(key)
@@ -251,7 +251,7 @@ module Faraday
       status ? :response_body : :request_body
     end
 
-    # @return [Object] the request body, or the response body once the
+    # @return the request body, or the response body once the
     #   response has a status
     #: -> untyped
     def body
@@ -308,7 +308,7 @@ module Faraday
     # that the block yields, and once with an empty chunk if there is none.
     #
     # @yield [chunk_handler] the block that reads the response
-    # @return [Object] the value of the block
+    # @return the value of the block
     #: () { (?) -> untyped } -> untyped
     def stream_response(&block)
       # +on_data+ is read for each use, as the callback can change while streaming.

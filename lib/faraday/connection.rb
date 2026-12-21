@@ -40,7 +40,7 @@ module Faraday
     #: SSLOptions
     attr_reader :ssl
 
-    # @return [Object, nil] the parallel manager for this Connection, while it
+    # @return the parallel manager for this Connection, while it
     #   runs requests in parallel.
     #: untyped
     attr_reader :parallel_manager
@@ -140,8 +140,8 @@ module Faraday
     #
     # @param klass the middleware class, or a Symbol registered
     #   with {Faraday::Middleware.register_middleware}
-    # @param args [Array<Object>] the arguments for +klass.new+, after the app
-    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
+    # @param args the arguments for +klass.new+, after the app
+    # @param kwargs the keyword arguments for +klass.new+
     # @yield the block for +klass.new+, whatever it expects
     #: ((Module[untyped] | Symbol) klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> untyped
     def use(klass, *args, **kwargs, &block)
@@ -154,8 +154,8 @@ module Faraday
     # Adds a request middleware to the stack, see {RackBuilder#request}.
     #
     # @param key a Symbol registered with {Faraday::Request.register_middleware}
-    # @param args [Array<Object>] the arguments for the middleware class, after the app
-    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for the middleware class
+    # @param args the arguments for the middleware class, after the app
+    # @param kwargs the keyword arguments for the middleware class
     # @yield the block for the middleware class, whatever it expects
     #: (Symbol key, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> untyped
     def request(key, *args, **kwargs, &block)
@@ -166,8 +166,8 @@ module Faraday
     # Adds a response middleware to the stack, see {RackBuilder#response}.
     #
     # @param key a Symbol registered with {Faraday::Response.register_middleware}
-    # @param args [Array<Object>] the arguments for the middleware class, after the app
-    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for the middleware class
+    # @param args the arguments for the middleware class, after the app
+    # @param kwargs the keyword arguments for the middleware class
     # @yield the block for the middleware class, whatever it expects
     #: (Symbol key, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> untyped
     def response(key, *args, **kwargs, &block)
@@ -180,8 +180,8 @@ module Faraday
     #
     # @param klass the adapter class, its name, or a Symbol registered
     #   with {Faraday::Adapter.register_middleware}. Without it, the current adapter is returned.
-    # @param args [Array<Object>] the arguments for +klass.new+, after the app
-    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
+    # @param args the arguments for +klass.new+, after the app
+    # @param kwargs the keyword arguments for +klass.new+
     # @yield the configuration block for +klass.new+, whatever the adapter expects
     # @return the adapter, if there is one
     #: (
@@ -341,7 +341,7 @@ module Faraday
     #
     # @param url The optional String base URL to use as a prefix for
     #            all requests.
-    # @param body [Object, nil] body for the request, a String or anything a
+    # @param body body for the request, a String or anything a
     #            request middleware can encode (such as a Hash).
     # @param headers unencoded HTTP header key/value pairs.
     #
@@ -369,7 +369,7 @@ module Faraday
     #
     # @param url The optional String base URL to use as a prefix for
     #            all requests.
-    # @param body [Object, nil] body for the request, a String or anything a
+    # @param body body for the request, a String or anything a
     #            request middleware can encode (such as a Hash).
     # @param headers unencoded HTTP header key/value pairs.
     #
@@ -397,7 +397,7 @@ module Faraday
     #
     # @param url The optional String base URL to use as a prefix for
     #            all requests.
-    # @param body [Object, nil] body for the request, a String or anything a
+    # @param body body for the request, a String or anything a
     #            request middleware can encode (such as a Hash).
     # @param headers unencoded HTTP header key/value pairs.
     #
@@ -418,7 +418,7 @@ module Faraday
     #
     # @yield if the adapter isn't parallel-capable, or if no adapter is set yet.
     #
-    # @return [Object, nil] a parallel manager or nil if yielded
+    # @return a parallel manager or nil if yielded
     # @api private
     #: ?{ -> untyped } -> untyped
     def default_parallel_manager(&block)
@@ -444,7 +444,7 @@ module Faraday
 
     # Sets up the parallel manager to make a set of requests.
     #
-    # @param manager [Object] The parallel manager that this Connection's
+    # @param manager The parallel manager that this Connection's
     #                Adapter uses.
     #
     # @yield a block to execute multiple requests.
@@ -538,8 +538,6 @@ module Faraday
     # components in this connection. These components serve as defaults for
     # requests made by this connection.
     #
-    # @param encoder [Object]
-    #
     # @example
     #
     #   conn = Faraday::Connection.new { ... }
@@ -615,7 +613,7 @@ module Faraday
     #
     # @param method HTTP method.
     # @param url String or URI to access.
-    # @param body [Object, nil] The request body that will eventually be converted to
+    # @param body The request body that will eventually be converted to
     #             a string; middlewares can be used to support more complex types.
     # @param headers unencoded HTTP header key/value pairs.
     #
@@ -660,7 +658,7 @@ module Faraday
     # @param params A Faraday::Utils::ParamsHash to
     #               replace the query values
     #          of the resulting url (default: nil).
-    # @param params_encoder [Object, nil] the encoder of the query, the one of
+    # @param params_encoder the encoder of the query, the one of
     #               the connection options by default.
     #: (?(String | URI::Generic)? url, ?Utils::ParamsHash? params, ?untyped params_encoder) -> URI::Generic
     def build_exclusive_url(url = nil, params = nil, params_encoder = nil)

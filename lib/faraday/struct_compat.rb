@@ -20,7 +20,7 @@ module Faraday
   # @requires_ancestor: Faraday::BaseOptions
   module StructCompat
     # @param key a member
-    # @return [Object] the value of the member
+    # @return the value of the member
     # @raise [NameError] if +key+ is not a member
     #: (Symbol | String key) -> untyped
     def [](key)
@@ -33,7 +33,7 @@ module Faraday
     # assigned instead of skipped, like the legacy Struct.
     #
     # @param key a member
-    # @param value [Object] the new value
+    # @param value the new value
     # @raise [NameError] if +key+ is not a member
     #: (Symbol | String key, untyped value) -> void
     def []=(key, value)
@@ -45,9 +45,9 @@ module Faraday
     # the default, or to the block value, and that value is returned.
     #
     # @param key a member
-    # @param args [Array] the optional default value
+    # @param args the optional default value
     # @yield the default value, if the member is not set and +args+ is empty
-    # @return [Object] the value of the member
+    # @return the value of the member
     # @raise [KeyError] if the member is not set and there is no default
     #: (Symbol | String key, *untyped args) ?{ (Symbol | String key) -> untyped } -> untyped
     def fetch(key, *args, &block)

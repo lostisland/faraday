@@ -53,7 +53,7 @@ module Faraday
     # Lookup middleware class with a registered Symbol shortcut.
     #
     # @param key key for the registered middleware.
-    # @return [Object] the middleware class, or whatever was registered, which has to respond to
+    # @return the middleware class, or whatever was registered, which has to respond to
     #   +new+ to be used. It is untyped, because Sorbet only knows that a class is a +Module+,
     #   which has no +new+ (+lookup_middleware(:net_http).new+ is a normal call).
     # @raise [Faraday::Error] if given key is not registered

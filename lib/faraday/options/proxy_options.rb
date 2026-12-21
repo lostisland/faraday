@@ -25,15 +25,11 @@ module Faraday
     #: URI::Generic?
     attr_accessor :uri
 
-    # @!attribute [rw] user
-    #   @return [String, nil] the proxy server username, the unescaped user of
-    #     the {#uri} unless set
-    # @!attribute [rw] password
-    #   @return [String, nil] the proxy server password, the unescaped password
-    #     of the {#uri} unless set
+    # Sets the proxy server username, see {#user}.
     #: String?
     attr_writer :user
 
+    # Sets the proxy server password, see {#password}.
     #: String?
     attr_writer :password
 
@@ -123,12 +119,14 @@ module Faraday
       end
     end
 
+    # @return the proxy server username, the unescaped user of the {#uri} unless set
     #: -> String?
     def user
       @user = unescaped_uri_part(:user) if @user.nil?
       @user
     end
 
+    # @return the proxy server password, the unescaped password of the {#uri} unless set
     #: -> String?
     def password
       @password = unescaped_uri_part(:password) if @password.nil?

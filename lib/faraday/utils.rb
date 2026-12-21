@@ -166,8 +166,8 @@ module Faraday
     # Hashes, Arrays and {OptionsLike} objects are duplicated recursively, any
     # other object is returned as it is.
     #
-    # @param value [Object] the value to duplicate
-    # @return [Object] a deep copy of the value
+    # @param value the value to duplicate
+    # @return a deep copy of the value
     #: (untyped value) -> untyped
     def deep_dup(value)
       case value

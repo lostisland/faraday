@@ -70,21 +70,18 @@ module Faraday
       @lib_path = value #: untyped
     end
 
-    # @overload default_adapter
-    #   Gets the Symbol key identifying a default Adapter to use
-    #   for the default {Faraday::Connection}. Defaults to `:net_http`.
-    #   It is +nil+ only after +default_adapter = nil+, which the specs use to reset it.
-    #   @return [Symbol, Class] the default adapter
-    # @overload default_adapter=(adapter)
-    #   Updates default adapter while resetting {.default_connection}.
-    #   @param adapter [Symbol, Class, nil]
-    #   @return [void]
+    # Gets the Symbol key identifying a default Adapter to use
+    # for the default {Faraday::Connection}. Defaults to `:net_http`.
+    # It is +nil+ only after +default_adapter = nil+, which the specs use to reset it.
+    #
+    # @return the default adapter
     #: Symbol | Class[untyped]
     attr_reader :default_adapter
 
     # Option for the default_adapter, passed to it as keyword arguments (so not
     # +nil+: +**nil+ raises on Ruby before 3.3).
-    #   @return [Hash] default_adapter options
+    #
+    # @return the default_adapter options
     #: Hash[Symbol, untyped]
     attr_reader :default_adapter_options
 
@@ -98,7 +95,9 @@ module Faraday
       @default_adapter_options = value #: untyped
     end
 
-    # Documented below, see default_connection
+    # Sets the default {Faraday::Connection} for simple scripts that
+    # access the Faraday constant directly, such as
+    # <code>Faraday.get "https://faraday.com"</code>.
     #: Connection?
     attr_writer :default_connection
 
@@ -149,7 +148,7 @@ module Faraday
       Faraday::Connection.new(url, options, &block)
     end
 
-    # Documented elsewhere, see default_adapter reader
+    # Updates default adapter while resetting {.default_connection}.
     #: ((Symbol | Class[untyped])? adapter) -> void
     def default_adapter=(adapter)
       @default_connection = nil
@@ -161,15 +160,9 @@ module Faraday
       default_connection.respond_to?(symbol, include_private) || super
     end
 
-    # @overload default_connection
-    #   Gets the default connection used for simple scripts.
-    #   @return [Faraday::Connection] a connection configured with
-    #   the default_adapter.
-    # @overload default_connection=(connection)
-    #   @param connection [Faraday::Connection]
-    #   Sets the default {Faraday::Connection} for simple scripts that
-    #   access the Faraday constant directly, such as
-    #   <code>Faraday.get "https://faraday.com"</code>.
+    # Gets the default connection used for simple scripts.
+    #
+    # @return a connection configured with the default_adapter
     #: -> Connection
     def default_connection
       @default_connection ||= Connection.new(default_connection_options)
@@ -249,7 +242,7 @@ module Faraday
     # Makes a POST HTTP request on the {.default_connection}.
     # See {Faraday::Connection#post}.
     #
-    # @param body [Object, nil] a String, or anything a request middleware can
+    # @param body a String, or anything a request middleware can
     #   encode (such as a Hash)
     # @yield for further request customizations
     #: (
@@ -264,7 +257,7 @@ module Faraday
     # Makes a PUT HTTP request on the {.default_connection}.
     # See {Faraday::Connection#put}.
     #
-    # @param body [Object, nil] a String, or anything a request middleware can
+    # @param body a String, or anything a request middleware can
     #   encode (such as a Hash)
     # @yield for further request customizations
     #: (
@@ -279,7 +272,7 @@ module Faraday
     # Makes a PATCH HTTP request on the {.default_connection}.
     # See {Faraday::Connection#patch}.
     #
-    # @param body [Object, nil] a String, or anything a request middleware can
+    # @param body a String, or anything a request middleware can
     #   encode (such as a Hash)
     # @yield for further request customizations
     #: (

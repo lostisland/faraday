@@ -63,7 +63,7 @@ module Faraday
       @response.is_a?(Faraday::Response) ? @response.headers : @response[:headers]
     end
 
-    # @return [Object, nil] the body of the response, if there is one. It is whatever the response
+    # @return the body of the response, if there is one. It is whatever the response
     #   middleware made of it (a String, a parsed Hash or Array, ...), so it is untyped.
     #: -> untyped
     def response_body
