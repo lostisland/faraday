@@ -97,6 +97,10 @@ RSpec.describe Faraday::Adapter::Test do
     end
 
     it { is_expected.to eq 'a' }
+
+    it 'matches non-string param values passed as a hash' do
+      expect(connection.get('/param', a: 1).body).to eq 'a'
+    end
   end
 
   describe 'ignoring unspecified get params' do
