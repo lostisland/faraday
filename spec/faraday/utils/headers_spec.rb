@@ -408,5 +408,37 @@ RSpec.describe Faraday::Utils::Headers do
         expect(subject[:x_numbers]).to eq('8, 123')
       end
     end
+
+    context 'when an already stored value is a frozen string' do
+      let(:stored) { '8'.freeze } # rubocop:disable Style/RedundantFreeze
+
+      before do
+        subject['X-Numbers'] = stored
+        subject.parse("HTTP/1.1 200 OK\r\nX-Numbers: 123\r\n\r\n")
+      end
+
+      it { expect(subject['x-numbers']).to eq('8, 123') }
+      it { expect(stored).to eq('8') }
+    end
+
+    context 'when an already stored value is a mutable string' do
+      let(:stored) { +'8' }
+
+      before do
+        subject['X-Numbers'] = stored
+        subject.parse("HTTP/1.1 200 OK\r\nX-Numbers: 123\r\n\r\n")
+      end
+
+      it { expect(subject['x-numbers']).to eq('8, 123') }
+      it { expect(stored).to eq('8') }
+    end
+
+    context 'when a repeated header has no colon' do
+      let(:headers) { "HTTP/1.1 200 OK\r\nX-Numbers: 8\r\nX-Numbers\r\n\r\n" }
+
+      before { subject.parse(headers) }
+
+      it { expect(subject['x-numbers']).to eq('8, ') }
+    end
   end
 end
