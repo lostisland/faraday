@@ -68,6 +68,16 @@ The `env` object also supports these methods:
 `update` and `from` convert a `Hash` under `:request`, `:ssl`, `:request_headers` or `:response_headers`
 to the type listed above. `[]=` and the writers store the value as it is.
 
+## Repeated headers
+
+`Faraday::Utils::Headers#[]` joins repeated header values with `, ` for backward compatibility.
+Use `#get_all` to get the values of a header such as `Set-Cookie` separately:
+
+```ruby
+response.headers['Set-Cookie']          # => "a=1; Path=/, b=2; Expires=Wed, 21 Oct 2026 07:28:00 GMT"
+response.headers.get_all('Set-Cookie')  # => ["a=1; Path=/", "b=2; Expires=Wed, 21 Oct 2026 07:28:00 GMT"]
+```
+
 ## Helpers
 
 The `env` object also provides some helper methods to make it easier to work with the properties.

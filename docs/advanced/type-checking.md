@@ -230,7 +230,7 @@ Some types are looser than the code, or stricter than you may expect.
   although Faraday accepts it. Call `to_s` on it to pass the check.
 * **Headers have `String` keys and `untyped` values.** `Response#headers`, `Request#headers`, `Connection#headers` and the
   headers of an `Env` are a `Faraday::Utils::Headers`. Its lookups by key (`[]`, `[]=`, `fetch`, `key?`, `delete`, `dig`,
-  `values_at`, `fetch_values`, `slice`, `except`, `assoc`) also take a `Symbol`, as in `response.headers[:content_type]`.
+  `get_all`, `values_at`, `fetch_values`, `slice`, `except`, `assoc`) also take a `Symbol`, as in `response.headers[:content_type]`.
 * **Params have `String` keys and `untyped` values too.** `Connection#params` and `Request#params` are a
   `Faraday::Utils::ParamsHash`, which turns every key into a `String`. All its lookups take any key, as in `params[:page]`.
 * **Constants have no element types.** Tapioca exports a constant such as `Faraday::Connection::METHODS` as a plain `Set`,

@@ -390,4 +390,213 @@ RSpec.describe Faraday::Utils::Headers do
       end
     end
   end
+  describe 'repeated header values' do
+    it 'returns every value from #get_all and keeps #[] joined' do
+      headers = described_class.new('Set-Cookie' => ['a=1; Path=/', 'b=2; Expires=Wed, 21 Oct 2026 07:28:00 GMT'])
+
+      expect(headers['Set-Cookie']).to eq('a=1; Path=/, b=2; Expires=Wed, 21 Oct 2026 07:28:00 GMT')
+      expect(headers.get_all('Set-Cookie')).to eq(['a=1; Path=/', 'b=2; Expires=Wed, 21 Oct 2026 07:28:00 GMT'])
+      expect(headers.get_all('set-cookie')).to eq(['a=1; Path=/', 'b=2; Expires=Wed, 21 Oct 2026 07:28:00 GMT'])
+      expect(headers.get_all(:set_cookie)).to eq(['a=1; Path=/', 'b=2; Expires=Wed, 21 Oct 2026 07:28:00 GMT'])
+    end
+
+    it 'returns one value for a single-valued header and an empty array when missing' do
+      headers = described_class.new('Content-Type' => 'application/json')
+
+      expect(headers.get_all('content-type')).to eq(['application/json'])
+      expect(headers.get_all('x-missing')).to eq([])
+    end
+
+    it 'does not let callers mutate the stored values through the returned array' do
+      headers = described_class.new('X-Values' => %w[a b])
+
+      headers.get_all('X-Values') << 'c'
+
+      expect(headers.get_all('X-Values')).to eq(%w[a b])
+    end
+
+    it 'stores array values assigned with #[]= or via a Symbol key' do
+      headers = described_class.new
+      headers['X-Values'] = %w[a b]
+      headers[:set_cookie] = %w[c=1 d=2]
+
+      expect(headers['x-values']).to eq('a, b')
+      expect(headers.get_all('x-values')).to eq(%w[a b])
+      expect(headers.keys).to eq(%w[X-Values Set-Cookie])
+      expect(headers.get_all(:set_cookie)).to eq(%w[c=1 d=2])
+    end
+
+    it 'returns no values for an empty array while keeping the joined value empty' do
+      headers = described_class.new('X-Values' => [])
+
+      expect(headers['X-Values']).to eq('')
+      expect(headers.get_all('X-Values')).to eq([])
+    end
+
+    it 'forgets array values when the header is overwritten with a single value' do
+      headers = described_class.new('X-Values' => %w[a b])
+
+      headers['X-Values'] = 'only'
+
+      expect(headers['X-Values']).to eq('only')
+      expect(headers.get_all('X-Values')).to eq(['only'])
+    end
+
+    it 'forgets array values when the header is overwritten with a single-element array' do
+      headers = described_class.new('X-Values' => %w[a b])
+
+      headers['X-Values'] = ['only']
+
+      expect(headers['X-Values']).to eq('only')
+      expect(headers.get_all('X-Values')).to eq(['only'])
+    end
+
+    it 'keeps separate values from repeated lines in #parse' do
+      headers = described_class.new
+      headers.parse("HTTP/1.1 200 OK\r\nSet-Cookie: a=1; Path=/\r\nset-cookie: b=2; Expires=Wed, 21 Oct 2026 07:28:00 GMT\r\nContent-Type: text/plain\r\n\r\n")
+
+      expect(headers['Set-Cookie']).to eq('a=1; Path=/, b=2; Expires=Wed, 21 Oct 2026 07:28:00 GMT')
+      expect(headers.get_all('set-cookie')).to eq(['a=1; Path=/', 'b=2; Expires=Wed, 21 Oct 2026 07:28:00 GMT'])
+      expect(headers.get_all('content-type')).to eq(['text/plain'])
+    end
+
+    it 'appends parsed lines to existing array and single values' do
+      headers = described_class.new('X-Values' => %w[a b], 'X-Numbers' => 8)
+      headers.parse("X-Values: c\r\nX-Numbers: 123\r\n")
+
+      expect(headers['X-Values']).to eq('a, b, c')
+      expect(headers.get_all('X-Values')).to eq(%w[a b c])
+      expect(headers['X-Numbers']).to eq('8, 123')
+      expect(headers.get_all('X-Numbers')).to eq(%w[8 123])
+    end
+
+    it 'does not mutate a frozen existing value when parsing a repeated line' do
+      stored = '8'.freeze # rubocop:disable Style/RedundantFreeze
+      headers = described_class.new('X-Numbers' => stored)
+      headers.parse("X-Numbers: 123\r\n")
+
+      expect(headers['X-Numbers']).to eq('8, 123')
+      expect(headers.get_all('X-Numbers')).to eq(%w[8 123])
+      expect(stored).to eq('8')
+    end
+
+    it 'keeps separate values through #merge!, #update, #merge and #replace' do
+      original = described_class.new('Set-Cookie' => %w[a=1 b=2])
+      hash_with_array = { 'Set-Cookie' => %w[c=3 d=4] }
+
+      merged_with_headers = original.merge(described_class.new('Set-Cookie' => %w[e=5 f=6]))
+      expect(merged_with_headers['Set-Cookie']).to eq('e=5, f=6')
+      expect(merged_with_headers.get_all('Set-Cookie')).to eq(%w[e=5 f=6])
+
+      merged = described_class.new('X-Other' => '1')
+      merged.merge!(hash_with_array)
+      expect(merged['Set-Cookie']).to eq('c=3, d=4')
+      expect(merged.get_all('Set-Cookie')).to eq(%w[c=3 d=4])
+
+      updated = described_class.new
+      updated.update(original)
+      expect(updated.get_all('Set-Cookie')).to eq(%w[a=1 b=2])
+
+      replaced = described_class.new('X-Old' => %w[a b])
+      replaced.replace(original)
+      expect(replaced.get_all('Set-Cookie')).to eq(%w[a=1 b=2])
+      expect(replaced.get_all('X-Old')).to eq([])
+    end
+
+    it 'keeps existing values when merging a Headers with a single value' do
+      target = described_class.new('Set-Cookie' => %w[a=1 b=2])
+      source = described_class.new('Set-Cookie' => 'c=3')
+
+      target.merge!(source)
+
+      expect(target['Set-Cookie']).to eq('c=3')
+      expect(target.get_all('Set-Cookie')).to eq(['c=3'])
+    end
+
+    it 'keeps separate values when merging the same Headers object into itself' do
+      headers = described_class.new('Set-Cookie' => %w[a=1 b=2])
+
+      expect(headers.merge!(headers).get_all('Set-Cookie')).to eq(%w[a=1 b=2])
+    end
+
+    it 'copies separate values on #dup and #clone' do
+      headers = described_class.new('Set-Cookie' => %w[a=1 b=2])
+
+      [headers.dup, headers.clone].each do |copy|
+        expect(copy.get_all('Set-Cookie')).to eq(%w[a=1 b=2])
+      end
+
+      headers['Set-Cookie'] = 'c=3'
+      expect(headers.dup.get_all('Set-Cookie')).to eq(['c=3'])
+    end
+
+    it 'forgets separate values on #clear and #delete' do
+      headers = described_class.new('Set-Cookie' => %w[a=1 b=2], 'X-Other' => '1')
+
+      headers.delete('set-cookie')
+      expect(headers.get_all('Set-Cookie')).to eq([])
+
+      headers['X-More'] = %w[c d]
+      headers.clear
+      expect(headers.get_all('X-More')).to eq([])
+    end
+
+    it 'keeps separate values in sync when hash mutators remove other headers' do
+      headers = described_class.new('Set-Cookie' => %w[a=1 b=2], 'X-Drop' => '3', 'X-Keep' => '4')
+      headers.delete_if { |key, _| key == 'X-Drop' }
+      expect(headers.get_all('Set-Cookie')).to eq(%w[a=1 b=2])
+
+      headers.keep_if { |key, _| key != 'X-Keep' }
+      expect(headers.get_all('Set-Cookie')).to eq(%w[a=1 b=2])
+
+      headers['X-Raw'] = %w[x y]
+      removed, = headers.shift
+      expect(removed).to eq('Set-Cookie')
+      expect(headers.get_all('Set-Cookie')).to eq([])
+      expect(headers.get_all('X-Raw')).to eq(%w[x y])
+
+      headers['X-Nil'] = nil
+      headers.compact!
+      expect(headers.get_all('X-Raw')).to eq(%w[x y])
+      expect(headers.get_all('X-Nil')).to eq([])
+
+      expect { headers.rehash }.not_to(change { headers.get_all('X-Raw') })
+    end
+
+    it 'forgets separate values when rejecting or selecting headers' do
+      headers = described_class.new('X-Raw' => %w[a b], 'X-Other' => '1')
+      headers.reject! { |key, _| key == 'X-Raw' }
+      expect(headers.get_all('X-Raw')).to eq([])
+
+      headers['X-Raw'] = %w[c d]
+      headers.select! { |key, _| key == 'X-Other' }
+      expect(headers.get_all('X-Raw')).to eq([])
+    end
+
+    it 're-indexes separate values on #transform_keys! with a block' do
+      headers = described_class.new('X-Keep' => %w[a b], 'X-Drop' => '1')
+      headers.transform_keys!(&:downcase)
+
+      expect(headers.keys).to eq(%w[x-keep x-drop])
+      expect(headers['X-KEEP']).to eq('a, b')
+      expect(headers.get_all('x-keep')).to eq(%w[a b])
+    end
+
+    it 're-indexes separate values on #transform_keys! with a mapping' do
+      headers = described_class.new('X-Raw' => %w[a b], 'X-Other' => '1')
+      headers.transform_keys!('X-Raw' => 'Y-Renamed')
+
+      expect(headers['y-renamed']).to eq('a, b')
+      expect(headers.get_all('y-renamed')).to eq(%w[a b])
+      expect(headers.get_all('X-Raw')).to eq([])
+    end
+
+    it 'drops separate values overwritten when #transform_keys! maps two keys to one' do
+      headers = described_class.new('X-Raw' => %w[a b], 'X-Other' => '1')
+      headers.transform_keys! { |_key| 'X-Same' }
+
+      expect(headers['X-Same']).to eq('1')
+      expect(headers.get_all('X-Same')).to eq(['1'])
+    end
+  end
 end

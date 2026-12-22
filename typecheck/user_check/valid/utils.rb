@@ -17,6 +17,9 @@ headers.delete('accept')
 headers.update('X-Request-Id' => '1')
 headers.parse("Content-Length: 12\r\nVia: 1.1 proxy\r\n")
 puts headers.to_hash.keys
+headers['Set-Cookie'] = ['a=1', 'b=2']
+puts headers.get_all('Set-Cookie')
+puts headers.get_all(:set_cookie)
 
 # Query strings
 puts Faraday::Utils.build_nested_query(a: [1, 2], b: { c: 'd' })
