@@ -353,6 +353,10 @@ RSpec.describe Faraday::Utils::Headers do
       headers['content-type'] = 'text/html'
       expect(headers).to eq('Content-Type' => 'text/html', 'X-Id' => '1')
     end
+
+    it 'joins array values with a comma, like .new' do
+      expect(described_class['Accept' => %w[text/html text/plain]]).to eq('Accept' => 'text/html, text/plain')
+    end
   end
 
   describe '#dig' do
