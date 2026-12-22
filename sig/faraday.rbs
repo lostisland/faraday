@@ -3320,7 +3320,7 @@ class Faraday::Utils::Headers < ::Hash[String, untyped]
 
   def names: -> Hash[::String, untyped]
 
-  # Join multiple values with a comma.
+  # Join multiple values with a comma. The value is nil when the header line has no colon.
   private def add_parsed: (untyped key, ::String? value) -> void
 
   # on dup/clone, we need to duplicate @names hash
