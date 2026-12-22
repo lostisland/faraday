@@ -415,11 +415,15 @@ RSpec.describe Faraday::Utils::Headers do
     end
 
     context 'when a repeated header has no colon' do
-      let(:headers) { "HTTP/1.1 200 OK\r\nX-Numbers: 8\r\nX-Numbers\r\n\r\n" }
+      it 'keeps the stored value' do
+        subject.parse("HTTP/1.1 200 OK\r\nX-Numbers: 8\r\nX-Numbers\r\n\r\n")
+        expect(subject['x-numbers']).to eq('8')
+      end
 
-      before { subject.parse(headers) }
-
-      it { expect(subject['x-numbers']).to eq('8, ') }
+      it 'uses the value that comes after it' do
+        subject.parse("HTTP/1.1 200 OK\r\nX-Numbers\r\nX-Numbers: 8\r\n\r\n")
+        expect(subject['x-numbers']).to eq('8')
+      end
     end
   end
 end
