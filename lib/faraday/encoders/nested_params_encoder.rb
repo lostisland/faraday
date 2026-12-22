@@ -83,7 +83,8 @@ module Faraday
                      else
                        "#{parent}%5B%5D"
                      end
-        buffer << "#{encode_pair(new_parent, val)}&"
+        pair = encode_pair(new_parent, val)
+        buffer << "#{pair}&" unless pair.empty?
       end
       buffer.chop
     end

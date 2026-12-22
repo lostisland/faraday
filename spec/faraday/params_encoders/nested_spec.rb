@@ -160,6 +160,16 @@ RSpec.describe Faraday::NestedParamsEncoder do
     expect(Rack::Utils.build_nested_query(params)).to eq('b=1')
   end
 
+  it 'skips empty hash values between other values' do
+    expect(subject.encode({ a: 1, b: {}, c: 2 })).to eq('a=1&c=2')
+  end
+
+  # Rack leaves a stray "&" here.
+  it 'skips empty hashes inside an array' do
+    expect(subject.encode({ a: [{}, 1, {}, 2] })).to eq('a%5B%5D=1&a%5B%5D=2')
+    expect(subject.encode({ a: [{}, {}], b: 1 })).to eq('b=1')
+  end
+
   it 'encodes boolean values' do
     params = { a: true, b: false }
     expect(subject.encode(params)).to eq('a=true&b=false')
