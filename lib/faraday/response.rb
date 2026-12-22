@@ -32,7 +32,7 @@ module Faraday
     # The keys are Strings. {Utils::Headers} also finds a header by Symbol or
     # in another case (+headers[:content_type]+).
     #
-    # @return [Utils::Headers] the response headers, empty until the response
+    # @return the response headers, empty until the response
     #   is finished (+nil+ only on a finished Response whose Env was built by
     #   hand, as the adapters always set them; such an Env can also hold a
     #   plain Hash)

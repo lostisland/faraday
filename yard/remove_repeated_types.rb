@@ -4,7 +4,8 @@
 # that yard/check.rb reports: `@param url [String, nil] The base URL.` becomes
 # `@param url The base URL.`. A tag left with no description and no continuation line is removed
 # (except `@yieldparam`, which names a block parameter): the docs get it back from the signature.
-# It then checks that the docs of every object are the same as before.
+# It then checks that the docs of every object are the same as before (a type list that only
+# repeated +untyped+, such as `[Object, nil]`, counts as the same as the signature's `Object`).
 #
 #   bundle exec ruby yard/remove_repeated_types.rb [--dry-run]
 require 'yard'
@@ -17,7 +18,8 @@ def snapshot
   YARD::CLI::Yardoc.run('--no-output', '--no-save', '--no-stats', '--quiet')
   YARD::Registry.all.to_h do |object|
     tags = object.tags.reject { |tag| tag.tag_name == 'rbs_signature' }
-                 .map { |tag| [tag.tag_name, tag.name.to_s, tag.types, tag.text.to_s] }.sort_by(&:inspect)
+                 .map { |tag| [tag.tag_name, tag.name.to_s, YardRbsComments::YardTypes.normalize(tag.types), tag.text.to_s] }
+                 .sort_by(&:inspect)
     [object.path, [object.docstring.to_s, tags]]
   end
 end
@@ -75,18 +77,21 @@ edits = Hash.new { |hash, file| hash[file] = [] }
 YardRbsComments::TypeTags.duplicates.uniq.each do |entry|
   path, tag, name = entry.split
   object = YARD::Registry.at(path)
-  edits[object.file] << [object.docstring.line_range, tag, name]
+  # An alias has a copy of the comment of its method, which is edited instead.
+  edits[object.file] << [object.docstring.line_range, tag, name] if object.docstring.line_range
 end
 
+# Every file is edited in memory first, so that a tag the script cannot find leaves lib/ untouched.
 counts = Hash.new(0)
-edits.each do |file, list|
+contents = edits.to_h do |file, list|
   lines = File.readlines(file)
   empty = list.uniq.filter_map { |range, tag, name| remove_type(lines, range, tag, name) }
   counts[:types] += list.uniq.size
   counts[:tags] += empty.size
   counts[:blanks] += delete_lines(lines, empty)
-  File.write(file, lines.join) unless dry_run
+  [file, lines.join]
 end
+contents.each { |file, content| File.write(file, content) } unless dry_run
 
 puts "#{counts[:types]} repeated types in #{edits.size} files: #{counts[:tags]} tags were left without " \
      "a description and are removed, with #{counts[:blanks]} blank comment lines"
@@ -94,7 +99,7 @@ exit if dry_run || edits.empty?
 
 after = snapshot
 changed = (before.keys | after.keys).reject { |path| before[path] == after[path] }
-left = YardRbsComments::TypeTags.duplicates.uniq
+left = YardRbsComments::TypeTags.duplicates.uniq.select { |entry| YARD::Registry.at(entry.split.first).docstring.line_range }
 abort "The docs of these objects changed:\n#{changed.join("\n")}" unless changed.empty?
 abort "Still repeated:\n#{left.join("\n")}" unless left.empty?
 puts 'The docs are the same as before.'

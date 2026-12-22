@@ -347,8 +347,10 @@ value without a tag is listed too, so leave out a tag that would have nothing to
 
 A tag keeps a type of its own only where the signature accepts any object (`untyped` or `Object`), to say what
 kind of object works, such as `@param params [Hash, #to_hash]`. Sorbet's RBS comments have no interfaces,
-so the signature can't say it. A method without a comment signature (see `rbi/faraday.rbi` above) keeps its
-YARD types.
+so the signature can't say it. A type that says no more than `untyped`, such as `[Object, nil]` or
+`[Array<Object>]` for `*untyped args`, is a repeated type too. A method without a comment signature (see
+`rbi/faraday.rbi` above) gets its signature, and its types, from the generated `sig/faraday.rbs`: its tags
+only describe too.
 
 ```bash
 # Build the docs in doc/, then open doc/index.html

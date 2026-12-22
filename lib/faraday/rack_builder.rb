@@ -36,13 +36,13 @@ module Faraday
     class Handler
       REGISTRY = Faraday::AdapterRegistry.new
 
-      # @return [String] the name of the middleware class
+      # @return the name of the middleware class
       #: String
       attr_reader :name
 
-      # @param klass [Module, String] the middleware class, or its name, which {#klass} resolves
-      # @param args [Array<Object>] the arguments for +klass.new+, after the app
-      # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
+      # @param klass the middleware class, or its name, which {#klass} resolves
+      # @param args the arguments for +klass.new+, after the app
+      # @param kwargs the keyword arguments for +klass.new+
       # @yield the block for +klass.new+, whatever it expects
       #: ((Module | String) klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> void
       def initialize(klass, *args, **kwargs, &block)
@@ -53,7 +53,7 @@ module Faraday
         @block = block
       end
 
-      # @return [Object] the middleware class. It is untyped, because Sorbet only knows that a class
+      # @return the middleware class. It is untyped, because Sorbet only knows that a class
       #   is a +Module+, which has no +new+, and the class is looked up by name.
       #: -> untyped
       def klass
@@ -82,14 +82,14 @@ module Faraday
       # Builds the middleware or the adapter.
       #
       # @param app [#call, nil] the next application in the stack
-      # @return [Faraday::App] the new middleware or adapter
+      # @return the new middleware or adapter
       #: (?untyped app) -> (App & Object)
       def build(app = nil)
         klass.new(app, *@args, **@kwargs, &@block)
       end
     end
 
-    # @yield [builder] to configure the stack, instead of the default one
+    # @yield to configure the stack, instead of the default one
     #: ?{ (RackBuilder builder) -> void } -> void
     def initialize(&block)
       @adapter = nil
@@ -107,7 +107,7 @@ module Faraday
       @app = nil
     end
 
-    # @yield [builder] to configure the stack, instead of the default one
+    # @yield to configure the stack, instead of the default one
     #: ?{ (RackBuilder builder) -> void } -> void
     def build(&block)
       raise_if_locked
@@ -115,8 +115,8 @@ module Faraday
       adapter(Faraday.default_adapter, **Faraday.default_adapter_options) unless @adapter
     end
 
-    # @param idx [Integer] the position of the handler
-    # @return [Handler, nil] the handler at +idx+, if there is one
+    # @param idx the position of the handler
+    # @return the handler at +idx+, if there is one
     #: (Integer idx) -> Handler?
     def [](idx)
       @handlers[idx]
@@ -142,7 +142,7 @@ module Faraday
     # Adds a middleware at the end of the stack, before the adapter. The arguments after
     # +klass+, and the block, are passed to +klass.new+ after the app.
     #
-    # @param klass [Module, Symbol] the middleware class, or a Symbol registered
+    # @param klass the middleware class, or a Symbol registered
     #   with {Faraday::Middleware.register_middleware}
     # @raise [StackLocked] if the stack is locked
     # @raise [RuntimeError] if +klass+ is an adapter
@@ -159,7 +159,7 @@ module Faraday
     # Adds a request middleware at the end of the stack, before the adapter. The arguments
     # after +key+, and the block, are passed to the middleware class after the app.
     #
-    # @param key [Symbol] a Symbol registered with
+    # @param key a Symbol registered with
     #   {Faraday::MiddlewareRegistry#register_middleware Faraday::Request.register_middleware}
     def request(key, ...)
       untyped_self.__send__(:use_symbol, Faraday::Request, key, ...)
@@ -174,12 +174,12 @@ module Faraday
 
     # Sets the adapter of the stack, or returns it when called without arguments.
     #
-    # @param klass [Module, String, Symbol, nil] the adapter class, its name, or a Symbol registered
+    # @param klass the adapter class, its name, or a Symbol registered
     #   with {Faraday::Adapter.register_middleware}. Without it, the current adapter is returned.
-    # @param args [Array<Object>] the arguments for +klass.new+, after the app
-    # @param kwargs [Hash{Symbol => Object}] the keyword arguments for +klass.new+
+    # @param args the arguments for +klass.new+, after the app
+    # @param kwargs the keyword arguments for +klass.new+
     # @yield the configuration block for +klass.new+, whatever the adapter expects
-    # @return [Handler, nil] the adapter, if there is one
+    # @return the adapter, if there is one
     # @raise [StackLocked] if the stack is locked
     #: (?(Module | String | Symbol)? klass, *untyped args, **untyped kwargs) ?{ (untyped) -> untyped } -> Handler?
     def adapter(klass = NO_ARGUMENT, *args, **kwargs, &block)
@@ -195,7 +195,7 @@ module Faraday
     # Inserts a middleware before another one. After +index+ come the middleware class (not a
     # Symbol), its arguments and its block, like in {#use}.
     #
-    # @param index [Integer, Handler, Module, String, Symbol] the position, or the handler (or
+    # @param index the position, or the handler (or
     #   class, or name) of the middleware to insert it before
     # @raise [StackLocked] if the stack is locked
     def insert(index, ...)
@@ -210,7 +210,7 @@ module Faraday
     # Inserts a middleware after another one. After +index+ come the middleware class (not a
     # Symbol), its arguments and its block, like in {#use}.
     #
-    # @param index [Integer, Handler, Module, String, Symbol] the position, or the handler (or
+    # @param index the position, or the handler (or
     #   class, or name) of the middleware to insert it after
     # @raise [StackLocked] if the stack is locked
     def insert_after(index, ...)
@@ -221,7 +221,7 @@ module Faraday
     # Replaces a middleware with another one. After +index+ come the new middleware class (not
     # a Symbol), its arguments and its block, like in {#use}.
     #
-    # @param index [Integer, Handler, Module, String, Symbol] the position, or the handler (or
+    # @param index the position, or the handler (or
     #   class, or name) of the middleware to replace
     # @raise [StackLocked] if the stack is locked
     def swap(index, ...)
@@ -233,8 +233,8 @@ module Faraday
 
     # Removes a middleware from the stack.
     #
-    # @param handler [Handler, Module, String, Symbol] the handler, or its class or name
-    # @return [Handler, nil] the removed handler, if there was one
+    # @param handler the handler, or its class or name
+    # @return the removed handler, if there was one
     # @raise [StackLocked] if the stack is locked
     #: ((Handler | Module | String | Symbol) handler) -> Handler?
     def delete(handler)
@@ -244,11 +244,6 @@ module Faraday
 
     # Processes a Request into a Response by passing it through this Builder's
     # middleware stack.
-    #
-    # @param connection [Faraday::Connection]
-    # @param request [Faraday::Request]
-    #
-    # @return [Faraday::Response]
     #: (Connection connection, Request request) -> Response
     def build_response(connection, request)
       app.call(build_env(connection, request))
@@ -261,8 +256,6 @@ module Faraday
     # to the middleware stack.
     #
     # Returns an object that responds to `call` and returns a Response.
-    #
-    # @return [Faraday::App]
     #: -> (App & Object)
     def app
       @app ||= begin
@@ -272,7 +265,7 @@ module Faraday
       end
     end
 
-    # @return [Faraday::App] the application
+    # @return the application
     #: -> (App & Object)
     def to_app
       # last added handler is the deepest and thus closest to the inner app

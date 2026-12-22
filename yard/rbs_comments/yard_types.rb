@@ -5,6 +5,9 @@ module YardRbsComments
   # of `@param`, `@return`, `@yield`... tags: `String?` is `String, nil`,
   # `Hash[String | Symbol, untyped]` is `Hash{String, Symbol => Object}`.
   module YardTypes
+    # What +Array+ and +Hash+ of any object are written as, for #normalize.
+    ANY_COLLECTIONS = { 'Array<Object>' => 'Array', 'Hash{Symbol => Object}' => 'Hash' }.freeze
+
     # Generic classes whose type argument YARD has no notation for.
     WITHOUT_ARGUMENTS = %w[Class Module Proc].freeze
 
@@ -59,6 +62,23 @@ module YardRbsComments
       when RBS::Types::ClassInstance then type.args.empty? && %w[Object BasicObject].include?(name(type))
       else type.is_a?(RBS::Types::Bases::Any) || type.is_a?(RBS::Types::Bases::Top)
       end
+    end
+
+    # @param written [Array<String>] the types of a tag, where the signature accepts any object
+    # @param types [Array<String>] the types of the signature, as #list gives them
+    # @return [Boolean] whether the tag says no more than the signature, see #normalize
+    def same_as_any_object?(written, types)
+      normalize(written) == normalize(types)
+    end
+
+    # @param types [Array<String>, nil] a YARD type list
+    # @return [Array<String>, nil] the list without what +Object+ already says: without +nil+ next
+    #   to +Object+, +Array+ for +Array<Object>+ and +Hash+ for +Hash{Symbol => Object}+, sorted
+    def normalize(types)
+      return types unless types
+
+      types = types.map { |type| ANY_COLLECTIONS.fetch(type, type) }
+      (types.include?('Object') ? types - ['nil'] : types).sort
     end
 
     # @param type [RBS::Types::ClassInstance]
