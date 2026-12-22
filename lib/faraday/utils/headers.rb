@@ -98,7 +98,7 @@ module Faraday
       def delete(key, &_block)
         key = KeyMap[key]
         name = @names[key.downcase]
-        return unless name
+        return block_given? ? yield(key) : nil unless name
 
         @names.delete name.downcase
         super(name)

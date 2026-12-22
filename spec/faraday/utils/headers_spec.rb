@@ -338,6 +338,15 @@ RSpec.describe Faraday::Utils::Headers do
     it { expect(subject.size).to eq(0) }
     it { is_expected.not_to include('content-type') }
     it { expect(subject.delete('content-type')).to be_nil }
+
+    it 'calls the block with the header name when the header is not set' do
+      expect(subject.delete(:x_missing) { |key| "no #{key}" }).to eq('no X-Missing')
+    end
+
+    it 'does not call the block when the header is set' do
+      subject['X-Id'] = '1'
+      expect(subject.delete('x-id') { 'default' }).to eq('1')
+    end
   end
 
   describe '.[]' do
