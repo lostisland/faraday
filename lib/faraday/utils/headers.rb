@@ -25,12 +25,14 @@ module Faraday
       def initialize(hash = nil)
         super()
         @names = {}
+        @raw_values = nil
         update(hash || {})
       end
 
       #: -> void
       def initialize_names
         @names = {}
+        @raw_values = nil
       end
 
       # on dup/clone, we need to duplicate @names hash
@@ -38,6 +40,7 @@ module Faraday
       def initialize_copy(other)
         super
         @names = other.names.dup
+        @raw_values = other.raw_values&.transform_values(&:dup)
       end
 
       # need to synchronize concurrent writes to the shared KeyMap
@@ -65,8 +68,18 @@ module Faraday
       def []=(key, val)
         key = KeyMap[key]
         key = (@names[key.downcase] ||= key)
-        # join multiple values with a comma
-        val = val.to_ary.join(', ') if val.respond_to?(:to_ary)
+        if val.respond_to?(:to_ary)
+          # join multiple values with a comma, but keep them as separate values too
+          values = val.to_ary.map(&:to_s)
+          val = values.join(', ')
+          if values.size == 1
+            delete_raw_values(key)
+          else
+            (@raw_values ||= {})[key] = values
+          end
+        else
+          delete_raw_values(key)
+        end
         super
       end
 
@@ -95,12 +108,14 @@ module Faraday
         return unless name
 
         @names.delete name.downcase
+        delete_raw_values(name)
         super(name)
       end
 
       #: -> self
       def clear
         @names.clear
+        @raw_values = nil
         super
         self
       end
@@ -128,7 +143,33 @@ module Faraday
       # A mapping hash is a valid alternative to a block.
       #: (*untyped args) ?{ (untyped key) -> untyped } -> untyped
       def transform_keys!(*args, &block)
-        args.empty? && !block ? super : rebuilding_names { super }
+        return super if args.empty? && !block
+        return rebuilding_names { super } if @raw_values.nil? || @raw_values.empty?
+
+        old_keys = keys
+        old_raw = @raw_values.transform_values(&:dup)
+        renames = {}
+        begin
+          if block
+            # @type var wrapper: ^(String) -> String
+            wrapper = proc do |key|
+              new_key = yield(key)
+              renames[key] = new_key
+              new_key
+            end
+            rebuilding_names do
+              if args.empty?
+                super(&wrapper)
+              else
+                super(args[0], &wrapper)
+              end
+            end
+          else
+            rebuilding_names { super(full_key_mapping(old_keys, args.first, renames)) }
+          end
+        ensure
+          remap_raw_values(old_keys, old_raw, renames)
+        end
       end
 
       #: (Object key, *untyped rest) -> untyped
@@ -200,9 +241,35 @@ module Faraday
         size == other.size && all? { |key, value| other.include?(key) && other[key] == value }
       end
 
+      # Returns every value of the named header separately, in order.
+      #
+      # Values repeated in raw headers passed to #parse, or given as an Array
+      # to #[]=, #initialize or #merge!, are kept as separate entries. #[] still
+      # returns them joined with ", " for backward compatibility.
+      #
+      # @param key the header name, as a String or a Symbol
+      # @return the header's values, or an empty Array if it is not set
+      #: (Object key) -> Array[untyped]
+      def get_all(key)
+        values = raw_values_for(key)
+        return values.dup if values
+
+        key?(key) ? [self[key]] : []
+      end
+
       #: (untyped other) -> self
       def merge!(other)
-        other.each { |k, v| self[k] = v }
+        return self if other.equal?(self)
+
+        if other.is_a?(Headers)
+          other.each do |k, v|
+            values = other.raw_values_for(k)
+            self[k] = v
+            (@raw_values ||= {})[stored_key(k)] = values.dup if values
+          end
+        else
+          other.each { |k, v| self[k] = v }
+        end
         self
       end
 
@@ -254,7 +321,54 @@ module Faraday
       #: Hash[String, untyped]
       attr_reader :names
 
+      # The separate values of headers that came from repeated lines or Arrays,
+      # keyed by the stored header name. Nil until one of those occurs.
+      # @api private
+      #: Hash[String, Array[String]]?
+      attr_reader :raw_values
+
+      # @api private
+      #: (Object key) -> Array[String]?
+      def raw_values_for(key)
+        name = @names[KeyMap[key].downcase]
+        return unless name
+
+        @raw_values&.[](name)
+      end
+
       private
+
+      #: (String key) -> void
+      def delete_raw_values(key)
+        return unless @raw_values
+
+        @raw_values.delete(key)
+        @raw_values = nil if @raw_values.empty?
+      end
+
+      #: (Array[untyped] keys, untyped mapping, Hash[untyped, untyped] renames) -> Hash[untyped, untyped]
+      def full_key_mapping(keys, mapping, renames)
+        keys.to_h do |key|
+          new_key = mapping.fetch(key, key)
+          renames[key] = new_key
+          [key, new_key]
+        end
+      end
+
+      #: (Array[untyped] old_keys, Hash[String, Array[String]] old_raw, Hash[untyped, untyped] renames) -> void
+      def remap_raw_values(old_keys, old_raw, renames)
+        new_raw = {}
+        old_keys.each do |name|
+          new_name = renames.fetch(name, name)
+          if (values = old_raw[name])
+            new_raw[new_name] = values
+          else
+            new_raw.delete(new_name)
+          end
+        end
+        new_raw.select! { |name, _| key?(name) }
+        @raw_values = new_raw.empty? ? nil : new_raw
+      end
 
       # Returns the name the header is stored under, ignoring case, or the
       # normalized key if there is no such header.
@@ -278,14 +392,19 @@ module Faraday
       #: -> void
       def rebuild_names
         @names = each_key.to_h { |key| [KeyMap[key].downcase, key] }
+        return unless @raw_values
+
+        @raw_values.select! { |key, _| key?(key) }
+        @raw_values = nil if @raw_values.empty?
       end
 
       # Join multiple values with a comma.
       #: (untyped key, String? value) -> void
       def add_parsed(key, value)
         if key?(key)
-          self[key] = self[key].to_s
-          self[key] << ', ' << value
+          values = get_all(key) << value.to_s
+          self[key] = "#{self[key]}, #{value}"
+          (@raw_values ||= {})[stored_key(key)] = values.map(&:to_s)
         else
           self[key] = value
         end

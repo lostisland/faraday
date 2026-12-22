@@ -21,5 +21,6 @@ puts conn.get('/users')['Content-Type', 'Accept'] # error: 7004 Too many argumen
 headers = Faraday::Utils::Headers.new
 headers.store('Accept') # error: 7004 Not enough arguments provided
 puts headers.key?('Accept', 'Content-Type') # error: 7004 Too many arguments provided
+puts headers.get_all # error: 7004 Not enough arguments provided
 proxy = Faraday::ProxyOptions.from('http://proxy.example.org')
 puts proxy.host.upcase # error: 7003 Method `upcase` does not exist on `NilClass`

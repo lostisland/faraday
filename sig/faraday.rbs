@@ -3273,6 +3273,16 @@ class Faraday::Utils::Headers < ::Hash[String, untyped]
   def filter!: { (::String key, untyped value) -> untyped } -> self?
              | -> Enumerator[[::String, untyped], untyped]
 
+  # Returns every value of the named header separately, in order.
+  #
+  # Values repeated in raw headers passed to #parse, or given as an Array
+  # to #[]=, #initialize or #merge!, are kept as separate entries. #[] still
+  # returns them joined with ", " for backward compatibility.
+  #
+  # @param key the header name, as a String or a Symbol
+  # @return the header's values, or an empty Array if it is not set
+  def get_all: (::Object key) -> Array[untyped]
+
   def has_key?: (::Object key) -> bool
 
   def include?: (::Object key) -> bool
@@ -3320,8 +3330,20 @@ class Faraday::Utils::Headers < ::Hash[String, untyped]
 
   def names: -> Hash[::String, untyped]
 
+  # The separate values of headers that came from repeated lines or Arrays,
+  # keyed by the stored header name. Nil until one of those occurs.
+  # @api private
+  def raw_values: -> Hash[::String, Array[::String]]?
+
+  # @api private
+  def raw_values_for: (::Object key) -> Array[::String]?
+
   # Join multiple values with a comma.
   private def add_parsed: (untyped key, ::String? value) -> void
+
+  private def delete_raw_values: (::String key) -> void
+
+  private def full_key_mapping: (Array[untyped] keys, untyped mapping, Hash[untyped, untyped] renames) -> Hash[untyped, untyped]
 
   # on dup/clone, we need to duplicate @names hash
   private def initialize_copy: (Faraday::Utils::Headers other) -> void
@@ -3333,6 +3355,8 @@ class Faraday::Utils::Headers < ::Hash[String, untyped]
   #
   # @yield the mutation of the Hash
   private def rebuilding_names: { -> untyped } -> untyped
+
+  private def remap_raw_values: (Array[untyped] old_keys, Hash[::String, Array[::String]] old_raw, Hash[untyped, untyped] renames) -> void
 
   # Returns the name the header is stored under, ignoring case, or the
   # normalized key if there is no such header.
