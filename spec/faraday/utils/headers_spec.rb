@@ -349,6 +349,25 @@ RSpec.describe Faraday::Utils::Headers do
     end
   end
 
+  describe '.[]' do
+    subject(:headers) { described_class[{ 'Content-Type' => 'application/json', x_id: '1' }] }
+
+    it 'builds headers that ignore case and accept symbols' do
+      expect(headers['content-type']).to eq('application/json')
+      expect(headers).to include(:content_type)
+      expect(headers.keys).to eq(%w[Content-Type X-Id])
+    end
+
+    it 'keeps the name index in sync when a header is replaced' do
+      headers['content-type'] = 'text/html'
+      expect(headers).to eq('Content-Type' => 'text/html', 'X-Id' => '1')
+    end
+
+    it 'joins array values with a comma, like .new' do
+      expect(described_class['Accept' => %w[text/html text/plain]]).to eq('Accept' => 'text/html, text/plain')
+    end
+  end
+
   describe '#dig' do
     before { subject['Content-Type'] = 'application/json' }
 
