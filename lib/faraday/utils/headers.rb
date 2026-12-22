@@ -286,15 +286,12 @@ module Faraday
         @names = each_key.to_h { |key| [KeyMap[key].downcase, key] }
       end
 
-      # Join multiple values with a comma.
+      # Join multiple values with a comma. The value is nil when the header line has no colon.
       #: (untyped key, String? value) -> void
       def add_parsed(key, value)
-        if key?(key)
-          self[key] = self[key].to_s
-          self[key] << ', ' << value
-        else
-          self[key] = value
-        end
+        stored = self[key]
+        value = "#{stored}, #{value}" if stored && value
+        self[key] = value || stored
       end
     end
   end
