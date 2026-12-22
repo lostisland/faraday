@@ -42,7 +42,7 @@ sentence with the issue number, for example: `Accepted: main becomes 3.0 (#1800)
 | H4 ★ | What is the contract for streaming a request body? | Which objects are accepted (`#read`, `#each`), and whether a request and its response can stream at the same time. See #1554. | Open |
 | H5 ★ | What replaces `in_parallel` and the parallel manager? | HTTP/2 multiplexes requests on one connection. See #805, #1381 and the legacy path in `Connection#in_parallel`. | Open |
 | H6 ★ | Do connections become persistent and pooled in core? | HTTP/2 needs a connection that lives longer than one request. See #1024 and the parked #1006 and #1061. | Open |
-| H7 ★ | How are header names and repeated headers represented? | `Utils::Headers` capitalizes names (`Content-Type`) and joins repeated values with a comma (#1120). HTTP/2 names are lowercase. | Open |
+| H7 ★ | How are header names and repeated headers represented? | `Utils::Headers` capitalizes names (`Content-Type`) and joins repeated values with a comma (#1120). That loses `Set-Cookie` values, which RFC 9110 §5.3 says can't be combined (#1818, B-16). HTTP/2 names are lowercase. | Open |
 | H8 | What do we do with what HTTP/2 lacks or adds? | `reason_phrase` does not exist in HTTP/2. Trailers do. Is HTTP/3 in scope? | Open |
 
 ## B: Breaking changes

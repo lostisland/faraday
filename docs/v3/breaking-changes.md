@@ -44,7 +44,7 @@ decision R5.
 | B-13 | Remove `Faraday::Utils.default_uri_parser`. | #1487 | Candidate |
 | B-14 | `Faraday::Response.new` loses the body when `status` comes after `body`. | #1498 | Candidate |
 | B-15 | Parameters with a `nil` value: encode the key only (today), or leave them out. | #1640 | Candidate |
-| B-16 | Repeated response headers are joined with a comma. Goes with decision H7. | #1120 | Candidate |
+| B-16 | Repeated response headers are joined with a comma. Right for most headers ([RFC 9110 §5.3](https://www.rfc-editor.org/rfc/rfc9110#section-5.3)), but not for `Set-Cookie`, which can't be split again because `Expires` dates contain commas. Keep each `Set-Cookie` value separate, with an accessor such as `get_all`. Adapters must pass repeated values separately: `faraday-net_http` reads them already joined (`each_header`). Goes with decision H7. | #1120, #1818 (closed PR #1819) | Candidate |
 | B-17 | `middleware_mutex` has a race. | #1065, parked #1074 and #1075 | Candidate |
 | B-18 | Connection pooling needs the settings of the HTTP connection (timeouts, proxy, bind) in `ConnectionOptions`, not only in `RequestOptions`. Goes with decision H6. | #1024 | Candidate |
 | B-19 | The instrumentation middleware cannot time requests that run in parallel. Goes with decision H5. | #1381 | Candidate |
