@@ -17,6 +17,7 @@ headers.delete('accept')
 headers.update('X-Request-Id' => '1')
 headers.parse("Content-Length: 12\r\nVia: 1.1 proxy\r\n")
 puts headers.to_hash.keys
+puts Faraday::Utils::Headers['Accept' => 'text/plain'].key?(:accept)
 
 # Query strings
 puts Faraday::Utils.build_nested_query(a: [1, 2], b: { c: 'd' })

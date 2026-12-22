@@ -14,6 +14,12 @@ module Faraday
         new(value)
       end
 
+      # Builds headers like Hash.[], normalizing the names like Headers.new.
+      #: (*untyped args) -> instance
+      def self.[](*args)
+        new.update(super)
+      end
+
       #: -> instance
       def self.allocate
         new_self = super
@@ -92,7 +98,7 @@ module Faraday
       def delete(key, &_block)
         key = KeyMap[key]
         name = @names[key.downcase]
-        return unless name
+        return block_given? ? yield(key) : nil unless name
 
         @names.delete name.downcase
         super(name)
@@ -280,15 +286,12 @@ module Faraday
         @names = each_key.to_h { |key| [KeyMap[key].downcase, key] }
       end
 
-      # Join multiple values with a comma.
+      # Join multiple values with a comma. The value is nil when the header line has no colon.
       #: (untyped key, String? value) -> void
       def add_parsed(key, value)
-        if key?(key)
-          self[key] = self[key].to_s
-          self[key] << ', ' << value
-        else
-          self[key] = value
-        end
+        stored = self[key]
+        value = "#{stored}, #{value}" if stored && value
+        self[key] = value || stored
       end
     end
   end

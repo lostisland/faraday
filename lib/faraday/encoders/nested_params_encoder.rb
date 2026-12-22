@@ -35,7 +35,8 @@ module Faraday
       params.each do |parent, value|
         # +escape+ comes from the extending module, which Sorbet cannot see; +__send__+ also reaches a private one.
         encoded_parent = __send__(:escape, parent)
-        buffer << "#{encode_pair(encoded_parent, value)}&"
+        pair = encode_pair(encoded_parent, value)
+        buffer << "#{pair}&" unless pair.empty?
       end
       buffer.chop
     end
@@ -65,7 +66,8 @@ module Faraday
       buffer = +''
       value.each do |key, val|
         new_parent = "#{parent}%5B#{key}%5D"
-        buffer << "#{encode_pair(new_parent, val)}&"
+        pair = encode_pair(new_parent, val)
+        buffer << "#{pair}&" unless pair.empty?
       end
       buffer.chop
     end
@@ -81,7 +83,8 @@ module Faraday
                      else
                        "#{parent}%5B%5D"
                      end
-        buffer << "#{encode_pair(new_parent, val)}&"
+        pair = encode_pair(new_parent, val)
+        buffer << "#{pair}&" unless pair.empty?
       end
       buffer.chop
     end

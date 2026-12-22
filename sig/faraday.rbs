@@ -3320,7 +3320,7 @@ class Faraday::Utils::Headers < ::Hash[String, untyped]
 
   def names: -> Hash[::String, untyped]
 
-  # Join multiple values with a comma.
+  # Join multiple values with a comma. The value is nil when the header line has no colon.
   private def add_parsed: (untyped key, ::String? value) -> void
 
   # on dup/clone, we need to duplicate @names hash
@@ -3337,6 +3337,9 @@ class Faraday::Utils::Headers < ::Hash[String, untyped]
   # Returns the name the header is stored under, ignoring case, or the
   # normalized key if there is no such header.
   private def stored_key: (::Object key) -> ::String
+
+  # Builds headers like Hash.[], normalizing the names like Headers.new.
+  def self.[]: (*untyped args) -> instance
 
   def self.allocate: -> instance
 
