@@ -14,6 +14,12 @@ module Faraday
         new(value)
       end
 
+      # Builds headers like Hash.[], normalizing the names like Headers.new.
+      #: (*untyped args) -> instance
+      def self.[](*args)
+        new.update(super)
+      end
+
       #: -> instance
       def self.allocate
         new_self = super
@@ -92,7 +98,7 @@ module Faraday
       def delete(key, &_block)
         key = KeyMap[key]
         name = @names[key.downcase]
-        return unless name
+        return block_given? ? yield(key) : nil unless name
 
         @names.delete name.downcase
         super(name)
