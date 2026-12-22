@@ -367,13 +367,16 @@ module Faraday
           # @type var encoder: Faraday::ParamsEncoder & Object
           encoder = env.params_encoder #: as !nil
           params = encoder.decode(query) || {}
+          # Normalize request params through the encoder so non-string values
+          # (e.g. Integer 1) match their query-string form ("1").
+          normalized_request_params = encoder.decode(encoder.encode(request_params)) || {}
 
           if strict_mode
-            return Set.new(params) == Set.new(request_params)
+            return Set.new(params) == Set.new(normalized_request_params)
           end
 
           params.keys.all? do |key|
-            request_params[key] == params[key]
+            normalized_request_params[key] == params[key]
           end
         end
 
