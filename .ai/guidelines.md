@@ -135,6 +135,17 @@ AI agents are responsible for:
 - Updating this document whenever code conventions change.
 - Proposing improvements if they identify code patterns not reflected here.
 
+## Specs (OpenSpec)
+
+`openspec/specs/` holds high-level specs of Faraday's **public interface**, one folder per capability (`connection`, `middleware`, `errors`, `adapters`, `params-encoding`). They must always describe what the code on `main` does. Each spec's `<!-- covers: -->` line names the classes it owns.
+
+- **OpenSpec is optional for contributors.** A plain PR without a change proposal is welcome. The OpenSpec skills are committed in `.agents/skills/` (linked from `.claude/skills/`), so agents can use them, but nobody has to install the OpenSpec CLI.
+- **Changing public API or user-visible behaviour?** Edit the owning `openspec/specs/<capability>/spec.md` in the same PR. Then run the `openspec-validate` skill to check that the code and the specs agree, and, if you have Node, `npx @fission-ai/openspec validate --all --strict` (CI runs it when `openspec/` changes).
+- **Internal refactor, performance, tests, docs?** No spec change is needed. Don't touch `openspec/`.
+- The change workflow (`openspec-propose`, `openspec/changes/`) is optional. If you use it, sync the deltas into `openspec/specs/` before the PR is merged.
+- Mark internal methods that must stay `public` in Ruby with `# @api private`, so they are not treated as public interface.
+- `openspec-validate` is a Faraday skill, not one OpenSpec generates: `openspec update` leaves it alone. Regenerate the others with `openspec update` (project scope is set in `openspec/config.yaml`).
+
 ---
 
 *Keep this file current and aligned with the real conventions and architecture of the Faraday codebase.*

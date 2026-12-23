@@ -374,6 +374,32 @@ YARD reads a bracket after the first word of a description as a type list: `@ret
 invalid, and `yard doc --fail-on-warning` reports it. Rephrase the description.
 
 
+### Specs
+
+[`openspec/specs/`](../openspec/specs) describes Faraday's public interface at a high level, one capability per
+folder. [OpenSpec](https://github.com/Fission-AI/OpenSpec) reads these files, but **you don't need OpenSpec to
+contribute**: a plain pull request is welcome, and the specs are ordinary Markdown.
+
+What you need to know:
+
+* A refactor, a performance change, tests or docs need no spec change.
+* When you add, remove or change a public class or method, or change what users see (an option, a default, an error),
+  update the spec that owns it. Each spec lists the classes it owns in its `<!-- covers: -->` line. A requirement
+  is a `### Requirement:` heading with a SHALL sentence, followed by at least one `#### Scenario:` with WHEN/THEN lines.
+  If you are not sure how to write it, say so in the pull request and a maintainer will help.
+* If you use an AI agent, the OpenSpec skills are in `.agents/skills/` (and `.claude/skills/`). The `openspec-validate`
+  skill checks that the code still matches the specs. The other skills (`openspec-propose` and so on) are optional.
+* The [Specs workflow](workflows/specs.yml) checks the format of the specs when `openspec/` changes. To run it
+  locally (needs Node):
+
+```bash
+$ npx @fission-ai/openspec validate --all --strict
+```
+
+A method that must stay `public` in Ruby but is not meant for users should be tagged `# @api private`, so that
+it is not treated as public interface.
+
+
 ### Changes to the Faraday Docs
 
 The Faraday Docs are included in the Faraday repository, under the `/docs` folder and deployed to [GitHub Pages][website].
