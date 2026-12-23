@@ -27,7 +27,7 @@ module Faraday
         end
 
         # Only to be used for non-Array inputs. Arrays should preserve order.
-        params.sort! if @sort_params
+        params.sort_by! { |key, _value| key.to_s } if @sort_params
       end
 
       # The params have form [['key1', 'value1'], ['key2', 'value2']].
@@ -61,7 +61,7 @@ module Faraday
     #: (String parent, Hash[untyped, untyped] value) -> String
     def encode_hash(parent, value)
       # +escape+ comes from the extending module, which Sorbet cannot see; +__send__+ also reaches a private one.
-      value = value.map { |key, val| [__send__(:escape, key), val] }.sort
+      value = value.map { |key, val| [__send__(:escape, key), val] }.sort_by(&:first)
 
       buffer = +''
       value.each do |key, val|
