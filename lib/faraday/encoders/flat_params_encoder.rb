@@ -54,7 +54,7 @@ module Faraday
         end
 
         # Only to be used for non-Array inputs. Arrays should preserve order.
-        params.sort! if @sort_params
+        params.sort_by! { |key, _value| key.to_s } if @sort_params
       end
 
       # The params have form [['key1', 'value1'], ['key2', 'value2']].
