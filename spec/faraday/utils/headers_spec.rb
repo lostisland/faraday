@@ -347,6 +347,10 @@ RSpec.describe Faraday::Utils::Headers do
       subject['X-Id'] = '1'
       expect(subject.delete('x-id') { 'default' }).to eq('1')
     end
+
+    it 'does not raise on frozen headers when the header is not set' do
+      expect(subject.freeze.delete('X-Missing')).to be_nil
+    end
   end
 
   describe '.[]' do
@@ -451,6 +455,28 @@ RSpec.describe Faraday::Utils::Headers do
       it 'uses the value that comes after it' do
         subject.parse("HTTP/1.1 200 OK\r\nX-Numbers\r\nX-Numbers: 8\r\n\r\n")
         expect(subject['x-numbers']).to eq('8')
+      end
+    end
+
+    context 'when a repeated header has an empty value' do
+      it 'keeps the stored value' do
+        subject.parse("HTTP/1.1 200 OK\r\nX-Numbers: 8\r\nX-Numbers:\r\n\r\n")
+        expect(subject['x-numbers']).to eq('8')
+      end
+
+      it 'uses the value that comes after it' do
+        subject.parse("HTTP/1.1 200 OK\r\nX-Numbers:\r\nX-Numbers: 8\r\n\r\n")
+        expect(subject['x-numbers']).to eq('8')
+      end
+
+      it 'skips it between other values' do
+        subject.parse("HTTP/1.1 200 OK\r\nX-Numbers: 8\r\nX-Numbers:\r\nX-Numbers: 123\r\n\r\n")
+        expect(subject['x-numbers']).to eq('8, 123')
+      end
+
+      it 'stays empty when all the values are empty' do
+        subject.parse("HTTP/1.1 200 OK\r\nX-Numbers:\r\nX-Numbers:\r\n\r\n")
+        expect(subject['x-numbers']).to eq('')
       end
     end
   end

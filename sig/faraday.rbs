@@ -3236,9 +3236,9 @@ class Faraday::Utils::Headers < ::Hash[String, untyped]
 
   def compact!: -> self?
 
-  # The optional block is forwarded to Hash#delete by +super(name)+. It is not named in the
-  # call, because Sorbet rejects an explicit +&block+ there (error 7002: the block is
-  # nilable, and the overloads of Hash#delete take a block).
+  # Like Hash#delete, calls the optional block with the header name when the header is not set.
+  # That case does not go through +super+, which would raise on frozen headers. The block is not
+  # named in the call to +super+, because Sorbet rejects an explicit +&block+ there (error 7002).
   def delete: (::Object key) ?{ (::String key) -> untyped } -> untyped
 
   # Without a block these return an enumerator that calls back into the
@@ -3320,7 +3320,8 @@ class Faraday::Utils::Headers < ::Hash[String, untyped]
 
   def names: -> Hash[::String, untyped]
 
-  # Join multiple values with a comma. The value is nil when the header line has no colon.
+  # Join multiple values with a comma, skipping empty ones. The value is nil when the header
+  # line has no colon.
   private def add_parsed: (untyped key, ::String? value) -> void
 
   # on dup/clone, we need to duplicate @names hash

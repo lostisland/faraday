@@ -91,9 +91,9 @@ module Faraday
         super
       end
 
-      # The optional block is forwarded to Hash#delete by +super(name)+. It is not named in the
-      # call, because Sorbet rejects an explicit +&block+ there (error 7002: the block is
-      # nilable, and the overloads of Hash#delete take a block).
+      # Like Hash#delete, calls the optional block with the header name when the header is not set.
+      # That case does not go through +super+, which would raise on frozen headers. The block is not
+      # named in the call to +super+, because Sorbet rejects an explicit +&block+ there (error 7002).
       #: (Object key) ?{ (String key) -> untyped } -> untyped
       def delete(key, &_block)
         key = KeyMap[key]
@@ -286,12 +286,18 @@ module Faraday
         @names = each_key.to_h { |key| [KeyMap[key].downcase, key] }
       end
 
-      # Join multiple values with a comma. The value is nil when the header line has no colon.
+      # Join multiple values with a comma, skipping empty ones. The value is nil when the header
+      # line has no colon.
       #: (untyped key, String? value) -> void
       def add_parsed(key, value)
         stored = self[key]
-        value = "#{stored}, #{value}" if stored && value
-        self[key] = value || stored
+        self[key] = if value.to_s.empty?
+                      stored || value
+                    elsif stored.to_s.empty?
+                      value
+                    else
+                      "#{stored}, #{value}"
+                    end
       end
     end
   end
