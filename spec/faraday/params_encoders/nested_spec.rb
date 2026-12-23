@@ -188,6 +188,15 @@ RSpec.describe Faraday::NestedParamsEncoder do
     Faraday::NestedParamsEncoder.sort_params = true
   end
 
+  it 'encodes params with mixed key types' do
+    expect(subject.encode({ 1 => 'a', 'b' => 'c' })).to eq('1=a&b=c')
+  end
+
+  it 'encodes a symbol and a string key with the same name and hash values' do
+    result = subject.encode({ a: { x: 1 }, 'a' => { y: 2 } })
+    expect(result.split('&')).to match_array(%w[a%5Bx%5D=1 a%5By%5D=2])
+  end
+
   it 'escapes spaces, plus signs and unicode in nested keys and values' do
     params = { 'q r' => { 'café' => ['a+b', 'c d', nil], 'x' => '' }, '%' => '100%' }
     expect(subject.encode(params)).to eq(
