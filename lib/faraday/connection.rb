@@ -673,10 +673,12 @@ module Faraday
         base.path = "#{base.path}/" unless base_path.end_with?('/') # ensure trailing slash
       end
       url = url.to_s if url.respond_to?(:host)
-      # Ensure relative url will be parsed correctly (such as `service:search` or `//evil.com`)
+      # Ensure relative url will be parsed correctly (such as `service:search` or `//evil.com`).
+      # Only an http(s) url, with the scheme in any case (`HTTPS://`), or a path that starts
+      # with `/`, `./` or `../` is used as is.
       url = "./#{url}" if url.respond_to?(:start_with?) &&
                           (url.start_with?('//') || # steep:ignore NoMethod
-                           !url.start_with?('http://', 'https://', '/', './', '../')) # steep:ignore NoMethod
+                           !url.match?(%r{\A(?:https?://|\.{0,2}/)}i)) # steep:ignore NoMethod
       uri = url ? base + url : base
       if params
         uri.query = params.to_query(params_encoder || options.params_encoder)
