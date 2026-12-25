@@ -122,18 +122,24 @@ module Faraday
     # @return the proxy server username, the unescaped user of the {#uri} unless set
     #: -> String?
     def user
-      @user = unescaped_uri_part(:user) if @user.nil?
-      @user
+      @user.nil? ? unescaped_uri_part(:user) : @user
     end
 
     # @return the proxy server password, the unescaped password of the {#uri} unless set
     #: -> String?
     def password
-      @password = unescaped_uri_part(:password) if @password.nil?
-      @password
+      @password.nil? ? unescaped_uri_part(:password) : @password
     end
 
     private
+
+    # Copies the URI too, so mutating it through {#host=} or {#port=} on a copy
+    # does not change the original, see {BaseOptions#deep_dup}.
+    #: -> void
+    def deep_copy_members
+      super
+      @uri = @uri.dup if @uri
+    end
 
     #: (Symbol part) -> String?
     def unescaped_uri_part(part)
