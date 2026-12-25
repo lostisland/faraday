@@ -193,7 +193,8 @@ module Faraday
 
     #: (String query) -> String
     def sort_query_params(query)
-      query.split('&').sort.join('&')
+      # Only by name: the order of params with the same name is significant.
+      query.split('&').each_with_index.sort_by { |pair, index| [pair[/\A[^=]*/].to_s, index] }.map(&:first).join('&')
     end
   end
 end
