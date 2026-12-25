@@ -21,24 +21,27 @@ module Faraday
         end
 
         params = params.to_hash
-        params = params.map do |key, value|
-          key = key.to_s if key.is_a?(Symbol)
-          [key, value]
+        if @sort_params && params.size > 1
+          params = params.map do |key, value|
+            key = key.name if key.is_a?(Symbol)
+            [key, value]
+          end
+          params.sort!
         end
-
-        # Only to be used for non-Array inputs. Arrays should preserve order.
-        params.sort! if @sort_params
       end
 
-      # The params have form [['key1', 'value1'], ['key2', 'value2']].
       buffer = +''
       params.each do |parent, value|
+        parent = parent.name if parent.is_a?(Symbol)
         # +escape+ comes from the extending module, which Sorbet cannot see; +__send__+ also reaches a private one.
         encoded_parent = __send__(:escape, parent)
         pair = encode_pair(encoded_parent, value)
-        buffer << "#{pair}&" unless pair.empty?
+        next if pair.empty?
+
+        buffer << '&' unless buffer.empty?
+        buffer << pair
       end
-      buffer.chop
+      buffer
     end
 
     protected
@@ -60,16 +63,35 @@ module Faraday
 
     #: (String parent, Hash[untyped, untyped] value) -> String
     def encode_hash(parent, value)
-      # +escape+ comes from the extending module, which Sorbet cannot see; +__send__+ also reaches a private one.
-      value = value.map { |key, val| [__send__(:escape, key), val] }.sort
+      return '' if value.empty?
 
       buffer = +''
-      value.each do |key, val|
-        new_parent = "#{parent}%5B#{key}%5D"
-        pair = encode_pair(new_parent, val)
-        buffer << "#{pair}&" unless pair.empty?
+      if value.size == 1
+        value.each do |key, val|
+          next if val.is_a?(Hash) && val.empty?
+
+          # +escape+ comes from the extending module, which Sorbet cannot see; +__send__+ also reaches a private one.
+          new_parent = "#{parent}%5B#{__send__(:escape, key)}%5D"
+          pair = encode_pair(new_parent, val)
+          buffer << pair unless pair.empty?
+        end
+      else
+        # +escape+ comes from the extending module, which Sorbet cannot see; +__send__+ also reaches a private one.
+        entries = value.map { |key, val| [__send__(:escape, key), val] }
+        entries.sort!
+
+        entries.each do |key, val|
+          next if val.is_a?(Hash) && val.empty?
+
+          new_parent = "#{parent}%5B#{key}%5D"
+          pair = encode_pair(new_parent, val)
+          next if pair.empty?
+
+          buffer << '&' unless buffer.empty?
+          buffer << pair
+        end
       end
-      buffer.chop
+      buffer
     end
 
     #: (String parent, Array[untyped] value) -> String
@@ -77,16 +99,29 @@ module Faraday
       return "#{parent}%5B%5D" if value.empty?
 
       buffer = +''
-      value.each_with_index do |val, index|
-        new_parent = if @array_indices
-                       "#{parent}%5B#{index}%5D"
-                     else
-                       "#{parent}%5B%5D"
-                     end
-        pair = encode_pair(new_parent, val)
-        buffer << "#{pair}&" unless pair.empty?
+      if @array_indices
+        value.each_with_index do |val, index|
+          next if val.is_a?(Hash) && val.empty?
+
+          pair = encode_pair("#{parent}%5B#{index}%5D", val)
+          next if pair.empty?
+
+          buffer << '&' unless buffer.empty?
+          buffer << pair
+        end
+      else
+        new_parent = "#{parent}%5B%5D"
+        value.each do |val|
+          next if val.is_a?(Hash) && val.empty?
+
+          pair = encode_pair(new_parent, val)
+          next if pair.empty?
+
+          buffer << '&' unless buffer.empty?
+          buffer << pair
+        end
       end
-      buffer.chop
+      buffer
     end
   end
 
@@ -103,17 +138,41 @@ module Faraday
       return nil if query.nil?
 
       params = {}
-      query.split('&').each do |pair|
-        next if pair.empty?
+      has_nested = false #: bool
+      pos = 0
+      len = query.length
 
-        key, value = pair.split('=', 2)
-        # +unescape+ comes from the extending module, which Sorbet cannot see; +__send__+ also reaches a private one.
-        key = __send__(:unescape, key)
-        value = __send__(:unescape, value.tr('+', ' ')) if value
-        decode_pair(key, value, params)
+      while pos < len
+        amp = query.index('&', pos)
+        pair_end = amp || len
+        if pair_end > pos
+          eq = query.index('=', pos)
+          if eq && eq < pair_end
+            raw_val = query[eq + 1, pair_end - eq - 1] #: as String
+            raw_val = raw_val.tr('+', ' ') if raw_val.include?('+')
+            # +unescape+ comes from the extending module; +__send__+ reaches a private one.
+            key = __send__(:unescape, query[pos, eq - pos])
+            value = __send__(:unescape, raw_val)
+          else
+            key = __send__(:unescape, query[pos, pair_end - pos])
+            value = nil
+          end
+
+          if key.match?(/[\[\]]/)
+            has_nested = true
+            decode_pair(key, value, params)
+          elsif !key.empty?
+            validate_params_depth!(1)
+            params[key] = value
+          end
+        end
+
+        break unless amp
+
+        pos = amp + 1
       end
 
-      dehash(params, 0)
+      has_nested ? dehash(params, 0) : params
     end
 
     protected
@@ -124,22 +183,24 @@ module Faraday
     def decode_pair(key, value, context)
       # SUBKEYS_REGEX has no capture group, so scan returns strings only.
       subkeys = key.scan(SUBKEYS_REGEX) #: as Array[String]
-      validate_params_depth!(subkeys.length)
+      subkeys_len = subkeys.length
+      validate_params_depth!(subkeys_len)
 
       # Sorbet fixes the type of a variable assigned in a loop to the type it has before the loop.
       current = context #: untyped
-      subkeys.each_with_index do |subkey, i|
+      i = 0
+      while i < subkeys_len
+        subkey = subkeys[i] #: as String
         current = array_entry(current, subkeys[i..]) if current.is_a?(Array)
-        is_array = subkey =~ /[\[\]]+\Z/ # steep:ignore NoMethod
+        is_array = subkey.end_with?('[]')
         if is_array
-          # Sorbet cannot tell that the match above set the last match.
-          match = Regexp.last_match #: as !nil
-          subkey = match.pre_match # steep:ignore NoMethod
+          subkey = subkey.end_with?('][]') ? subkey.delete_suffix('][]') : subkey.delete_suffix('[]')
         end
-        last_subkey = i == subkeys.length - 1
+        last_subkey = i == subkeys_len - 1
 
         current = prepare_context(current, subkey, is_array, last_subkey)
         add_to_context(is_array, current, value, subkey) if last_subkey
+        i += 1
       end
     end
 
@@ -208,8 +269,8 @@ module Faraday
         hash[key] = dehash(value, depth + 1) if value.is_a?(Hash)
       end
 
-      if depth.positive? && !hash.empty? && hash.keys.all? { |k| k =~ /^\d+$/ }
-        hash.sort_by { |key, _| key.to_i }.map(&:last)
+      if depth.positive? && !hash.empty? && hash.each_key.all? { |k| k.match?(/^\d+$/) }
+        hash.sort_by { |key, _| key.to_i }.map!(&:last)
       else
         hash
       end

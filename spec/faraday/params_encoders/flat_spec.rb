@@ -44,4 +44,12 @@ RSpec.describe Faraday::FlatParamsEncoder do
     expect(subject.encode(params)).to eq('b=false&a=true')
     Faraday::FlatParamsEncoder.sort_params = true
   end
+
+  it 'decodes empty segments, bare keys, and plus signs' do
+    expect(subject.decode('a=hello+world&&b&c=plain&')).to eq(
+      'a' => 'hello world',
+      'b' => true,
+      'c' => 'plain'
+    )
+  end
 end

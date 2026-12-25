@@ -90,9 +90,7 @@ module Faraday
 
     #: (Object login, Object pass) -> String
     def basic_header_from(login, pass)
-      value = ["#{login}:#{pass}"].pack('m') # Base64 encoding
-      value.delete!("\n")
-      "Basic #{value}"
+      "Basic #{["#{login}:#{pass}"].pack('m0')}"
     end
 
     class << self

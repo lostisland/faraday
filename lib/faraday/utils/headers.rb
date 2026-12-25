@@ -31,7 +31,7 @@ module Faraday
       def initialize(hash = nil)
         super()
         @names = {}
-        update(hash || {})
+        update(hash) if hash
       end
 
       #: -> void
@@ -63,16 +63,16 @@ module Faraday
 
       #: (Object key) -> untyped
       def [](key)
-        key = KeyMap[key]
-        super || super(@names[key.downcase])
+        key = KeyMap[key] unless key.is_a?(String)
+        super || super(@names[key] || @names[key.downcase])
       end
 
       #: (Object key, untyped val) -> untyped
       def []=(key, val)
-        key = KeyMap[key]
-        key = (@names[key.downcase] ||= key)
+        key = KeyMap[key] unless key.is_a?(String)
+        key = @names[key] || (@names[key.downcase] ||= key)
         # join multiple values with a comma
-        val = val.to_ary.join(', ') if val.respond_to?(:to_ary)
+        val = val.to_ary.join(', ') if !val.is_a?(String) && val.respond_to?(:to_ary)
         super
       end
 
@@ -96,11 +96,12 @@ module Faraday
       # named in the call to +super+, because Sorbet rejects an explicit +&block+ there (error 7002).
       #: (Object key) ?{ (String key) -> untyped } -> untyped
       def delete(key, &_block)
-        key = KeyMap[key]
-        name = @names[key.downcase]
+        key = KeyMap[key] unless key.is_a?(String)
+        downcased = key.downcase
+        name = @names[downcased]
         return block_given? ? yield(key) : nil unless name
 
-        @names.delete name.downcase
+        @names.delete(downcased)
         super(name)
       end
 
@@ -175,7 +176,8 @@ module Faraday
 
       #: (Object key) -> bool
       def include?(key)
-        @names.include? KeyMap[key].downcase
+        key = KeyMap[key] unless key.is_a?(String)
+        @names.include?(key) || @names.include?(key.downcase)
       end
 
       #: (Object key) -> bool
@@ -238,21 +240,36 @@ module Faraday
 
       #: (String? header_string) -> void
       def parse(header_string)
-        return unless header_string && !header_string.empty?
+        return unless header_string
 
-        headers = header_string.split("\r\n")
+        pos = 0
+        last_http = header_string.rindex("\r\nHTTP/")
+        if last_http || header_string.start_with?('HTTP/')
+          eol = header_string.index("\r\n", last_http.to_i + 2)
+          return unless eol
 
-        # Find the last set of response headers.
-        start_index = headers.rindex { |x| x.start_with?('HTTP/') } || 0
-        # Not nil: +start_index+ is an index of +headers+, or 0.
-        # @type var last_response: Array[String]
-        last_response = headers.slice(start_index, headers.size)
+          pos = eol + 2
+        end
 
-        last_response
-          .tap { |a| a.shift if a.first.start_with?('HTTP/') }
-          .map { |h| h.split(/:\s*/, 2) } # split key and value
-          .reject { |p| p[0].nil? } # ignore blank lines
-          .each { |key, value| add_parsed(key, value) }
+        ascii = header_string.ascii_only?
+        len = header_string.length
+        while pos < len
+          line_start = pos
+          line_end = header_string.index("\r\n", pos) || len
+          pos = line_end + 2
+          next if line_end == line_start
+
+          colon = header_string.index(':', line_start)
+          if colon && colon < line_end
+            val_start = colon + 1
+            val_start += 1 if ascii && header_string.getbyte(val_start) == 32
+            val = header_string[val_start, line_end - val_start] #: as String
+            val.sub!(/\A\s+/, '') if val.start_with?(' ', "\t", "\r", "\n", "\f", "\v")
+            add_parsed(header_string[line_start, colon - line_start], val)
+          else
+            add_parsed(header_string[line_start, line_end - line_start], nil)
+          end
+        end
       end
 
       protected
@@ -266,8 +283,8 @@ module Faraday
       # normalized key if there is no such header.
       #: (Object key) -> String
       def stored_key(key)
-        key = KeyMap[key]
-        @names.fetch(key.downcase, key)
+        key = KeyMap[key] unless key.is_a?(String)
+        @names[key] || @names.fetch(key.downcase, key)
       end
 
       # Runs the block, then rebuilds the name index even if the block raised
