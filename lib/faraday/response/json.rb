@@ -45,11 +45,19 @@ module Faraday
 
       #: (untyped body) -> untyped
       def parse(body)
-        return if body.strip.empty?
+        return if body.empty?
+        if (!body.is_a?(String) || !body.encoding.ascii_compatible? || body.getbyte(0).to_i <= 32) &&
+           body.strip.empty?
+          return
+        end
 
         decoder, method_name = @decoder_options
 
-        decoder.public_send(method_name, body, **(@parser_options || {}))
+        if @parser_options && !@parser_options.empty?
+          decoder.public_send(method_name, body, **@parser_options)
+        else
+          decoder.public_send(method_name, body)
+        end
       end
 
       #: (Faraday::Env env) -> bool
@@ -68,8 +76,13 @@ module Faraday
 
       #: (Faraday::Env env) -> String
       def response_type(env)
-        type = env[:response_headers][CONTENT_TYPE].to_s
-        type = type.split(';', 2).first if type.index(';')
+        raw_type = env[:response_headers][CONTENT_TYPE]
+        return '' unless raw_type
+
+        type = raw_type.to_s
+        if (semi = type.index(';'))
+          type = type.slice(0, semi) || ''
+        end
         # Only strip real OWS: leave blank or malformed values as they are.
         if type.valid_encoding? && (type.start_with?(' ', "\t") || type.end_with?(' ', "\t"))
           stripped = type.strip

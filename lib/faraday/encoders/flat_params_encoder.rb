@@ -48,36 +48,31 @@ module Faraday
                 "Can't convert #{params.class} into Hash."
         end
         params = params.to_hash
-        params = params.map do |key, value|
-          key = key.to_s if key.is_a?(Symbol)
-          [key, value]
+        if @sort_params && params.size > 1
+          params = params.map do |key, value|
+            key = key.name if key.is_a?(Symbol)
+            [key, value]
+          end
+          params.sort!
         end
-
-        # Only to be used for non-Array inputs. Arrays should preserve order.
-        params.sort! if @sort_params
       end
 
-      # The params have form [['key1', 'value1'], ['key2', 'value2']].
       buffer = +''
       params.each do |key, value|
+        key = key.name if key.is_a?(Symbol)
         encoded_key = escape(key)
-        if value.nil?
-          buffer << "#{encoded_key}&"
-        elsif value.is_a?(Array)
-          if value.empty?
-            buffer << "#{encoded_key}=&"
-          else
-            value.each do |sub_value|
-              encoded_value = escape(sub_value)
-              buffer << "#{encoded_key}=#{encoded_value}&"
-            end
-          end
+        case value
+        when nil
+          buffer << encoded_key << '&'
+        when Array
+          buffer << encoded_key << '=&' if value.empty?
+          value.each { |sub_value| buffer << encoded_key << '=' << escape(sub_value) << '&' }
         else
-          encoded_value = escape(value)
-          buffer << "#{encoded_key}=#{encoded_value}&"
+          buffer << encoded_key << '=' << escape(value) << '&'
         end
       end
-      buffer.chop
+      buffer.chop!
+      buffer
     end
 
     # Decode converts the given URI querystring into a hash.
@@ -95,26 +90,43 @@ module Faraday
     def self.decode(query)
       return nil if query.nil?
 
-      empty_accumulator = {}
+      accu = {} #: Hash[String, untyped]
+      pos = 0
+      len = query.length
 
-      split_query = query.split('&').filter_map do |pair|
-        pair.split('=', 2) unless pair.empty?
-      end #: Array[Array[untyped]]
-      split_query.each_with_object(empty_accumulator.dup) do |pair, accu|
-        # @type var accu: Hash[String, untyped]
-        pair[0] = unescape(pair[0])
-        pair[1] = true if pair[1].nil?
-        if pair[1].respond_to?(:to_str)
-          pair[1] = unescape(pair[1].to_str.tr('+', ' '))
+      while pos < len
+        amp = query.index('&', pos)
+        pair_end = amp || len
+        if pair_end > pos
+          eq = query.index('=', pos)
+          if eq && eq < pair_end
+            raw_key = query[pos, eq - pos] #: as String
+            raw_val = query[eq + 1, pair_end - eq - 1] #: as String
+            raw_val = raw_val.tr('+', ' ') if raw_val.include?('+')
+            key = unescape(raw_key)
+            val = unescape(raw_val) #: untyped
+          else
+            raw_key = query[pos, pair_end - pos] #: as String
+            key = unescape(raw_key)
+            val = true #: untyped
+          end
+
+          existing = accu[key]
+          if existing.is_a?(Array)
+            existing << val
+          elsif existing
+            accu[key] = [existing, val]
+          else
+            accu[key] = val
+          end
         end
-        if accu[pair[0]].is_a?(Array)
-          accu[pair[0]] << pair[1]
-        elsif accu[pair[0]]
-          accu[pair[0]] = [accu[pair[0]], pair[1]]
-        else
-          accu[pair[0]] = pair[1]
-        end
+
+        break unless amp
+
+        pos = amp + 1
       end
+
+      accu
     end
 
     class << self

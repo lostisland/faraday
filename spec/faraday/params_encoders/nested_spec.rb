@@ -116,6 +116,20 @@ RSpec.describe Faraday::NestedParamsEncoder do
     )
   end
 
+  it 'enforces depth limit and handles empty segments on flat queries' do
+    expect(subject.decode('a=hello+world&&b&c=plain&=ignored')).to eq(
+      'a' => 'hello world',
+      'b' => nil,
+      'c' => 'plain'
+    )
+
+    described_class.param_depth_limit = 0
+    expect { subject.decode('a=1') }.to raise_error(
+      Faraday::Error,
+      'exceeded nested parameter depth limit of 0'
+    )
+  end
+
   it 'allows disabling the nested params depth limit' do
     described_class.param_depth_limit = nil
 

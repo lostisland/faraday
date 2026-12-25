@@ -67,8 +67,13 @@ module Faraday
 
       #: (Faraday::Env env) -> String
       def request_type(env)
-        type = env[:request_headers][CONTENT_TYPE].to_s
-        type = type.split(';', 2).first if type.index(';')
+        raw_type = env[:request_headers][CONTENT_TYPE]
+        return '' unless raw_type
+
+        type = raw_type.to_s
+        if (semi = type.index(';'))
+          type = type.slice(0, semi) || ''
+        end
         # Only strip real OWS: leave blank or malformed values as they are.
         if type.valid_encoding? && (type.start_with?(' ', "\t") || type.end_with?(' ', "\t"))
           stripped = type.strip
