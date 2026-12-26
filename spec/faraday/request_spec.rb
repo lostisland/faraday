@@ -17,6 +17,22 @@ RSpec.describe Faraday::Request do
     it { expect(subject.to_env(conn).ssl.verify_hostname).to be_falsey }
   end
 
+  it 'keeps existing and added headers when assigning the result of an in-place update' do
+    updated = subject.headers.update('Accept' => 'application/json')
+    subject.headers = updated
+
+    expect(subject.headers['mime-version']).to eq('1.0')
+    expect(subject.headers[:accept]).to eq('application/json')
+  end
+
+  it 'keeps existing and added params when assigning the result of an in-place update' do
+    subject.params[:page] = 2
+    updated = subject.params.update(limit: 10)
+    subject.params = updated
+
+    expect(subject.params).to eq('page' => 2, 'limit' => 10)
+  end
+
   context 'when HTTP method is post' do
     let(:http_method) { :post }
 
