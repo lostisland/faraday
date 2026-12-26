@@ -157,6 +157,22 @@ RSpec.describe Faraday::Request::Json do
     end
   end
 
+  context 'object body with a JSON Merge Patch type' do
+    let(:result) { process({ name: 'Alice' }, 'application/merge-patch+json') }
+
+    it 'encodes the body' do
+      expect(result_body).to eq('{"name":"Alice"}')
+    end
+
+    it "doesn't change content type" do
+      expect(result_type).to eq('application/merge-patch+json')
+    end
+  end
+
+  it 'leaves a JSON sequence body alone' do
+    expect(process({ a: 1 }, 'application/json-seq')[:body]).to eq(a: 1)
+  end
+
   context 'object body with incompatible type' do
     let(:result) { process({ a: 1 }, 'application/xml; charset=utf-8') }
 
