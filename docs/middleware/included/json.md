@@ -3,9 +3,9 @@
 ## JSON Requests
 
 The `JSON` request middleware converts a `Faraday::Request#body` hash of key/value pairs into a JSON request body.
-The middleware also automatically sets the `Content-Type` header to `application/json`,
-processes only requests with matching Content-Type or those without a type and
-doesn't try to encode bodies that already are in string form.
+It encodes requests with `application/json` or an application subtype ending in `+json`,
+such as `application/merge-patch+json`. If the request has no `Content-Type`, the middleware
+sets it to `application/json`. It leaves string bodies unchanged.
 
 ### Example Usage
 
