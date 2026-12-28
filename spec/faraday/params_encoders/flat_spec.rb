@@ -37,6 +37,15 @@ RSpec.describe Faraday::FlatParamsEncoder do
     expect(subject.encode(params)).to eq('q+r=a%2Bb&q+r=c+d&q+r=&%C3%A9=')
   end
 
+  it 'encodes params with keys of different types' do
+    expect(subject.encode({ 1 => 'a', 'b' => 2 })).to eq('1=a&b=2')
+  end
+
+  it 'encodes params with symbol and string keys that stringify to the same key' do
+    encoded = subject.encode({ a: [1], 'a' => { b: 2 } })
+    expect(encoded.split('&').sort).to eq(['a=1', 'a=%7B%3Ab%3D%3E2%7D'].sort)
+  end
+
   it 'encodes unsorted when asked' do
     params = { b: false, a: true }
     expect(subject.encode(params)).to eq('a=true&b=false')
