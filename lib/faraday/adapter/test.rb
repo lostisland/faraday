@@ -476,7 +476,7 @@ module Faraday
 
         unless stub
           raise Stubs::NotFound, "no stubbed request for #{env[:method]} " \
-                                 "#{env[:url]} #{env[:body]} #{env[:headers]}"
+                                 "#{env[:url]} #{env[:body]} #{env[:request_headers]}"
         end
 
         # Stubs always sets the block, and a stub without a block fails here, as before.
