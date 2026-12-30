@@ -79,12 +79,46 @@ module YardRbsComments
       super(text)
     end
   end
+
+  # Extends the support for `#:` comments of YARD 0.9.48 and later. YARD takes them out of the
+  # docstring and makes tags from them, but doesn't know the `#|` lines that continue a signature:
+  # this joins them to their `#:` line. It also keeps the signatures for the `@rbs_signature` tags.
+  module InlineSignatures
+    # @return [Array<String>] the signatures of the docstring being registered
+    attr_reader :rbs_signatures
+
+    # @return [void]
+    def register_docstring(object, docstring = statement.comments, stmt = statement)
+      lines = docstring.is_a?(String) ? docstring.split(/\r?\n/) : docstring
+      if lines
+        text, @rbs_signatures = YardRbsComments.split(lines)
+        docstring = text + @rbs_signatures.map { |signature| ": #{signature.gsub(/\s*\n\s*/, ' ')}" }
+      end
+      super
+    ensure
+      @rbs_signatures = nil
+    end
+
+    private
+
+    # With the rbs gem, TypeTags has made the tags. YARD would add tags that say nothing, such as
+    # `@yieldparam arg0`, and a second `@param` for a keyword (`strict_mode:`).
+    def apply_signature_tags(object, name, signatures, *)
+      super unless defined?(RBS::Parser) && signatures.one?
+    end
+  end
 end
 
 YARD::Tags::Library.define_tag('Signature', :rbs_signature)
 YARD::Tags::Library.visible_tags.place(:rbs_signature).before(:example)
 YARD::DocstringParser.prepend(YardRbsComments::DocstringParser)
+if defined?(YARD::Handlers::Ruby::InlineRBSHandlerMethods)
+  YARD::Handlers::Ruby::InlineRBSHandlerMethods.prepend(YardRbsComments::InlineSignatures)
+end
 YARD::DocstringParser.after_parse do |parser|
+  if parser.handler.respond_to?(:rbs_signatures)
+    parser.handler.rbs_signatures&.each { |text| parser.tags << YARD::Tags::Tag.new(:rbs_signature, text) }
+  end
   next unless defined?(RBS::Parser)
 
   signatures = parser.tags.select { |tag| tag.tag_name == 'rbs_signature' }
