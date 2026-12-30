@@ -79,11 +79,25 @@ module YardRbsComments
       super(text)
     end
   end
+
+  # YARD 0.9.48 and later read `#:` comments too, and remove them from the docstring before it is
+  # parsed. YARD doesn't know the `#|` lines that continue a signature (it warns about a "malformed
+  # signature" and leaves them in the description), so this hands the whole comment to
+  # DocstringParser, as older versions do.
+  module KeepSignatures
+    # @return [void]
+    def register_docstring(object, docstring = statement.comments, stmt = statement)
+      YARD::Handlers::Base.instance_method(:register_docstring).bind_call(self, object, docstring, stmt)
+    end
+  end
 end
 
 YARD::Tags::Library.define_tag('Signature', :rbs_signature)
 YARD::Tags::Library.visible_tags.place(:rbs_signature).before(:example)
 YARD::DocstringParser.prepend(YardRbsComments::DocstringParser)
+if defined?(YARD::Handlers::Ruby::InlineRBSHandlerMethods)
+  YARD::Handlers::Ruby::InlineRBSHandlerMethods.prepend(YardRbsComments::KeepSignatures)
+end
 YARD::DocstringParser.after_parse do |parser|
   next unless defined?(RBS::Parser)
 
