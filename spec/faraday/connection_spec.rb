@@ -872,6 +872,18 @@ RSpec.describe Faraday::Connection do
       expect(conn.options.context).to eq(a: 1, nested: { b: 2 })
     end
 
+    it 'are reported by the response of that request, also after a later request' do
+      response = conn.get('/') do |req|
+        req.options.context[:user] = 'first'
+        req.options.context[:nested][:c] = 3
+        req.options.bind[:port] = 80
+      end
+      conn.get('/') { |req| req.options.context[:user] = 'second' }
+
+      expect(response.env.request.context).to eq(a: 1, nested: { b: 2, c: 3 }, user: 'first')
+      expect(response.env.request.bind).to eq(host: '0.0.0.0', port: 80)
+    end
+
     it 'keep the objects in the context that are not hashes, arrays or options' do
       tracer = Object.new
       conn.options.context[:tracer] = tracer
