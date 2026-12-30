@@ -35,6 +35,10 @@ conn.get do |req|
 end
 ```
 
+A `context` set on the connection (`Faraday.new(request: { context: { foo: 'foo' } })`) is the default of every request.
+Each request gets its own copy of it, nested hashes and arrays included, so `req.options.context[:bar] = 'bar'` only
+affects that request. Other objects in the `context`, such as a logger, are shared.
+
 ## Changing how parameters are serialized
 
 Sometimes you need to send the same URL parameter multiple times with different values.
