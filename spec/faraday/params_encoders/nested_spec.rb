@@ -180,6 +180,30 @@ RSpec.describe Faraday::NestedParamsEncoder do
     expect(subject.encode(params)).to eq('a%5B%5D=true&a%5B%5D=false')
   end
 
+  it 'encodes params with keys of different types' do
+    expect(subject.encode({ 1 => 'a', 'b' => 2 })).to eq('1=a&b=2')
+  end
+
+  it 'sorts numeric keys as numbers' do
+    expect(subject.encode({ 10 => 'a', 2 => 'b', 2.5 => 'c' })).to eq('2=b&2.5=c&10=a')
+  end
+
+  it 'sorts keys of different types as strings, whatever the order they were added in' do
+    [2, 10, '1a'].permutation do |keys|
+      expect(subject.encode(keys.to_h { |key| [key, 'x'] })).to eq('10=x&1a=x&2=x')
+    end
+  end
+
+  it 'encodes params with symbol and string keys that stringify to the same key' do
+    encoded = subject.encode({ a: [1], 'a' => { b: 2 } })
+    expect(encoded.split('&').sort).to eq(['a%5B%5D=1', 'a%5Bb%5D=2'].sort)
+  end
+
+  it 'encodes nested params with symbol and string keys that stringify to the same key' do
+    encoded = subject.encode({ a: { x: [1], 'x' => { y: 2 } } })
+    expect(encoded.split('&').sort).to eq(['a%5Bx%5D%5B%5D=1', 'a%5Bx%5D%5By%5D=2'].sort)
+  end
+
   it 'encodes unsorted when asked' do
     params = { b: false, a: true }
     expect(subject.encode(params)).to eq('a=true&b=false')
