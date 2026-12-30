@@ -1556,12 +1556,12 @@ JSON::Coder::PARSER_OPTIONS = T.let(T.unsafe(nil), Array)
 module JSON::Ext
   class << self
     # pkg:gem/json#lib/json/ext.rb:46
-    def coerce_key(key, as_json); end
+    def coerce_key(key, strict, as_json); end
 
-    # pkg:gem/json#lib/json/ext.rb:82
-    def on_duplicate_key(hash, as_json); end
+    # pkg:gem/json#lib/json/ext.rb:90
+    def on_duplicate_key(hash, strict, as_json); end
 
-    # pkg:gem/json#lib/json/ext.rb:37
+    # pkg:gem/json#lib/json/ext.rb:33
     def shareable_lambda(block); end
 
     # pkg:gem/json#lib/json/ext.rb:42
@@ -1569,7 +1569,7 @@ module JSON::Ext
   end
 end
 
-# pkg:gem/json#lib/json/ext/generator/state.rb:6
+# pkg:gem/json#lib/json/ext.rb:111
 class JSON::Ext::Generator::State
   # call-seq: new(opts = {})
   #
@@ -1578,8 +1578,44 @@ class JSON::Ext::Generator::State
   # Argument +opts+, if given, contains a \Hash of options for the generation.
   # See {Generating Options}[rdoc-ref:JSON@Generating+Options].
   #
-  # pkg:gem/json#lib/json/ext/generator/state.rb:13
+  # pkg:gem/json#lib/json/ext.rb:111
   def initialize(opts = T.unsafe(nil)); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def _generate_no_fallback(*_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def allow_nan=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def allow_nan?; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def array_nl; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def array_nl=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def as_json; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def as_json=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def ascii_only=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def ascii_only?; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def buffer_initial_length; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def buffer_initial_length=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def check_circular?; end
 
   # call-seq: configure(opts)
   #
@@ -1589,8 +1625,77 @@ class JSON::Ext::Generator::State
   # pkg:gem/json#lib/json/ext/generator/state.rb:23
   def configure(opts); end
 
+  # pkg:gem/json#lib/json/ext.rb:111
+  def depth; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def depth=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def generate(*_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def indent; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def indent=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def max_nesting; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def max_nesting=(_arg0); end
+
   # pkg:gem/json#lib/json/ext/generator/state.rb:36
   def merge(opts); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def object_nl; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def object_nl=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def rfc8785=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def rfc8785?; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def script_safe; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def script_safe=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def script_safe?; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def sort_keys; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def sort_keys=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def space; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def space=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def space_before; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def space_before=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def strict; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def strict=(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def strict?; end
 
   # call-seq: to_h
   #
@@ -1602,6 +1707,37 @@ class JSON::Ext::Generator::State
 
   # pkg:gem/json#lib/json/ext/generator/state.rb:69
   def to_hash; end
+
+  private
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def _configure(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def allow_duplicate_key?; end
+
+  # pkg:gem/json#lib/json/ext.rb:111
+  def initialize_copy(_arg0); end
+
+  class << self
+    # pkg:gem/json#lib/json/ext.rb:111
+    def _generate_no_fallback(_arg0, _arg1, _arg2); end
+
+    # pkg:gem/json#lib/json/ext.rb:111
+    def default_sort_keys_proc=(_arg0); end
+
+    # pkg:gem/json#lib/json/ext.rb:111
+    def from_state(_arg0); end
+
+    # pkg:gem/json#lib/json/ext.rb:111
+    def generate(_arg0, _arg1, _arg2); end
+
+    # pkg:gem/json#lib/json/ext.rb:111
+    def rfc8785_number_formatter_proc=(_arg0); end
+
+    # pkg:gem/json#lib/json/ext.rb:111
+    def rfc8785_sort_keys_proc=(_arg0); end
+  end
 end
 
 # pkg:gem/json#lib/json/ext.rb:9
@@ -1621,8 +1757,22 @@ class JSON::Ext::Parser
   end
 end
 
-# pkg:gem/json#lib/json/ext.rb:96
+# pkg:gem/json#lib/json/ext.rb:104
 JSON::Ext::Parser::Config = JSON::Ext::ParserConfig
+
+# pkg:gem/json#lib/json/ext.rb:103
+class JSON::Ext::ParserConfig
+  # pkg:gem/json#lib/json/ext.rb:103
+  def initialize(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:103
+  def parse(_arg0); end
+
+  private
+
+  # pkg:gem/json#lib/json/ext.rb:103
+  def initialize_copy(_arg0); end
+end
 
 # Fragment of JSON document that is to be included as is:
 #   fragment = JSON::Fragment.new("[1, 2, 3]")
@@ -1753,11 +1903,15 @@ end
 
 # Not yet available on JRuby
 #
-# pkg:gem/json#lib/json/ext.rb:169
+# pkg:gem/json#lib/json/ext.rb:103
 class JSON::ResumableParser
+  # pkg:gem/json#lib/json/ext.rb:103
   def initialize(*_arg0); end
 
+  # pkg:gem/json#lib/json/ext.rb:103
   def <<(_arg0); end
+
+  # pkg:gem/json#lib/json/ext.rb:103
   def clear; end
 
   # Returns whether the parser is entirely done: no unconsumed bytes in
@@ -1779,16 +1933,31 @@ class JSON::ResumableParser
   #   end
   #   warn "stream was truncated" unless parser.empty?
   #
-  # pkg:gem/json#lib/json/ext.rb:188
+  # pkg:gem/json#lib/json/ext.rb:196
   def empty?; end
 
+  # pkg:gem/json#lib/json/ext.rb:103
   def eos?; end
+
+  # pkg:gem/json#lib/json/ext.rb:103
   def parse; end
+
+  # pkg:gem/json#lib/json/ext.rb:103
   def parsed_bytes; end
+
+  # pkg:gem/json#lib/json/ext.rb:103
   def partial_value; end
+
+  # pkg:gem/json#lib/json/ext.rb:103
   def partial_value?; end
+
+  # pkg:gem/json#lib/json/ext.rb:103
   def rest; end
+
+  # pkg:gem/json#lib/json/ext.rb:103
   def value; end
+
+  # pkg:gem/json#lib/json/ext.rb:103
   def value?; end
 end
 
