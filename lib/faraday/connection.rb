@@ -634,7 +634,12 @@ module Faraday
         req.url(url)                if url
         req.headers.update(headers) if headers
         req.body = body             unless body.nil?
-        yield(req) if block_given?
+        if block_given?
+          path = req.path
+          proxy = req.options.proxy
+          yield(req)
+          update_request_proxy(req, proxy) unless req.path.equal?(path)
+        end
       end
 
       builder.build_response(self, request)
@@ -758,6 +763,22 @@ module Faraday
       else
         proxy
       end
+    end
+
+    # Picks the proxy again for the URL set in the request block, unless the
+    # block chose a proxy itself.
+    #
+    # @api private
+    #: (Request request, ProxyOptions? previous) -> void
+    def update_request_proxy(request, previous)
+      return unless request.options.proxy.equal?(previous)
+
+      # The same prefix makes a URL absolute in {#build_exclusive_url}.
+      origin = request.path.to_s[%r{\Ahttps?://[^/]+}i]
+      request.options.proxy = proxy_for_request(origin)
+    rescue URI::InvalidURIError
+      # Keep the proxy: a custom `default_uri_parser` may accept URLs that URI,
+      # which reads the environment, does not.
     end
 
     # Determine if an adapter can make parallel requests.

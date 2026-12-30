@@ -1188,6 +1188,12 @@ class Faraday::Connection
     ?Hash[(::String | ::Symbol), untyped]? headers
   ) ?{ (::Faraday::Request arg0) -> void } -> ::Faraday::Response
 
+  # Picks the proxy again for the URL set in the request block, unless the
+  # block chose a proxy itself.
+  #
+  # @api private
+  def update_request_proxy: (::Faraday::Request request, ::Faraday::ProxyOptions? previous) -> void
+
   # @return a URI with the prefix used for all requests from this
   #   Connection. This includes a default host name, scheme, port, and path.
   def url_prefix: -> ::URI::Generic
