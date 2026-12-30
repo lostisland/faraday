@@ -479,5 +479,22 @@ RSpec.describe Faraday::Utils::Headers do
         expect(subject['x-numbers']).to eq('')
       end
     end
+
+    context 'when response headers contain tabs, non-ASCII values, or multiple status lines' do
+      it 'keeps only the last response block and strips leading OWS' do
+        subject.parse(
+          "HTTP/1.1 100 Continue\r\nX-Temp: 1\r\n\r\n" \
+          "HTTP/1.1 200 OK\r\nX-Tab:\t  hello\r\nX-Utf8:  café\r\n\r\n"
+        )
+        expect(subject['x-temp']).to be_nil
+        expect(subject['x-tab']).to eq('hello')
+        expect(subject['x-utf8']).to eq('café')
+      end
+
+      it 'ignores a lone status line with no headers' do
+        subject.parse('HTTP/1.1 200 OK')
+        expect(subject).to be_empty
+      end
+    end
   end
 end
