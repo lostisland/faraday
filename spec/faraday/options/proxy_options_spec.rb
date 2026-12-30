@@ -179,6 +179,54 @@ RSpec.describe Faraday::ProxyOptions do
       options = described_class.new(uri: 'http://a:b@example.org')
       expect(options.to_hash).to eq(uri: URI('http://a:b@example.org'), user: 'a', password: 'b')
     end
+
+    it 'follow updates to uri after being read' do
+      options = described_class.from('http://alice:secret@proxy1.example.org')
+      expect([options.user, options.password]).to eq(%w[alice secret])
+
+      options.update(uri: 'http://bob:newpass@proxy2.example.org')
+      expect([options.user, options.password]).to eq(%w[bob newpass])
+
+      options.uri = URI('http://proxy3.example.org')
+      expect([options.user, options.password]).to eq([nil, nil])
+
+      options = described_class.from('http://alice:secret@proxy1.example.org')
+      expect([options.user, options.password]).to eq(%w[alice secret])
+      options.uri.user = 'charlie'
+      options.uri.password = 'rotated'
+      expect([options.user, options.password]).to eq(%w[charlie rotated])
+    end
+
+    it 'keep explicit values across uri updates until cleared with nil' do
+      options = described_class.from('http://alice:secret@proxy1.example.org')
+      options.user = 'explicit'
+      expect([options.user, options.password]).to eq(%w[explicit secret])
+
+      options.update(uri: 'http://bob:newpass@proxy2.example.org')
+      expect([options.user, options.password]).to eq(%w[explicit newpass])
+
+      options.user = nil
+      expect(options.user).to eq('bob')
+    end
+
+    it 'follow a merged uri even after reading or inspecting the original' do
+      options = described_class.from('http://alice:secret@proxy1.example.org')
+      options.inspect
+
+      merged = options.merge(uri: 'http://bob:newpass@proxy2.example.org')
+      expect([merged.user, merged.password]).to eq(%w[bob newpass])
+      expect([options.user, options.password]).to eq(%w[alice secret])
+
+      without_auth = options.merge(uri: 'http://proxy3.example.org')
+      expect([without_auth.user, without_auth.password]).to eq([nil, nil])
+    end
+
+    it 'can be read on a frozen instance' do
+      options = described_class.from('http://a%40b:pw%20d@example.org').freeze
+      expect(options.user).to eq('a@b')
+      expect(options.password).to eq('pw d')
+      expect(options.to_hash).to eq(uri: URI('http://a%40b:pw%20d@example.org'), user: 'a@b', password: 'pw d')
+    end
   end
 
   describe 'BaseOptions behavior' do
@@ -201,6 +249,25 @@ RSpec.describe Faraday::ProxyOptions do
       copy.user = 'other'
       expect(options.user).to eq('user')
       expect(copy.to_hash).to include(password: 'pass')
+    end
+
+    it 'deep_dup copies the uri so mutating it does not affect the original' do
+      options = described_class.from('http://user:pass@example.org:8080/old')
+      copy = options.deep_dup
+      copy.scheme = 'https'
+      copy.host = 'other.org'
+      copy.port = 9090
+      copy.path = '/new'
+
+      expect(options.uri.to_s).to eq('http://user:pass@example.org:8080/old')
+      expect([options.user, options.password]).to eq(%w[user pass])
+      expect([copy.scheme, copy.host, copy.port, copy.path]).to eq(['https', 'other.org', 9090, '/new'])
+    end
+
+    it 'deep_dup handles a nil uri' do
+      copy = described_class.new(user: 'u').deep_dup
+      expect(copy.uri).to be_nil
+      expect(copy.user).to eq('u')
     end
 
     it 'inspects empty options' do
