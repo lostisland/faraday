@@ -648,7 +648,9 @@ module Faraday
       Request.create(method) do |req|
         req.params  = params.dup
         req.headers = headers.dup
-        req.options = options.dup
+        # A deep copy, so that changing a nested value (such as +context+) in a
+        # request block does not change the connection.
+        req.options = options.deep_dup
         yield(req) if block_given?
       end
     end
