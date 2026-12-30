@@ -3200,6 +3200,15 @@ module Faraday::Utils : ::Kernel
   # @return the parsed params, nil if +query+ is nil
   def parse_query: (::String? query) -> Hash[::String, untyped]?
 
+  # Sorts the pairs by key only, because two values may not be comparable.
+  # Numeric keys sort as numbers. As soon as one key is not numeric all of
+  # them sort as strings, so that the order never depends on the input order.
+  #
+  # @api private
+  # @param params the +[key, value]+ pairs to sort
+  # @return the sorted pairs
+  def sort_params_by_key: (Array[untyped] params) -> Array[untyped]
+
   def sort_query_params: (::String query) -> ::String
 
   def unescape: (::Object str) -> ::String

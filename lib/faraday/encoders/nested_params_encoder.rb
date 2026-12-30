@@ -27,12 +27,7 @@ module Faraday
         end
 
         # Only to be used for non-Array inputs. Arrays should preserve order.
-        # Sort by key only: comparing the pairs would compare values when two keys
-        # are equal (e.g. :a and 'a') and raise for incomparable values, and keys
-        # of different types (e.g. 1 and 'b') are not comparable with each other.
-        if @sort_params
-          params.sort! { |(key_a, _), (key_b, _)| (key_a <=> key_b) || (key_a.to_s <=> key_b.to_s) }
-        end
+        params = Utils.sort_params_by_key(params) if @sort_params
       end
 
       # The params have form [['key1', 'value1'], ['key2', 'value2']].

@@ -41,9 +41,20 @@ RSpec.describe Faraday::FlatParamsEncoder do
     expect(subject.encode({ 1 => 'a', 'b' => 2 })).to eq('1=a&b=2')
   end
 
+  it 'sorts numeric keys as numbers' do
+    expect(subject.encode({ 10 => 'a', 2 => 'b', 2.5 => 'c' })).to eq('2=b&2.5=c&10=a')
+  end
+
+  it 'sorts keys of different types as strings, whatever the order they were added in' do
+    [2, 10, '1a'].permutation do |keys|
+      expect(subject.encode(keys.to_h { |key| [key, 'x'] })).to eq('10=x&1a=x&2=x')
+    end
+  end
+
   it 'encodes params with symbol and string keys that stringify to the same key' do
     encoded = subject.encode({ a: [1], 'a' => { b: 2 } })
-    expect(encoded.split('&').sort).to eq(['a=1', 'a=%7B%3Ab%3D%3E2%7D'].sort)
+    # The inspect format of a Hash depends on the Ruby version.
+    expect(encoded.split('&')).to contain_exactly('a=1', "a=#{subject.escape({ b: 2 })}")
   end
 
   it 'encodes unsorted when asked' do
