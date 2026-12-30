@@ -2201,6 +2201,10 @@ class Faraday::ProxyOptions < ::Faraday::BaseOptions
   # @return the proxy server username, the unescaped user of the {#uri} unless set
   def user=: (::String? user) -> ::String?
 
+  # Copies the URI too, so mutating it through {#host=} or {#port=} on a copy
+  # does not change the original, see {BaseOptions#deep_dup}.
+  private def deep_copy_members: -> void
+
   private def unescaped_uri_part: (::Symbol part) -> ::String?
 
   # Create new instance from a URL, URI, hash or existing instance.
