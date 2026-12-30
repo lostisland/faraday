@@ -37,12 +37,16 @@ module Faraday
       ssl: SSLOptions
     }.freeze #: Hash[Symbol, untyped]
 
+    # rubocop:disable Naming/ConstantName
+
     # The names are public API, so they keep the CamelCase of the legacy Struct.
-    ContentLength = 'Content-Length' # rubocop:disable Naming/ConstantName
+    ContentLength = 'Content-Length'
     # Statuses of responses that never have a body.
     StatusesWithoutBody = Set.new([204, 304]) #: Set[Integer]
     # Statuses that {#success?} takes as a success.
-    SuccessfulStatuses = (200..299) #: Range[Integer] # rubocop:disable Naming/ConstantName
+    SuccessfulStatuses = (200..299) #: Range[Integer]
+
+    # rubocop:enable Naming/ConstantName
 
     # A Set of HTTP verbs that typically send a body.
     MethodsWithBodies = Set.new(Faraday::METHODS_WITH_BODY.map(&:to_sym)) #: Set[Symbol]
