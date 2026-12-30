@@ -15,7 +15,7 @@ group :development, :test do
   gem 'rspec', '~> 3.7'
   gem 'rspec_junit_formatter', '~> 0.4'
   gem 'simplecov'
-  gem 'webmock', '~> 5.1'
+  gem 'webmock', '~> 6.0'
 end
 
 group :development, :lint do
