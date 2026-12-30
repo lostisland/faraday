@@ -297,6 +297,32 @@ RSpec.describe Faraday::Connection do
       expect(uri.port).to eq(80)
     end
 
+    context 'with complete url with an uppercase or mixed-case scheme' do
+      let(:url) { 'http://httpbingo.org/api' }
+
+      %w[HTTPS Https hTtPs].each do |scheme|
+        it "treats #{scheme}:// as an absolute url" do
+          uri = conn.build_exclusive_url("#{scheme}://example.com/sake.html")
+          expect(uri.to_s).to eq('https://example.com/sake.html')
+        end
+      end
+
+      it 'keeps the port and query' do
+        uri = conn.build_exclusive_url('HTTP://example.com:8080/sake.html?a=1')
+        expect(uri.to_s).to eq('http://example.com:8080/sake.html?a=1')
+      end
+
+      it 'works without a base url' do
+        uri = Faraday::Connection.new.build_exclusive_url('HTTPS://example.com/sake.html')
+        expect(uri.to_s).to eq('https://example.com/sake.html')
+      end
+
+      it 'still treats a scheme without // as a relative path' do
+        uri = conn.build_exclusive_url('HTTPS:search')
+        expect(uri.to_s).to eq('http://httpbingo.org/api/HTTPS:search')
+      end
+    end
+
     it 'does not add ending slash given nil url' do
       conn.url_prefix = 'http://httpbingo.org/nigiri'
       uri = conn.build_exclusive_url
