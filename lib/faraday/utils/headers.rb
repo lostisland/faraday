@@ -223,8 +223,11 @@ module Faraday
         hash.merge! other
       end
 
+      # As with Hash#replace, passing the receiver itself preserves its entries.
       #: (untyped other) -> self
       def replace(other)
+        return super if equal?(other)
+
         clear
         @names.clear
         update other

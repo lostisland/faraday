@@ -3310,6 +3310,7 @@ class Faraday::Utils::Headers < ::Hash[String, untyped]
   def reject!: { (::String key, untyped value) -> untyped } -> self?
              | -> Enumerator[[::String, untyped], untyped]
 
+  # As with Hash#replace, passing the receiver itself preserves its entries.
   def replace: (untyped other) -> self
 
   def select!: { (::String key, untyped value) -> untyped } -> self?
@@ -3400,6 +3401,7 @@ class Faraday::Utils::ParamsHash < ::Hash[String, untyped]
 
   def merge_query: (::String? query, ?untyped encoder) -> self
 
+  # As with Hash#replace, passing the receiver itself preserves its entries.
   def replace: (untyped other) -> self
 
   def slice: (*::Object keys) -> Hash[::String, untyped]
