@@ -54,7 +54,7 @@ module Faraday
         end
 
         # Only to be used for non-Array inputs. Arrays should preserve order.
-        params.sort! if @sort_params
+        params = Utils.sort_params_by_key(params) if @sort_params
       end
 
       # The params have form [['key1', 'value1'], ['key2', 'value2']].

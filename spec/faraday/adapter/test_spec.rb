@@ -292,6 +292,18 @@ RSpec.describe Faraday::Adapter::Test do
 
       it { expect { request }.to raise_error described_class::Stubs::NotFound }
     end
+
+    describe 'for request with a header the stub does not expect' do
+      subject(:request) { connection.get('/yo', nil, 'X-HELLO' => 'bye') }
+
+      before do
+        stubs.get('/yo', 'X-HELLO' => 'hello') { [200, {}, 'a'] }
+      end
+
+      it 'includes the request headers in the error message' do
+        expect { request }.to raise_error(described_class::Stubs::NotFound, /"X-HELLO" ?=> ?"bye"/)
+      end
+    end
   end
 
   describe 'for request with non default params encoder' do

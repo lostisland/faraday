@@ -2201,6 +2201,10 @@ class Faraday::ProxyOptions < ::Faraday::BaseOptions
   # @return the proxy server username, the unescaped user of the {#uri} unless set
   def user=: (::String? user) -> ::String?
 
+  # Copies the URI too, so mutating it through {#host=} or {#port=} on a copy
+  # does not change the original, see {BaseOptions#deep_dup}.
+  private def deep_copy_members: -> void
+
   private def unescaped_uri_part: (::Symbol part) -> ::String?
 
   # Create new instance from a URL, URI, hash or existing instance.
@@ -3199,6 +3203,15 @@ module Faraday::Utils : ::Kernel
   # @param query the query string to parse
   # @return the parsed params, nil if +query+ is nil
   def parse_query: (::String? query) -> Hash[::String, untyped]?
+
+  # Sorts the pairs by key only, because two values may not be comparable.
+  # Numeric keys sort as numbers. As soon as one key is not numeric all of
+  # them sort as strings, so that the order never depends on the input order.
+  #
+  # @api private
+  # @param params the +[key, value]+ pairs to sort
+  # @return the sorted pairs
+  def sort_params_by_key: (Array[untyped] params) -> Array[untyped]
 
   def sort_query_params: (::String query) -> ::String
 
