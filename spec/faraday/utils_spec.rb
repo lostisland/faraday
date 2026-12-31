@@ -136,6 +136,16 @@ RSpec.describe Faraday::Utils do
     end
   end
 
+  describe '.normalize_path' do
+    it 'sorts the query params by name' do
+      expect(described_class.normalize_path('http://example.com/a?c=1&b=2')).to eq('/a?b=2&c=1')
+    end
+
+    it 'keeps the order of params with the same name' do
+      expect(described_class.normalize_path('/a?c=2&b=1&c=10&c=1')).to eq('/a?b=1&c=2&c=10&c=1')
+    end
+  end
+
   describe '.deep_merge!' do
     let(:connection_options) { Faraday::ConnectionOptions.new }
     let(:legacy_class) { Faraday::Options.new(:name, :nested) { options nested: Faraday::SSLOptions } }
