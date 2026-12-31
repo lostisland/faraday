@@ -28,6 +28,19 @@ module Faraday
       NestedParamsEncoder.encode(params)
     end
 
+    # Sorts the pairs by key only, because two values may not be comparable.
+    # Numeric keys sort as numbers. As soon as one key is not numeric all of
+    # them sort as strings, so that the order never depends on the input order.
+    #
+    # @api private
+    # @param params the +[key, value]+ pairs to sort
+    # @return the sorted pairs
+    #: (Array[untyped] params) -> Array[untyped]
+    def sort_params_by_key(params)
+      numeric = params.all? { |key, _value| key.is_a?(Numeric) }
+      params.sort_by { |key, _value| numeric ? key : key.to_s }
+    end
+
     #: -> String
     def default_space_encoding # steep:ignore MethodBodyTypeMismatch
       @default_space_encoding ||= '+' #: String?

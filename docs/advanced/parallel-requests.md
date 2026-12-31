@@ -22,6 +22,35 @@ end
 puts "Time taken: #{Time.now - now}"
 ```
 
+## Sharing a Typhoeus queue across connections
+
+If two services need different connection settings, give each its own Typhoeus
+connection and pass the same `Typhoeus::Hydra` to both `in_parallel` blocks.
+Queue both requests inside the inner block. Leaving that block runs the shared
+queue, so two consecutive blocks would run the requests one after the other.
+
+```ruby
+require 'faraday/typhoeus'
+
+orders = Faraday.new('https://orders.example.com', request: { timeout: 5 }) do |f|
+  f.adapter :typhoeus
+end
+users = Faraday.new('https://users.example.com', request: { timeout: 2 }) do |f|
+  f.adapter :typhoeus
+end
+
+hydra = Typhoeus::Hydra.new
+responses = []
+orders.in_parallel(hydra) do
+  users.in_parallel(hydra) do
+    responses << orders.get('/orders')
+    responses << users.get('/users')
+  end
+end
+
+responses.each { |response| puts response.status }
+```
+
 ## A note on Async
 
 You might have heard about [Async] and its native integration with Ruby 3.0.
@@ -51,8 +80,8 @@ puts "Time taken: #{Time.now - now}"
 
 ```
 
-The big advantage of using Async is that you can now run parallel requests *spanning multiple connections*,
-whereas the `#in_parallel` method only works for requests that are made through the same connection.
+With Async, a single `Async` block can span multiple connections without
+passing a parallel manager to each one.
 
 [Async]: https://github.com/socketry/async
 [async-http-faraday]: https://github.com/socketry/async-http-faraday
