@@ -4,7 +4,7 @@ GEM
     ast (2.4.3)
     benchmark (0.5.0)
     concurrent-ruby (1.3.8)
-    csv (3.3.7)
+    csv (3.4.0)
     erubi (1.13.1)
     faraday-net_http (3.5.0)
       net-http (~> 0.5)
@@ -13,7 +13,7 @@ GEM
     ffi (1.17.4-arm64-darwin)
     ffi (1.17.4-x86_64-darwin)
     ffi (1.17.4-x86_64-linux-gnu)
-    fileutils (1.8.1)
+    fileutils (1.8.2)
     json (3.3.2)
     language_server-protocol (3.17.0.6)
     listen (3.10.1)
@@ -40,7 +40,7 @@ GEM
     rbi (0.5.0)
       prism (~> 1.0)
       rbs (>= 4.0.1)
-    rbs (4.3.0)
+    rbs (4.4.1)
       logger
       prism (>= 1.6.0)
       tsort
@@ -69,7 +69,7 @@ GEM
       rexml (>= 3.2.6)
       sorbet-static-and-runtime (>= 0.5.10187)
       thor (>= 0.19.2)
-    steep (2.2.0)
+    steep (2.2.1)
       concurrent-ruby (>= 1.1.10)
       csv (>= 3.0.9)
       fileutils (>= 1.1.0)
@@ -85,7 +85,7 @@ GEM
       strscan (>= 1.0.0)
       terminal-table (>= 2, < 5)
       uri (>= 0.12.0)
-    strscan (3.2.0)
+    strscan (3.2.1)
     tapioca (0.20.0)
       benchmark
       bundler (>= 2.2.25)
@@ -106,7 +106,7 @@ GEM
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
-    uri (1.1.2)
+    uri (1.1.4)
 
 PLATFORMS
   aarch64-linux
@@ -128,7 +128,7 @@ CHECKSUMS
   benchmark (0.5.0) sha256=465df122341aedcb81a2a24b4d3bd19b6c67c1530713fd533f3ff034e419236c
   bundler (4.0.20) sha256=7978a8ac648767f5e635bc522445b79e80a52b907a39a36c2d8085ed6bc762ae
   concurrent-ruby (1.3.8) sha256=b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1
-  csv (3.3.7) sha256=15a3f16f6628da8664d455eb634e7f22031bcf53044923caf56975109e71b9f8
+  csv (3.4.0) sha256=b5f6653536dc787c8c8b9fe10ca6b8b9d2a8382ff93ee147662b3a085c7a21b2
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
@@ -136,7 +136,7 @@ CHECKSUMS
   ffi (1.17.4-arm64-darwin) sha256=19071aaf1419251b0a46852abf960e77330a3b334d13a4ab51d58b31a937001b
   ffi (1.17.4-x86_64-darwin) sha256=aa70390523cf3235096cf64962b709b4cfbd5c082a2cb2ae714eb0fe2ccda496
   ffi (1.17.4-x86_64-linux-gnu) sha256=9d3db14c2eae074b382fa9c083fe95aec6e0a1451da249eab096c34002bc752d
-  fileutils (1.8.1) sha256=2d541a1ee34a9ed5c4f054be8fb819a26b5d654488a31dc8806917cf448b9cc3
+  fileutils (1.8.2) sha256=351a01fb4870db69bb9a8d8d5ab816680d859724b80eb026f31ddd48057e5a4a
   json (3.3.2) sha256=c0bb984ea82012f44b89384d10769b0898030c1068acc5f1cd1b4f2d7ff17759
   language_server-protocol (3.17.0.6) sha256=5ef2c0c138f8267e1bc631d3328347d354f96724b0af22f2c79516120443b7f0
   listen (3.10.1) sha256=4c3f32855657f348747da4dd2372ff3790d90a6b1d3e4f21a3706adb2d04783c
@@ -152,7 +152,7 @@ CHECKSUMS
   rb-fsevent (0.11.2) sha256=43900b972e7301d6570f64b850a5aa67833ee7d87b458ee92805d56b7318aefe
   rb-inotify (0.11.1) sha256=a0a700441239b0ff18eb65e3866236cd78613d6b9f78fea1f9ac47a85e47be6e
   rbi (0.5.0) sha256=8311af9761f2e89b1448c4b2cfba18b3b3a90b0d03056879fd6f5483b9c3adab
-  rbs (4.3.0) sha256=b8d2b93b10b13599251ffc47545773b10856ca42be83b1339c743e28ed4c9ee0
+  rbs (4.4.1) sha256=8a2a1d5c601d2e20561d3a9925a9eb8cdca6480fde5b6ed022e4c325cf3c539a
   require-hooks (0.5.1) sha256=49a6b14518b91c5b8006d0644ef257af0ca033df23625bd4e314a8c5282191d9
   rexml (3.4.4) sha256=19e0a2c3425dfbf2d4fc1189747bdb2f849b6c5e74180401b15734bc97b5d142
   rubydex (0.4.4) sha256=f506bcc9f4ef4c55ac1312392410f95392ce919a4c0b0c36a18f243969bdd2ba
@@ -168,8 +168,8 @@ CHECKSUMS
   sorbet-static (0.6.13820-x86_64-linux) sha256=b11b0f2f979bbf9610eccc702072a3f7c2bfb21f0cfe2304d6795c09a448fdc6
   sorbet-static-and-runtime (0.6.13820) sha256=5877e387303250490de67df11da88c8b55e3efd0c55fcfc43c265781f0804227
   spoom (1.8.14) sha256=7527a38ec7ea908f1bf98ec261130084d68e17c086775ddd17976f44db2d0953
-  steep (2.2.0) sha256=1c403b0322050853f81433b3e9205fa8cf72e83f62d8bb5a409a5296ecdd5e17
-  strscan (3.2.0) sha256=602853681e6952472a74f79f3d50cdaac7dc23bdf658587d9505b8130af2f114
+  steep (2.2.1) sha256=ce17574ea51a9de626da4ba0070590d6fd85a340398abfc20bbe1b4647d57164
+  strscan (3.2.1) sha256=4cc1ca69281dbf5d2c217ae3398757e6e9b85dc454dd123cbe06323d07d58895
   tapioca (0.20.0) sha256=b375ed7bf51d2c86c09543eafedd0de85513634187c0f7a062615af8bb9347a0
   terminal-table (4.1.0) sha256=420b206116f1c8c68719814100ed760c57c61e12ae250f973a904b55f45c3266
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
@@ -177,7 +177,7 @@ CHECKSUMS
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   unicode-display_width (3.3.0) sha256=4b7aa66a4b11db50f6f7e98411215cd0dd10eaecb665d36eec5bcacb3fa0b613
   unicode-emoji (4.3.0) sha256=11c02fa73290378c066bb0562cd4c87d8e1b706fbbe0059ca12746a4244de8ce
-  uri (1.1.2) sha256=89292e98eabbef6248b0a0ed5e7e398e152f83f17560023a6d94a7f492b169fb
+  uri (1.1.4) sha256=06e7fcaad4d0798128e6e083cd41f73fcfcc2e287b69bbcdabd8a61b01dc5099
 
 BUNDLED WITH
   4.0.20
