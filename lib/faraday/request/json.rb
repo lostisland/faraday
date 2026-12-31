@@ -14,7 +14,7 @@ module Faraday
     # Doesn't try to encode bodies that already are in string form.
     class Json < Middleware
       MIME_TYPE = 'application/json'
-      MIME_TYPE_REGEX = %r{^application/(vnd\..+\+)?json$}i
+      MIME_TYPE_REGEX = %r{^application/([^/\s,]+\+)?json$}i
 
       #: (Faraday::Env env) -> void
       def on_request(env)

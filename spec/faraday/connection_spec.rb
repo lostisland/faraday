@@ -297,6 +297,32 @@ RSpec.describe Faraday::Connection do
       expect(uri.port).to eq(80)
     end
 
+    context 'with complete url with an uppercase or mixed-case scheme' do
+      let(:url) { 'http://httpbingo.org/api' }
+
+      %w[HTTPS Https hTtPs].each do |scheme|
+        it "treats #{scheme}:// as an absolute url" do
+          uri = conn.build_exclusive_url("#{scheme}://example.com/sake.html")
+          expect(uri.to_s).to eq('https://example.com/sake.html')
+        end
+      end
+
+      it 'keeps the port and query' do
+        uri = conn.build_exclusive_url('HTTP://example.com:8080/sake.html?a=1')
+        expect(uri.to_s).to eq('http://example.com:8080/sake.html?a=1')
+      end
+
+      it 'works without a base url' do
+        uri = Faraday::Connection.new.build_exclusive_url('HTTPS://example.com/sake.html')
+        expect(uri.to_s).to eq('https://example.com/sake.html')
+      end
+
+      it 'still treats a scheme without // as a relative path' do
+        uri = conn.build_exclusive_url('HTTPS:search')
+        expect(uri.to_s).to eq('http://httpbingo.org/api/HTTPS:search')
+      end
+    end
+
     it 'does not add ending slash given nil url' do
       conn.url_prefix = 'http://httpbingo.org/nigiri'
       uri = conn.build_exclusive_url
@@ -849,6 +875,47 @@ RSpec.describe Faraday::Connection do
   describe '#respond_to?' do
     it { expect(Faraday.respond_to?(:get)).to be_truthy }
     it { expect(Faraday.respond_to?(:post)).to be_truthy }
+  end
+
+  describe 'request options changed in a request block' do
+    let(:conn) do
+      Faraday.new('http://example.com', request: { context: { a: 1, nested: { b: 2 } }, bind: { host: '0.0.0.0' } }) do |f|
+        f.adapter(:test) { |stub| stub.get('/') { [200, {}, 'ok'] } }
+      end
+    end
+
+    it 'do not change the connection or later requests' do
+      conn.get('/') do |req|
+        req.options.context[:user] = 'first'
+        req.options.context[:nested][:c] = 3
+        req.options.bind[:port] = 80
+      end
+
+      response = conn.get('/')
+
+      expect(response.env.request.context).to eq(a: 1, nested: { b: 2 })
+      expect(response.env.request.bind).to eq(host: '0.0.0.0')
+      expect(conn.options.context).to eq(a: 1, nested: { b: 2 })
+    end
+
+    it 'are reported by the response of that request, also after a later request' do
+      response = conn.get('/') do |req|
+        req.options.context[:user] = 'first'
+        req.options.context[:nested][:c] = 3
+        req.options.bind[:port] = 80
+      end
+      conn.get('/') { |req| req.options.context[:user] = 'second' }
+
+      expect(response.env.request.context).to eq(a: 1, nested: { b: 2, c: 3 }, user: 'first')
+      expect(response.env.request.bind).to eq(host: '0.0.0.0', port: 80)
+    end
+
+    it 'keep the objects in the context that are not hashes, arrays or options' do
+      tracer = Object.new
+      conn.options.context[:tracer] = tracer
+
+      expect(conn.get('/').env.request.context[:tracer]).to equal(tracer)
+    end
   end
 
   describe 'default_connection_options' do
