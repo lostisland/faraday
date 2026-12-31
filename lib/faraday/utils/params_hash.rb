@@ -94,22 +94,26 @@ module Faraday
         include?(key)
       end
 
-      #: (untyped params) -> self
-      def update(params)
-        params.each do |key, value|
-          self[key] = value
+      #: (*untyped params) ?{ (String key, untyped old_value, untyped new_value) -> untyped } -> self
+      def update(*params, &block)
+        params.each do |other|
+          other.each do |key, value|
+            key = convert_key(key)
+            value = block.call(key, self[key], value) if block && key?(key)
+            self[key] = value
+          end
         end
         self
       end
 
-      #: (untyped params) -> self
-      def merge!(params)
-        update(params)
+      #: (*untyped params) ?{ (String key, untyped old_value, untyped new_value) -> untyped } -> self
+      def merge!(*params, &block)
+        update(*params, &block)
       end
 
-      #: (untyped params) -> self
-      def merge(params)
-        dup.update(params)
+      #: (*untyped params) ?{ (String key, untyped old_value, untyped new_value) -> untyped } -> self
+      def merge(*params, &block)
+        dup.update(*params, &block)
       end
 
       # As with Hash#replace, passing the receiver itself preserves its entries.
