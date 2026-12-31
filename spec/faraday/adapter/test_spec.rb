@@ -234,6 +234,42 @@ RSpec.describe Faraday::Adapter::Test do
     end
   end
 
+  describe 'matching the query of a stub' do
+    let(:connection) do
+      Faraday.new(request: { params_encoder: params_encoder }) do |builder|
+        builder.adapter :test, stubs
+      end
+    end
+
+    urls = [
+      '/query?ids[]=2&ids[]=1',
+      '/query?id=2&id=1',
+      '/query?users[][name]=b&users[][name]=a',
+      '/query?b=1&a=2',
+      '/query?return_to=/path?page=1'
+    ]
+
+    [Faraday::NestedParamsEncoder, Faraday::FlatParamsEncoder].each do |params_encoder|
+      context "with #{params_encoder}" do
+        let(:params_encoder) { params_encoder }
+
+        urls.each do |url|
+          it "finds the stub for #{url}" do
+            stubs.get(url) { [200, {}, 'found'] }
+
+            expect(connection.get(url).body).to eq('found')
+          end
+        end
+
+        it 'does not match the values of an array in another order' do
+          stubs.get('/query?ids[]=2&ids[]=1') { [200, {}, 'found'] }
+
+          expect { connection.get('/query?ids[]=1&ids[]=2') }.to raise_error(described_class::Stubs::NotFound)
+        end
+      end
+    end
+  end
+
   describe 'raising an error if no stub was found' do
     describe 'for request' do
       subject(:request) { connection.get('/invalid') { [200, {}, []] } }

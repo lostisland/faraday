@@ -112,8 +112,11 @@ module Faraday
         dup.update(params)
       end
 
+      # As with Hash#replace, passing the receiver itself preserves its entries.
       #: (untyped other) -> self
       def replace(other)
+        return super if equal?(other)
+
         clear
         update(other)
       end
