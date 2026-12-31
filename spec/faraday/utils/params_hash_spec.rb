@@ -74,4 +74,18 @@ RSpec.describe Faraday::Utils::ParamsHash do
       expect(params['per_page']).to eq(10)
     end
   end
+
+  describe '#merge, #merge! and #update with a block' do
+    it 'calls the block for a conflicting key, like Hash' do
+      expect(params.merge(page: 3) { |_key, old, _new| old }).to eq('page' => 2)
+      expect(params.update(page: 3) { |_key, _old, new| new + 1 }).to eq('page' => 4)
+      expect(params.merge!(page: 5) { |_key, old, _new| old }).to eq('page' => 4)
+    end
+
+    it 'passes the string key to the block and accepts several hashes' do
+      merged = params.merge({ per_page: 10 }, { page: 3 }) { |key, _old, _new| key }
+
+      expect(merged).to eq('page' => 'page', 'per_page' => 10)
+    end
+  end
 end

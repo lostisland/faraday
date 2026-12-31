@@ -3395,9 +3395,9 @@ class Faraday::Utils::ParamsHash < ::Hash[String, untyped]
 
   def member?: (::Object key) -> bool
 
-  def merge: (untyped params) -> self
+  def merge: (*untyped params) ?{ (::String key, untyped old_value, untyped new_value) -> untyped } -> self
 
-  def merge!: (untyped params) -> self
+  def merge!: (*untyped params) ?{ (::String key, untyped old_value, untyped new_value) -> untyped } -> self
 
   def merge_query: (::String? query, ?untyped encoder) -> self
 
@@ -3410,7 +3410,7 @@ class Faraday::Utils::ParamsHash < ::Hash[String, untyped]
 
   def to_query: (?untyped encoder) -> ::String
 
-  def update: (untyped params) -> self
+  def update: (*untyped params) ?{ (::String key, untyped old_value, untyped new_value) -> untyped } -> self
 
   def values_at: (*::Object keys) -> Array[untyped]
 
