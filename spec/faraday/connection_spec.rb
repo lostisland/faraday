@@ -716,6 +716,97 @@ RSpec.describe Faraday::Connection do
       end
     end
 
+    context 'when the request block sets the URL' do
+      let(:conn) { Faraday.new('http://example.com') { |c| c.adapter :test, stubs } }
+      let(:stubs) do
+        Faraday::Adapter::Test::Stubs.new do |stub|
+          stub.get(/.*/) { |env| [200, {}, env.request.proxy&.host.to_s] }
+        end
+      end
+      let(:env) { { 'http_proxy' => 'http://http-proxy.com', 'https_proxy' => 'http://https-proxy.com', 'no_proxy' => 'internal.com' } }
+
+      def proxy_host_for(url)
+        with_env(env) { conn.get { |req| req.url(url) }.body }
+      end
+
+      it 'uses the env proxy for the scheme of that URL' do
+        expect(proxy_host_for('https://google.co.uk/search?q=1')).to eq('https-proxy.com')
+        expect(proxy_host_for('HTTPS://google.co.uk')).to eq('https-proxy.com')
+        expect(proxy_host_for(URI('https://google.co.uk/'))).to eq('https-proxy.com')
+      end
+
+      it 'uses no proxy when that URL is in no_proxy' do
+        expect(proxy_host_for('http://internal.com/')).to eq('')
+      end
+
+      it 'uses the env proxy when only the connection URL is in no_proxy' do
+        env['no_proxy'] = 'example.com'
+        expect(proxy_host_for('http://google.co.uk/')).to eq('http-proxy.com')
+      end
+
+      it 'keeps the proxy of the connection for a relative URL' do
+        env['no_proxy'] = 'example.com'
+        ['/search', 'users:1', '1:2', '//google.co.uk/', ''].each do |url|
+          expect(proxy_host_for(url)).to eq('')
+        end
+      end
+
+      it 'uses the block URL instead of the one passed as an argument' do
+        response = with_env(env) { conn.get('http://google.co.uk/') { |req| req.url('http://internal.com/') } }
+        expect(response.body).to eq('')
+      end
+
+      it 'uses the proxy of the connection when the block replaces an absolute URL with a relative one' do
+        response = with_env(env) { conn.get('https://google.co.uk/') { |req| req.url('/search') } }
+        expect(response.body).to eq('http-proxy.com')
+      end
+
+      it 'uses an overridden proxy_for_request' do
+        conn.define_singleton_method(:proxy_for_request) { |url| Faraday::ProxyOptions.from("http://custom-#{URI(url).host}") if url }
+        expect(proxy_host_for('https://google.co.uk/')).to eq('custom-google.co.uk')
+      end
+
+      it 'keeps the proxy of the connection for a URL that only the custom URI parser accepts' do
+        with_default_uri_parser(Addressable::URI) do
+          ["http://m\u00fcnchen.de/", 'http://u|v:p@google.co.uk/'].each do |url|
+            expect(proxy_host_for(url)).to eq('http-proxy.com')
+          end
+        end
+      end
+
+      it 'keeps a proxy set in the block' do
+        response = with_env(env) do
+          conn.get do |req|
+            req.options.proxy = Faraday::ProxyOptions.from('http://block-proxy.com')
+            req.url('https://google.co.uk/')
+          end
+        end
+        expect(response.body).to eq('block-proxy.com')
+      end
+
+      it 'keeps a proxy disabled in the block' do
+        response = with_env(env) do
+          conn.get do |req|
+            req.url('https://google.co.uk/')
+            req.options.proxy = nil
+          end
+        end
+        expect(response.body).to eq('')
+      end
+
+      it 'keeps the manual proxy of the connection' do
+        conn.proxy = 'http://manual-proxy.com'
+        expect(proxy_host_for('http://internal.com/')).to eq('manual-proxy.com')
+      end
+
+      it 'does not change the proxy of the connection' do
+        with_env(env) do
+          conn.get { |req| req.url('http://internal.com/') }
+          expect(conn.get('/').body).to eq('http-proxy.com')
+        end
+      end
+    end
+
     it 'ignores env proxy if set that way' do
       with_env_proxy_disabled do
         with_env 'http_proxy' => 'http://duncan.proxy.com:80' do
