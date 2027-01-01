@@ -7,6 +7,9 @@ module Faraday
   class Response
     # Parse response bodies as JSON.
     class Json < Middleware
+      # UTF-8 byte order mark, which some servers put in front of a JSON document
+      BOM = "\xEF\xBB\xBF".b.freeze #: String
+
       # @param app [#call, nil]
       # @param parser_options options for the parser, and +:decoder+ to
       #   choose another one (a module that implements +load+, or a module and method name pair)
@@ -45,11 +48,22 @@ module Faraday
 
       #: (untyped body) -> untyped
       def parse(body)
+        body = skip_bom(body)
         return if body.strip.empty?
 
         decoder, method_name = @decoder_options
 
         decoder.public_send(method_name, body, **(@parser_options || {}))
+      end
+
+      # RFC 8259 lets a parser ignore a byte order mark, the ones in the standard library don't.
+      #: (untyped body) -> untyped
+      def skip_bom(body)
+        body = body.to_str
+        # Look at the first byte before slicing, to not allocate for other bodies
+        return body unless body.getbyte(0) == BOM.getbyte(0) && body.byteslice(0, 3).to_s.b == BOM
+
+        body.byteslice(3, body.bytesize - 3)
       end
 
       #: (Faraday::Env env) -> bool

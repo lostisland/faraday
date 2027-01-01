@@ -20,6 +20,23 @@ RSpec.describe Faraday::Response::Json, type: :response do
     middleware.call(Faraday::Env.from(env))
   end
 
+  context 'with a byte order mark' do
+    it 'parses json body' do
+      response = process("\xEF\xBB\xBF{\"a\":1}")
+      expect(response.body).to eq('a' => 1)
+    end
+
+    it 'parses a binary json body' do
+      response = process("\xEF\xBB\xBF{\"a\":1}".b)
+      expect(response.body).to eq('a' => 1)
+    end
+
+    it 'nullifies a body with nothing else' do
+      response = process("\xEF\xBB\xBF")
+      expect(response.body).to be_nil
+    end
+  end
+
   context 'no type matching' do
     it "doesn't change nil body" do
       expect(process(nil).body).to be_nil
